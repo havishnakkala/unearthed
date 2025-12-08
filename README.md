@@ -12,3 +12,7 @@
 - git branch -M main
 - git fetch
 - git pull
+
+# Documentation
+
+[SPIKE3.html](https://tuftsceeo.github.io/SPIKEPythonDocs/SPIKE3.html)
