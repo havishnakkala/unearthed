@@ -106,11 +106,56 @@ async def drive_straight_cm(distance_cm, velocity_pct=30):
     # At the very end, stop and brake
     motor_pair.stop(motor_pair.PAIR_1, stop=motor.BRAKE)
 
-async def drive_forward_cm(distance_cm, velocity_pct=30):
-    await drive_straight_cm(abs(distance_cm), velocity_pct)
 
-async def drive_reverse_cm(distance_cm, velocity_pct=30):
-    await drive_straight_cm(-abs(distance_cm), velocity_pct)
+async def drive_cm(distance_cm, velocity_pct=30):
+    """
+    Drive for distance_cm (can be + or -) without correction.
+    velocity: deg/sec magnitude for the pair.
+    """
+    # Decide forward (+1) vs reverse (-1)
+    direction = -1 if distance_cm < 0 else 1
+    distance_cm = abs(distance_cm)
+
+    # Reset current yaw and current relative position of left wheel
+    motor.reset_relative_position(RIGHT_MOTOR_PORT, 0)
+    await runloop.sleep_ms(100) # let finish resetting the yaw
+    await runloop.until(motion_sensor.stable)
+
+    # compute distances
+    rel_pos = motor.relative_position(RIGHT_MOTOR_PORT)
+    total_distance_cm = int(distance_cm * WHEEL_DEG_PER_CM) # Convert to motor degrees (per wheel)
+
+    # speed ratings of movement motors
+    velocity = int( velocity_pct * MOVE_MOTORS_MAX_DPS / 100 )
+
+    while rel_pos < total_distance_cm:
+        remaining = total_distance_cm - rel_pos
+
+        await motor_pair.move_for_degrees(
+            motor_pair.PAIR_1,
+            remaining,
+            0,
+            velocity=direction * velocity,
+            stop=motor.BRAKE
+        )
+
+        rel_pos = motor.relative_position(RIGHT_MOTOR_PORT)
+
+    log("rel_pos=", rel_pos, "total_distance_cm=", total_distance_cm)
+
+
+async def drive_forward_cm(distance_cm, velocity_pct=30, straight=0):
+    if straight:
+        await drive_straight_cm(abs(distance_cm), velocity_pct)
+    else:
+        await drive_cm(abs(distance_cm), velocity_pct)
+
+
+async def drive_reverse_cm(distance_cm, velocity_pct=30, straight=0):
+    if straight:
+        await drive_straight_cm(-abs(distance_cm), velocity_pct)
+    else:
+        await drive_cm(abs(distance_cm), velocity_pct)
 
 
 async def gyro_turn_deg(angle_deg, velocity_pct=20):
@@ -174,13 +219,13 @@ async def move_arm_motor(motor_port, angle_deg, velocity=300):
     status = await motor.run_for_degrees(motor_port, angle_deg, velocity)
     motor.stop(motor.HOLD)    
     if status == motor.STALLED:
-        log("⚠️ arm motor: stalled!")
+        log("arm motor: stalled!")
     elif status == motor.CANCELLED:
-        log("⚠️ arm motor: cancelled!")
+        log("arm motor: cancelled!")
     elif status == motor.ERROR:
-        log("⚠️ arm motor: error!")
+        log("arm motor: error!")
     elif status == motor.DISCONNECTED:
-        log("⚠️ arm motor: disconnected!")
+        log("arm motor: disconnected!")
 
     end_angle = motor.relative_position(motor_port)
     actual_movement = end_angle - start_angle
@@ -205,19 +250,23 @@ async def move_rear_arm_motor(angle_deg, velocity=300):
 async def mission_A():
     log("mission_A")    
     while True: 
-        await drive_forward_cm(60, velocity_pct=40)    # Drive forward 40%
+        await drive_forward_cm(60, velocity_pct=40, straight=1)    # Drive forward 40%
         await runloop.sleep_ms(100)                    # Short pause
         await gyro_turn_deg(90, velocity_pct=20)
         await runloop.sleep_ms(100)
-        await drive_forward_cm(60, velocity_pct=40)    # Drive forward 40%
+        await drive_forward_cm(60, velocity_pct=40, straight=1)    # Drive forward 40%
         await runloop.sleep_ms(100)                    # Short pause
         await gyro_turn_deg(90, velocity_pct=20)
         await runloop.sleep_ms(100)
-        await drive_forward_cm(60, velocity_pct=40)    # Drive forward 40%
+        await drive_forward_cm(60, velocity_pct=40, straight=1)    # Drive forward 40%
         await runloop.sleep_ms(100)                    # Short pause
         await gyro_turn_deg(90, velocity_pct=20)
         await runloop.sleep_ms(100)
-        await drive_forward_cm(60, velocity_pct=40)    # Drive forward 40%
+        await drive_forward_cm(60, velocity_pct=40, straight=1)    # Drive forward 40%
+        await runloop.sleep_ms(100)                    # Short pause
+        await gyro_turn_deg(90, velocity_pct=20)
+        await runloop.sleep_ms(100)
+        await drive_forward_cm(60, velocity_pct=60)    # Drive forward 40%
         await runloop.sleep_ms(100)                    # Short pause
         await gyro_turn_deg(90, velocity_pct=20)
         await runloop.sleep_ms(100)
