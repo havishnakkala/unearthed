@@ -209,15 +209,19 @@ async def gyro_turn_deg(angle_deg, velocity_pct=20):
 # ------------------------------------------------------------
 # ARMS MOVEMENT
 # ------------------------------------------------------------
-async def move_arm_motor(motor_port, angle_deg, velocity=300):
+async def move_arm_motor(motor_port, angle_deg, velocity_pct=50):
     """
     runloop coroutine: relative movement by degrees.
     This yields while the motor is busy.
     """
     start_angle = motor.relative_position(motor_port)
+    await runloop.sleep_ms(100) # let finish resetting the yaw
 
-    status = await motor.run_for_degrees(motor_port, angle_deg, velocity)
-    motor.stop(motor.HOLD)    
+    # clamp limits of the velocity in terms of max rating percentage
+    velocity = int( velocity_pct * ARM_MOTORS_MAX_DPS / 100 )
+
+    status = await motor.run_for_degrees(motor_port, angle_deg, velocity, stop=motor.BRAKE, acceleration=800, deceleration=800)
+    
     if status == motor.STALLED:
         log("arm motor: stalled!")
     elif status == motor.CANCELLED:
@@ -233,12 +237,12 @@ async def move_arm_motor(motor_port, angle_deg, velocity=300):
         "start=", start_angle, "end=", end_angle)
 
 
-async def move_front_arm_motor(angle_deg, velocity=300):
-    log("move_front_arm_motor angle_deg=", angle_deg, "velocity=", velocity)
-    await move_arm_motor(FRONT_MOTOR_PORT, angle_deg, velocity)
+async def move_front_arm_motor(angle_deg, velocity_pct=50):
+    log("move_front_arm_motor angle_deg=", angle_deg, "velocity=", velocity_pct)
+    await move_arm_motor(FRONT_MOTOR_PORT, angle_deg, velocity_pct)
 
 
-async def move_rear_arm_motor(angle_deg, velocity=300):
+async def move_rear_arm_motor(angle_deg, velocity=50):
     log("move_rear_arm_motor angle_deg=", -angle_deg, "velocity=", velocity)
     await move_arm_motor(REAR_MOTOR_PORT, -angle_deg, velocity)
 
@@ -281,14 +285,16 @@ async def mission_B():
 
 async def mission_C():
     log("mission_C")
-    await move_front_arm_motor(120)
-    await runloop.sleep_ms(50)
-    await move_front_arm_motor(-120)
-    await runloop.sleep_ms(50)
-    await move_rear_arm_motor(120)
-    await runloop.sleep_ms(50)
-    await move_rear_arm_motor(-120)
-    await runloop.sleep_ms(50)
+    while True:
+        await move_front_arm_motor(270)
+        await runloop.sleep_ms(50)
+        await move_front_arm_motor(-270)
+        await runloop.sleep_ms(50)
+        await move_rear_arm_motor(120)
+        await runloop.sleep_ms(50)
+        await move_rear_arm_motor(-120)
+        await runloop.sleep_ms(50)
+
 
 # ------------------------------------------------------------
 # SIMPLE MESSAGE SYSTEM (for broadcast / when I receive)
