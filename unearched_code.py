@@ -22,7 +22,7 @@ WHEEL_DEG_PER_CM = 20.45    # Smaller Wheel 360 / 17.6cm, tune on your robot
 
 # Proportional gain for heading correction
 MOVE_GYRO_KP        = 0.6   # tune between ~0.2 and 1.0
-MOVE_MAX_STEERING   = 50   # clamp steering (-100..100 allowed)
+MOVE_MAX_STEERING   = 50    # clamp steering (-100..100 allowed)
 MOVE_STEP_DEGREES   = 40    # how many degrees per correction step (1/8th of circumference)
 TURN_STEP_DEGREES   = 10
 
@@ -32,10 +32,10 @@ FRONT_MOTOR_PORT = port.B
 REAR_MOTOR_PORT = port.E
 
 # ------------------------------------------------------------
-# Speed 
-#   - Small motor: -600 to 660
-#   - Medium motor: -1110 to 1110 (arms)
-#   - Large motor: -1050 to 1050 (movement)
+# Speed
+#- Small motor: -600 to 660
+#- Medium motor: -1110 to 1110 (arms)
+#- Large motor: -1050 to 1050 (movement)
 # ------------------------------------------------------------
 MOVE_MOTORS_MAX_DPS = 1050
 ARM_MOTORS_MAX_DPS = 1110
@@ -55,44 +55,45 @@ async def drive_straight_cm(distance_cm, velocity_pct=30):
     velocity: deg/sec magnitude for the pair.
     """
     # Decide forward (+1) vs reverse (-1)
+    relative_pos_motor_port = LEFT_MOTOR_PORT if distance_cm < 0 else RIGHT_MOTOR_PORT
     direction = -1 if distance_cm < 0 else 1
     distance_cm = abs(distance_cm)
-  
+
     # Reset current yaw and current relative position of left wheel
     motion_sensor.reset_yaw(0)
-    motor.reset_relative_position(RIGHT_MOTOR_PORT, 0)
+    motor.reset_relative_position(relative_pos_motor_port, 0)
     await runloop.sleep_ms(100) # let finish resetting the yaw
     await runloop.until(motion_sensor.stable)
 
     # compute distances
-    rel_pos = motor.relative_position(RIGHT_MOTOR_PORT)
-    total_distance_cm = int(distance_cm * WHEEL_DEG_PER_CM) # Convert to motor degrees (per wheel)
+    rel_pos = motor.relative_position(relative_pos_motor_port)
+    total_distance_cm = abs(int(distance_cm * WHEEL_DEG_PER_CM)) # Convert to motor degrees (per wheel)
 
     # speed ratings of movement motors
     velocity = int( velocity_pct * MOVE_MOTORS_MAX_DPS / 100 )
 
     while rel_pos < total_distance_cm:
         # Compure remainig distance based on right wheel relative position
-        rel_pos = motor.relative_position(RIGHT_MOTOR_PORT)
+        rel_pos = motor.relative_position(relative_pos_motor_port)
         remaining = total_distance_cm - rel_pos
         step = MOVE_STEP_DEGREES if remaining > MOVE_STEP_DEGREES else remaining
         motor_stop = motor.CONTINUE if remaining > MOVE_STEP_DEGREES else motor.BRAKE
 
         if abs(remaining) < 2:
             break
-            
+
         # Read current yaw (decidegrees)
         yaw, pitch, roll = motion_sensor.tilt_angles() # yaw, pitch, roll
 
         # target yaw = 0 degrees
         steering = int(direction * MOVE_GYRO_KP * yaw)    # Tune robot (may need to add factor -1)
         if steering > MOVE_MAX_STEERING:    # Clamp limits
-            steering = MOVE_MAX_STEERING    
+            steering = MOVE_MAX_STEERING
         elif steering < -MOVE_MAX_STEERING:
             steering = -MOVE_MAX_STEERING
 
         log("yaw=", yaw, "steering=", steering, "rel_pos=", rel_pos, "total_distance_cm=", total_distance_cm)
-                
+
         # Move this small step with steering correction.
         # degrees is always positive; velocity sign sets direction.
         await motor_pair.move_for_degrees(
@@ -113,17 +114,18 @@ async def drive_cm(distance_cm, velocity_pct=30):
     velocity: deg/sec magnitude for the pair.
     """
     # Decide forward (+1) vs reverse (-1)
+    relative_pos_motor_port = LEFT_MOTOR_PORT if distance_cm < 0 else RIGHT_MOTOR_PORT
     direction = -1 if distance_cm < 0 else 1
     distance_cm = abs(distance_cm)
 
     # Reset current yaw and current relative position of left wheel
-    motor.reset_relative_position(RIGHT_MOTOR_PORT, 0)
-    await runloop.sleep_ms(100) # let finish resetting the yaw
+    motor.reset_relative_position(relative_pos_motor_port, 0)
+    await runloop.sleep_ms(40) # let finish resetting the yaw
     await runloop.until(motion_sensor.stable)
 
     # compute distances
-    rel_pos = motor.relative_position(RIGHT_MOTOR_PORT)
-    total_distance_cm = int(distance_cm * WHEEL_DEG_PER_CM) # Convert to motor degrees (per wheel)
+    rel_pos = motor.relative_position(relative_pos_motor_port)
+    total_distance_cm = abs(int(distance_cm * WHEEL_DEG_PER_CM)) # Convert to motor degrees (per wheel)
 
     # speed ratings of movement motors
     velocity = int( velocity_pct * MOVE_MOTORS_MAX_DPS / 100 )
@@ -139,9 +141,8 @@ async def drive_cm(distance_cm, velocity_pct=30):
             stop=motor.BRAKE
         )
 
-        rel_pos = motor.relative_position(RIGHT_MOTOR_PORT)
-
-    log("rel_pos=", rel_pos, "total_distance_cm=", total_distance_cm)
+        rel_pos = motor.relative_position(relative_pos_motor_port)
+        log("rel_pos=", rel_pos, "total_distance_cm=", total_distance_cm)
 
 
 async def drive_forward_cm(distance_cm, velocity_pct=30, straight=0):
@@ -179,7 +180,7 @@ async def gyro_turn_deg(angle_deg, velocity_pct=20):
         if abs(error) <= 1:
             break
 
-        # time limit 
+        # time limit
         if elapsed >= 3000:
             break
 
@@ -191,7 +192,7 @@ async def gyro_turn_deg(angle_deg, velocity_pct=20):
             speed = velocity
         elif speed < -velocity:
             speed = -velocity
-        
+
         speed = int(speed)
 
         # Turn in place: motors in opposite directions
@@ -200,7 +201,7 @@ async def gyro_turn_deg(angle_deg, velocity_pct=20):
 
         # Small delay
         await runloop.sleep_ms(10)
-        elapsed += 10     
+        elapsed += 10
         log("error=", error, "yaw=", yaw, "speed=", speed,"elapsed=", elapsed, "target_yaw=", target_yaw, "velocity=", velocity)
 
     # Stop both motors at the end
@@ -221,7 +222,7 @@ async def move_arm_motor(motor_port, angle_deg, velocity_pct=50):
     velocity = int( velocity_pct * ARM_MOTORS_MAX_DPS / 100 )
 
     status = await motor.run_for_degrees(motor_port, angle_deg, velocity, stop=motor.BRAKE, acceleration=800, deceleration=800)
-    
+
     if status == motor.STALLED:
         log("arm motor: stalled!")
     elif status == motor.CANCELLED:
@@ -233,7 +234,7 @@ async def move_arm_motor(motor_port, angle_deg, velocity_pct=50):
 
     end_angle = motor.relative_position(motor_port)
     actual_movement = end_angle - start_angle
-    log("arm motor: requested=", angle_deg, "actual=", actual_movement, 
+    log("arm motor: requested=", angle_deg, "actual=", actual_movement,
         "start=", start_angle, "end=", end_angle)
 
 
@@ -252,28 +253,28 @@ async def move_rear_arm_motor(angle_deg, velocity=50):
 # ------------------------------------------------------------
 
 async def mission_A():
-    log("mission_A")    
-    while True: 
-        await drive_forward_cm(60, velocity_pct=40, straight=1)    # Drive forward 40%
-        await runloop.sleep_ms(100)                    # Short pause
-        await gyro_turn_deg(90, velocity_pct=20)
-        await runloop.sleep_ms(100)
-        await drive_forward_cm(60, velocity_pct=40, straight=1)    # Drive forward 40%
-        await runloop.sleep_ms(100)                    # Short pause
-        await gyro_turn_deg(90, velocity_pct=20)
-        await runloop.sleep_ms(100)
-        await drive_forward_cm(60, velocity_pct=40, straight=1)    # Drive forward 40%
-        await runloop.sleep_ms(100)                    # Short pause
-        await gyro_turn_deg(90, velocity_pct=20)
-        await runloop.sleep_ms(100)
-        await drive_forward_cm(60, velocity_pct=40, straight=1)    # Drive forward 40%
-        await runloop.sleep_ms(100)                    # Short pause
-        await gyro_turn_deg(90, velocity_pct=20)
-        await runloop.sleep_ms(100)
-        await drive_forward_cm(60, velocity_pct=60)    # Drive forward 40%
-        await runloop.sleep_ms(100)                    # Short pause
-        await gyro_turn_deg(90, velocity_pct=20)
-        await runloop.sleep_ms(100)
+    log("mission_A")
+    while True:
+        await drive_forward_cm(40, velocity_pct=40, straight=1)    # Drive forward 40%
+        await runloop.sleep_ms(50)                                # Short pause
+        # await gyro_turn_deg(90, velocity_pct=20)
+        # await runloop.sleep_ms(100)
+        await drive_reverse_cm(-40, velocity_pct=40, straight=1)    # Drive forward 40%
+        await runloop.sleep_ms(50)                                # Short pause
+        # await gyro_turn_deg(90, velocity_pct=20)
+        # await runloop.sleep_ms(100)
+        await drive_forward_cm(40, velocity_pct=40)    # Drive forward 40%
+        await runloop.sleep_ms(50)                    # Short pause
+        # await gyro_turn_deg(90, velocity_pct=20)
+        # await runloop.sleep_ms(100)
+        await drive_reverse_cm(-40, velocity_pct=40)    # Drive forward 40%
+        await runloop.sleep_ms(50)                    # Short pause
+        # await gyro_turn_deg(90, velocity_pct=20)
+        # await runloop.sleep_ms(100)
+        # await drive_forward_cm(60, velocity_pct=60)    # Drive forward 40%
+        # await runloop.sleep_ms(100)                    # Short pause
+        # await gyro_turn_deg(90, velocity_pct=20)
+        # await runloop.sleep_ms(100)
 
 
 async def mission_B():
@@ -281,7 +282,7 @@ async def mission_B():
     await gyro_turn_deg(90, velocity_pct=20)
     await runloop.sleep_ms(100)
     await gyro_turn_deg(-90, velocity_pct=30)
-    
+
 
 async def mission_C():
     log("mission_C")
@@ -297,7 +298,7 @@ async def mission_C():
 
 
 async def mission_D():
-    log("mission_D: TipTheScales")    
+    log("mission_D: TipTheScales")
     #await drive_reverse_cm(10, velocity_pct=40)
     await drive_forward_cm(30, velocity_pct=40, straight=1)
     await runloop.sleep_ms(100)
@@ -316,13 +317,13 @@ async def mission_D():
     await gyro_turn_deg(-90, velocity_pct=20)
     await runloop.sleep_ms(50)
     await drive_forward_cm(30, velocity_pct=40)
-                        
+
 
 # ------------------------------------------------------------
 # SIMPLE MESSAGE SYSTEM (for broadcast / when I receive)
 # ------------------------------------------------------------
 pending_messages = []    # FIFO queue of messages
-waiting_for = {}         # name -> True/False for "broadcast and wait"
+waiting_for = {}        # name -> True/False for "broadcast and wait"
 def broadcast(name):
     """
     Equivalent of 'broadcast [name]' in word blocks.
@@ -388,9 +389,9 @@ async def on_timer():
     x = timer_pixel % 5
     y = timer_pixel // 5
     # log("x =", x, "y =", y)
-    light_matrix.set_pixel(x, y, 100)       # heartbeat indicator
+    light_matrix.set_pixel(x, y, 100)      # heartbeat indicator
     await runloop.sleep_ms(100)
-    light_matrix.set_pixel(x, y, 0)         # heartbeat indicator
+    light_matrix.set_pixel(x, y, 0)        # heartbeat indicator
     timer_pixel = (timer_pixel + 1) % 25    # Wrap 0-24
 
 
@@ -490,10 +491,11 @@ async def hub_events_control():
 
         await runloop.sleep_ms(10)
 
- 
+
 # ------------------------------------------------------------
 # MISSIONs EXECUTION
 # ------------------------------------------------------------
+
 async def missions_execution():
     while True:
         # ---------- WHEN I RECEIVE [message] ----------
