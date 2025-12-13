@@ -21,16 +21,6 @@ pReglerLight = 0.0
 iReglerLight = 0.0
 dReglerLight = 0.0
 
-"""
-Initialize color Sensors
-left sensor: port F
-right sensor: port E
-"""
-colorE = ColorSensor('E')   # Tune ports based on your robot configuration
-colorF = ColorSensor('F')   # Tune ports based on your robot configuration
-smallMotorA = motor('A')    # Tune ports based on your robot configuration
-smallMotorD = motor('D')    # Tune ports based on your robot configuration
-
 #Set variables based on robot
 circumference = 17.6    # circumference of the smaller wheel powered by the robot in cm
 sensordistance = 7      # distance between the two light sensors in cm. Used in Tangent alignment 6.4 in studs
@@ -39,7 +29,7 @@ cancel = False
 inMain = True
 
 class DriveBase:
-    def __init__(self, hub, leftMotor, rightMotor, motorPair):
+    def __init__(self, leftMotor, rightMotor, motorPair):
         self.leftMotor = leftMotor
         self.rightMotor = rightMotor
         self.motorPair = motorPair
@@ -302,7 +292,7 @@ def defaultClass(object, db):
     object.leftMotor = db.leftMotor
     object.rightMotor = db.rightMotor
     object.left_Startvalue  = abs(hub.motor.relative_position(data.leftMotor))
-    object.right_Startvalue = abs(hub.motor.relative_position(data.rightMotor)
+    object.right_Startvalue = abs(hub.motor.relative_position(data.rightMotor))
     return object
 
 
