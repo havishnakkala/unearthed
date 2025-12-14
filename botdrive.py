@@ -1,5 +1,6 @@
 import hub
 import motor_pair
+import motor
 import runloop
 import math
 

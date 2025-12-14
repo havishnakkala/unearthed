@@ -41,18 +41,18 @@ async def on_message(name):
 async def mission_A():
     log("mission_A")
     botDrive = BotDrive(port.A, port.C, motor_pair.PAIR_1, verbose=True)
-    # await botDrive.turn_to_yaw(90), kp=0.6, max_speed_dps=300, settle_ms=10)
-    # await botDrive.turn_by(-90, kp=0.6, max_speed_dps=300, settle_ms=10)
-    # await botDrive.pivot_to_yaw(90, pivot="right", kp=4.0, settle_ms=200)
-    # await botDrive.arc_to_yaw(db_forward(300), db_left(30))
-    # await botDrive.square_to_wall(approach_mm=db_reverse(150))
-    await botDrive.reverse_turn_to_yaw(db_forward(400), db_right(0))
+    # await drive.turn_to_yaw(90), kp=0.6, max_speed_dps=300, settle_ms=10)
+    # await drive.turn_by(-90, kp=0.6, max_speed_dps=300, settle_ms=10)
+    # await drive.pivot_to_yaw(90, pivot="right", kp=4.0, settle_ms=200)
+    # await drive.arc_to_yaw(db_forward(300), db_left(30))
+    # await drive.square_to_wall(approach_mm=db_reverse(150))
+    await drive.reverse_turn_to_yaw(db_forward(400), db_right(0))
 
 
 async def mission_B():
     log("mission_B")
-    botDrive = BotDrive(port.A, port.C, motor_pair.PAIR_1, verbose=True)
-    await botDrive.drive_straight_yaw_correct(600,    #  mm
+    drive = BotDrive(port.A, port.C, motor_pair.PAIR_1, verbose=True)
+    await drive.drive_straight_yaw_correct(600,    #  mm
         # max_speed_dps=500,
         # min_speed_dps=150,
         # kp_steer=1.2,

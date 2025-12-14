@@ -37,46 +37,6 @@ MOVE_MOTORS_MAX_DPS = 1050
 ARM_MOTORS_MAX_DPS = 1110
 # ------------------------------------------------------------
 
-# ------------------------------------------------------------
-# ARMS MOVEMENT
-# ------------------------------------------------------------
-async def move_arm_motor(motor_port, angle_deg, velocity_pct=50):
-    """
-    runloop coroutine: relative movement by degrees.
-    This yields while the motor is busy.
-    """
-    start_angle = motor.relative_position(motor_port)
-    await runloop.sleep_ms(100) # let finish resetting the yaw
-
-    # clamp limits of the velocity in terms of max rating percentage
-    velocity = int( velocity_pct * ARM_MOTORS_MAX_DPS / 100 )
-
-    status = await motor.run_for_degrees(motor_port, angle_deg, velocity, stop=motor.BRAKE, acceleration=800, deceleration=800)
-
-    if status == motor.STALLED:
-        log("arm motor: stalled!")
-    elif status == motor.CANCELLED:
-        log("arm motor: cancelled!")
-    elif status == motor.ERROR:
-        log("arm motor: error!")
-    elif status == motor.DISCONNECTED:
-        log("arm motor: disconnected!")
-
-    end_angle = motor.relative_position(motor_port)
-    actual_movement = end_angle - start_angle
-    log("arm motor: requested=", angle_deg, "actual=", actual_movement,
-        "start=", start_angle, "end=", end_angle)
-
-
-async def move_front_arm_motor(angle_deg, velocity_pct=50):
-    log("move_front_arm_motor angle_deg=", angle_deg, "velocity=", velocity_pct)
-    await move_arm_motor(FRONT_MOTOR_PORT, angle_deg, velocity_pct)
-
-
-async def move_rear_arm_motor(angle_deg, velocity=50):
-    log("move_rear_arm_motor angle_deg=", -angle_deg, "velocity=", velocity)
-    await move_arm_motor(REAR_MOTOR_PORT, -angle_deg, velocity)
-
 
 # ------------------------------------------------------------
 # SIMPLE MESSAGE SYSTEM (for broadcast / when I receive)
