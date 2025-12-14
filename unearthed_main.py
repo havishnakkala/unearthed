@@ -7,7 +7,7 @@ import motor_pair
 import motor
 
 from logger import *
-from drivebot import *
+from botdrive import *
 from missions import *
 
 # ------------------------------------------------------------

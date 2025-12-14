@@ -62,7 +62,7 @@ class TravelDistance():
     REVERSE_800MM = -800
 
 
-class DriveBot:
+class BotDrive:
     # Class-level storage for the single instance
     _instance = None
     
@@ -93,8 +93,8 @@ class DriveBot:
         self.wheel_diameter_mm = float(wheel_diameter_mm)
 
         motor_pair.pair(motorPair, leftMotor, rightMotor)
-        self.logger = Logger("DriveBot", min_interval_ms=100, enabled=verbose)
-        self.logger.log("DriveBot initialized")
+        self.logger = Logger("BotDrive", min_interval_ms=100, enabled=verbose)
+        self.logger.log("BotDrive initialized")
 
     # ------------------------------------------------
     # Helper functions
