@@ -193,7 +193,7 @@ async def move_rear_arm_motor(angle_deg, velocity=50):
 async def mission_A():
     log("mission_A")
     driveBot = DriveBot(port.A, port.C, motor_pair.PAIR_1, verbose=True)
-    # await driveBot.turn_to_yaw(90, kp=0.6, max_speed_dps=300, settle_ms=10)
+    # await driveBot.turn_to_yaw(90), kp=0.6, max_speed_dps=300, settle_ms=10)
     # await driveBot.turn_by(-90, kp=0.6, max_speed_dps=300, settle_ms=10)
     # await driveBot.pivot_to_yaw(90, pivot="right", kp=4.0, settle_ms=200)
     # await driveBot.arc_to_yaw(db_forward(300), db_left(30))
@@ -204,13 +204,12 @@ async def mission_A():
 async def mission_B():
     log("mission_B")
     driveBot = DriveBot(port.A, port.C, motor_pair.PAIR_1, verbose=True)
-    await driveBot.drive_straight_yaw_correct(
-        600,    #  mm
-        max_speed_dps=500,
-        min_speed_dps=150,
-        kp_steer=1.2,
-        accel_deg=500,
-        decel_deg=600
+    await driveBot.drive_straight_yaw_correct(600,    #  mm
+        # max_speed_dps=500,
+        # min_speed_dps=150,
+        # kp_steer=1.2,
+        # accel_deg=500,
+        # decel_deg=600
     )
 
     # await gyro_turn_deg(90, velocity_pct=20)
