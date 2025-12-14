@@ -1,7 +1,26 @@
 import time
 
 class Logger:
+    # Class-level storage for the single instance
+    _instance = None
+
+    def __new__(cls, *args, **kwargs):
+        """
+        __new__ is called BEFORE __init__.
+        We use it to enforce the singleton:
+        - If no instance exists, create one
+        - Otherwise, return the existing instance
+        """
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
+
     def __init__(self, name, enabled=True, min_interval_ms=100):
+        if getattr(self, "_initialized", False):
+            # Already initialized → do nothing
+            return
+
+        self._initialized = True
         self.name = name
         self.enabled = enabled
         self.min_interval_ms = min_interval_ms
