@@ -1,10 +1,8 @@
 # LEGO slot:0 autostart
 
-from hub import port, motion_sensor, light_matrix, sound, light, button
+from hub import motion_sensor, light_matrix, sound, button
 import runloop
 import time
-import motor_pair
-import motor
 
 from logger import *
 logger = Logger(min_interval_s=0.3, level=Logger.INFO)
