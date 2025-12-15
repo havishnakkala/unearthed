@@ -190,7 +190,7 @@ class BotDrive:
             # --- yaw P-correction ---
             yaw = float(self._yaw())
             error = yaw - target_yaw
-            steering = int(_clamp(kp_steer * error, -steer_limit, steer_limit))
+            steering = int(_clamp(kp_steer * error * direction, -steer_limit, steer_limit))
 
             # --- speed profile: ramp up then ramp down ---
             # Ramp-up factor: 0 -> 1 over accel_deg_eff

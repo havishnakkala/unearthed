@@ -80,21 +80,28 @@ async def mission_A():
     # await drive.arc_to_yaw(db_forward(300), db_left(30))
     # await drive.square_to_wall(approach_mm=db_reverse(150))
     # await drive.reverse_turn_to_yaw(db_forward(400), db_right(0))
-    await arms.move_front_arm(60)
-    await arms.move_rear_arm(60)
-    await arms.move_front_arm(-60)
-    await arms.move_rear_arm(-60)
+    # await arms.move_front_arm(60)
+    # await arms.move_rear_arm(60)
+    # await arms.move_front_arm(-60)
+    # await arms.move_rear_arm(-60)
 
 
 async def mission_B():
     logger.log(Logger.WARNING, mission_B.__name__)
-    drive = BotDrive(port.A, port.C, motor_pair.PAIR_1, verbose=True)
+    drive = BotDrive(port.A, port.C, motor_pair.PAIR_1)
     await drive.drive_straight_yaw_correct(600,    #  mm
-        # max_speed_dps=500,
-        # min_speed_dps=150,
-        # kp_steer=1.2,
-        # accel_deg=500,
-        # decel_deg=600
+        max_speed_dps=500,
+        min_speed_dps=150,
+        kp_steer=1.2,
+        accel_deg=500,
+        decel_deg=600
+    )
+    await drive.drive_straight_yaw_correct(-600,    #  mm
+        max_speed_dps=500,
+        min_speed_dps=150,
+        kp_steer=1.2,
+        accel_deg=500,
+        decel_deg=600
     )
 
 
@@ -103,23 +110,12 @@ async def mission_C():
 
 
 async def mission_D():
-    logger.log(Logger.WARNING, mission_D.__name__)
-
-    # await drive_reverse_cm(10, velocity_pct=40)
-    # await drive_forward_cm(30, velocity_pct=40, straight=1)
-    # await runloop.sleep_ms(100)
-    # await gyro_turn_deg(-90, velocity_pct=20)
-    # await runloop.sleep_ms(100)
-    # await drive_forward_cm(96, velocity_pct=40, straight=1)
-    # await gyro_turn_deg(90, velocity_pct=20)
-    # await runloop.sleep_ms(100)
-    # await drive_forward_cm(2, velocity_pct=40, straight=1)
-    # await move_front_arm_motor(180)
-    # await runloop.sleep_ms(50)
-    # await move_front_arm_motor(-180)
-    # await runloop.sleep_ms(50)
-    # # Mission Accomplished
-    # await drive_reverse_cm(2, velocity_pct=40)
-    # await gyro_turn_deg(-90, velocity_pct=20)
-    # await runloop.sleep_ms(50)
-    # await drive_forward_cm(30, velocity_pct=40)
+    logger.log(Logger.WARNING, mission_D.__name__, "Surface Brushing and Mineshaft Explorer")
+    drive = BotDrive(port.A, port.C, motor_pair.PAIR_1)
+    arms = BotArms(port.B, port.E)
+    await drive.drive_straight_yaw_correct(600)
+    await drive.drive_straight_yaw_correct(-200)
+    await drive.arc_to_yaw(db_forward(100), db_right(45))
+    await arms.move_front_arm(200)
+    await drive.drive_straight_yaw_correct(50)
+    await arms.move_front_arm(-100)
