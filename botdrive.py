@@ -78,7 +78,7 @@ class BotDrive:
             cls._instance = super().__new__(cls)
         return cls._instance
 
-    def __init__(self, leftMotor, rightMotor, motorPair, *, wheel_diameter_mm=56.0, verbose=False):
+    def __init__(self, leftMotor, rightMotor, motorPair, *, wheel_diameter_mm=56.0):
         """
         __init__ may be called multiple times when using a singleton.
         This guard ensures initialization logic runs ONLY once.

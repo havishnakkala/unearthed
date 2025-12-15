@@ -1,11 +1,12 @@
 # LEGO slot:0 autostart
 
-from hub import motion_sensor, light_matrix, sound, button
+from hub import motion_sensor, light_matrix, sound, button, battery_current
 import runloop
 import time
+import sys
 
 from logger import *
-logger = Logger(min_interval_s=0.01, level=Logger.INFO)
+logger = Logger(min_interval_s=0.001, level=Logger.INFO)
 logger.set_level(Logger.WARNING)
 
 from missions import *
@@ -96,6 +97,9 @@ async def hub_events_control():
     TIMER_PERIOD_MS = 5000
     last_timer_ms = time.ticks_ms()
 
+    # logger.log(Logger.WARNING, hub_events_control.__name__, "hub.__name__: {}".format(hub.__name__))
+    logger.log(Logger.WARNING, hub_events_control.__name__, "sys.version: {}".format(sys.version))
+
     while True:
         # ---------- WHEN TILTED ----------
         face = motion_sensor.up_face()
@@ -128,8 +132,8 @@ async def hub_events_control():
         last_right_button = now_right_button
 
         await runloop.sleep_ms(10)
-
-
+        
+    return
 
 # ------------------------------------------------------------
 # MAIN RUNLOOPS

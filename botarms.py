@@ -14,8 +14,7 @@ class BotArms:
                  front_motor_port,
                  rear_motor_port,
                  *,
-                 max_dps,
-                 verbose=False):
+                 max_dps=1110):
         """
         front_motor_port : hub.port.X
         rear_motor_port  : hub.port.Y
@@ -37,19 +36,19 @@ class BotArms:
                               angle_deg,
                               velocity_pct=50,
                               *,
-                              accel=800,
-                              decel=800):
+                              accel=900,
+                              decel=900):
         """
         Core coroutine that moves an arm motor by a relative angle.
         This is the single place where motor.run_for_degrees is used.
         """
-        logger.log(Logger.INFO, self._move_arm_motor.__name__)
+        logger.log(Logger.WARNING, self._move_arm_motor.__name__)
 
         # Capture starting position
         start_angle = motor.relative_position(motor_port)
 
         # Small delay to ensure any prior reset/command settles
-        await runloop.sleep_ms(100)
+        await runloop.sleep_ms(10)
 
         # Clamp velocity percentage and convert to deg/sec
         velocity_pct = max(0, min(100, velocity_pct))
@@ -84,10 +83,8 @@ class BotArms:
         actual_movement = end_angle - start_angle
 
         logger.log(Logger.WARNING, self._move_arm_motor.__name__,
-            "requested=", angle_deg,
-            "actual=", actual_movement,
-            "start=", start_angle,
-            "end=", end_angle)
+            "requested={} actual={} start={} end={}"
+            .format(angle_deg, actual_movement, start_angle, end_angle))
 
         return status
 

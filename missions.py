@@ -72,16 +72,18 @@ async def on_message(name):
 
 async def mission_A():
     logger.log(Logger.WARNING, mission_A.__name__)
-    drive = BotDrive(port.A, port.C, motor_pair.PAIR_1, verbose=True)
-    arms = BotArms(port.B, port.D, verbose=True)
-
+    drive = BotDrive(port.A, port.C, motor_pair.PAIR_1)
+    arms = BotArms(port.B, port.E)
     # await drive.turn_to_yaw(90), kp=0.6, max_speed_dps=300, settle_ms=10)
     # await drive.turn_by(-90, kp=0.6, max_speed_dps=300, settle_ms=10)
     # await drive.pivot_to_yaw(90, pivot="right", kp=4.0, settle_ms=200)
     # await drive.arc_to_yaw(db_forward(300), db_left(30))
     # await drive.square_to_wall(approach_mm=db_reverse(150))
     # await drive.reverse_turn_to_yaw(db_forward(400), db_right(0))
-    # await arms.move_front_arm_deg(90)
+    await arms.move_front_arm(60)
+    await arms.move_rear_arm(60)
+    await arms.move_front_arm(-60)
+    await arms.move_rear_arm(-60)
 
 
 async def mission_B():
