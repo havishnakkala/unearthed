@@ -1,27 +1,54 @@
 from hub import port, motion_sensor, light_matrix, sound, light, button
 import color
+import runloop
+import motor_pair
 
-from logger import *
+from botarms import *
+from botdrive import *
 
-DEBUG = False
-def log(*args, **kwargs):
-    if DEBUG:
-        logger = Logger("MissionControl", min_interval_ms=100, enabled=verbose)
-        logger.log(*args, **kwargs)
+logger = Logger()
 
 # ------------------------------------------------------------
-# MISSIONS
+# MISSIONs HELPERS
 # ------------------------------------------------------------
+
 total_missions = 4
+mission_number = 0
+pending_messages = []       # FIFO queue of messages
+waiting_for = {}            # name -> True/False for "broadcast and wait"
 
-# On Message Event
+
+def broadcast(name):
+    global pending_messages
+    pending_messages.append(name)
+
+
+def get_mission_number():
+    global mission_number
+    global total_missions
+    mission_number = (mission_number + 1) % total_missions
+    return chr(ord('A') + (mission_number % 26))
+
+
+def broadcast_mission():
+    global mission_number
+    mission_letter = chr(ord('A') + (mission_number % 26))
+    broadcast("mission_" + str(mission_letter))
+
+async def task_loop():
+    while True:
+        if pending_messages:
+            msg = pending_messages.pop(0)
+            await on_message(msg)
+        await runloop.sleep_ms(10)
+
 async def on_message(name):
     """
     WHEN I RECEIVE [name]
     Handle all named broadcasts in one place.
     """
     light.color(light.POWER, color.RED)
-    log("mission begins")
+    logger.log(Logger.WARNING, on_message.__name__, "begins")
 
     if name == "mission_A":
         await mission_A()
@@ -35,22 +62,30 @@ async def on_message(name):
         await runloop.sleep_ms(50)
 
     light.color(light.POWER, color.GREEN)
-    log("mission ends")
+    logger.log(Logger.WARNING, on_message.__name__, "ends")
 
+# ------------------------------------------------------------
+
+# ------------------------------------------------------------
+# MISSIONS
+# ------------------------------------------------------------
 
 async def mission_A():
-    log("mission_A")
-    botDrive = BotDrive(port.A, port.C, motor_pair.PAIR_1, verbose=True)
+    logger.log(Logger.WARNING, mission_A.__name__, "begins")
+    drive = BotDrive(port.A, port.C, motor_pair.PAIR_1, verbose=True)
+    arms = BotArms(port.B, port.D, verbose=True)
+
     # await drive.turn_to_yaw(90), kp=0.6, max_speed_dps=300, settle_ms=10)
     # await drive.turn_by(-90, kp=0.6, max_speed_dps=300, settle_ms=10)
     # await drive.pivot_to_yaw(90, pivot="right", kp=4.0, settle_ms=200)
     # await drive.arc_to_yaw(db_forward(300), db_left(30))
     # await drive.square_to_wall(approach_mm=db_reverse(150))
-    await drive.reverse_turn_to_yaw(db_forward(400), db_right(0))
+    # await drive.reverse_turn_to_yaw(db_forward(400), db_right(0))
+    # await arms.move_front_arm_deg(90)
 
 
 async def mission_B():
-    log("mission_B")
+    logger.log(Logger.WARNING, mission_B.__name__, "begins")
     drive = BotDrive(port.A, port.C, motor_pair.PAIR_1, verbose=True)
     await drive.drive_straight_yaw_correct(600,    #  mm
         # max_speed_dps=500,
@@ -60,21 +95,15 @@ async def mission_B():
         # decel_deg=600
     )
 
-    # await gyro_turn_deg(90, velocity_pct=20)
-    # await runloop.sleep_ms(100)
-    # await gyro_turn_deg(-90, velocity_pct=30)
-
-
 
 async def mission_C():
-    log("mission_C")
-
+    logger.log(Logger.WARNING, mission_C.__name__, "begins")
 
 
 async def mission_D():
-    log("mission_D: TipTheScales")
-    #await drive_reverse_cm(10, velocity_pct=40)
+    logger.log(Logger.WARNING, mission_D.__name__)
 
+    # await drive_reverse_cm(10, velocity_pct=40)
     # await drive_forward_cm(30, velocity_pct=40, straight=1)
     # await runloop.sleep_ms(100)
     # await gyro_turn_deg(-90, velocity_pct=20)

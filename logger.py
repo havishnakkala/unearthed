@@ -1,36 +1,71 @@
 import time
 
 class Logger:
-    # Class-level storage for the single instance
+    """
+    SPIKE Prime compatible singleton logger with:
+      - timestamp (HH:MM:SS.mmm)
+      - file name
+      - class name
+      - function name
+      - log levels
+      - rate limiting
+    """
+
+    # log levels (numeric for comparison)
+    DEBUG   = 10
+    INFO    = 20
+    WARNING = 30
+    ERROR   = 40
+
+    _LEVEL_NAMES = {
+        DEBUG:   "DEBUG",
+        INFO:    "INFO",
+        WARNING: "WARN",
+        ERROR:   "ERROR",
+    }
+
     _instance = None
 
-    def __new__(cls, *args, **kwargs):
-        """
-        __new__ is called BEFORE __init__.
-        We use it to enforce the singleton:
-        - If no instance exists, create one
-        - Otherwise, return the existing instance
-        """
+    def __new__(cls, min_interval_s=0.0, level=INFO):
         if cls._instance is None:
             cls._instance = super().__new__(cls)
+            cls._instance._initialized = False
         return cls._instance
 
-    def __init__(self, name, enabled=True, min_interval_ms=100):
-        if getattr(self, "_initialized", False):
-            # Already initialized → do nothing
+    def __init__(self, min_interval_s=0.0, level=INFO):
+        if self._initialized:
             return
 
+        self.min_interval_s = min_interval_s
+        self.level = level
+        self._last_log_ms = 0
         self._initialized = True
-        self.name = name
-        self.enabled = enabled
-        self.min_interval_ms = min_interval_ms
-        self._last = 0
 
-    def log(self, *args):
-        if not self.enabled:
+    # -----------------------------
+    # core logging
+    # -----------------------------
+    def _emit(self, level, section, *args):
+        if level < self.level:
             return
-        now = time.ticks_ms()
-        if time.ticks_diff(now, self._last) < self.min_interval_ms:
-            return
-        self._last = now
-        print("\n[{:>6} ms][{}]".format(now, self.name), *args)
+
+        now_ms = time.ticks_ms()
+        
+        if self.min_interval_s > 0:
+            if time.ticks_diff(now_ms, self._last_log_ms) < int(self.min_interval_s * 1000):
+                return
+            
+            self._last_log_ms = now_ms
+
+        print("[{:>6} s] {} {} ".format(
+                now_ms/10000, self._LEVEL_NAMES[level], section), 
+                *args)
+
+    # -----------------------------
+    # public APIs
+    # -----------------------------
+    # public API used by decorator
+    def log(self, level, section, *args):
+        self._emit(level, section, *args)
+
+    def set_level(self, level):
+        self.level = level

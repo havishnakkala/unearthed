@@ -7,48 +7,10 @@ import motor_pair
 import motor
 
 from logger import *
-from botdrive import *
+logger = Logger(min_interval_s=0.3, level=Logger.INFO)
+logger.set_level(Logger.WARNING)
+
 from missions import *
-
-# ------------------------------------------------------------
-# COMMON SETUP
-# ------------------------------------------------------------
-# Approximate: 1 cm ≈ 20 motor degrees for SPIKE Prime wheels.
-WHEEL_DEG_PER_CM = 20.45    # Smaller Wheel 360 / 17.6cm, tune on your robot
-
-# Proportional gain for heading correction
-MOVE_GYRO_KP        = 0.6   # tune between ~0.2 and 1.0
-MOVE_MAX_STEERING   = 50    # clamp steering (-100..100 allowed)
-MOVE_STEP_DEGREES   = 40    # how many degrees per correction step (1/8th of circumference)
-TURN_STEP_DEGREES   = 10
-
-LEFT_MOTOR_PORT = port.A
-RIGHT_MOTOR_PORT = port.C
-FRONT_MOTOR_PORT = port.B
-REAR_MOTOR_PORT = port.E
-
-# ------------------------------------------------------------
-# Speed
-#- Small motor: -600 to 660
-#- Medium motor: -1110 to 1110 (arms)
-#- Large motor: -1050 to 1050 (movement)
-# ------------------------------------------------------------
-MOVE_MOTORS_MAX_DPS = 1050
-ARM_MOTORS_MAX_DPS = 1110
-# ------------------------------------------------------------
-
-
-# ------------------------------------------------------------
-# SIMPLE MESSAGE SYSTEM (for broadcast / when I receive)
-# ------------------------------------------------------------
-pending_messages = []    # FIFO queue of messages
-waiting_for = {}        # name -> True/False for "broadcast and wait"
-def broadcast(name):
-    """
-    Equivalent of 'broadcast [name]' in word blocks.
-    """
-    pending_messages.append(name)
-
 
 # ------------------------------------------------------------
 # EVENT HANDLERS
@@ -57,43 +19,37 @@ async def on_tilt(face):
     """
     WHEN TILTED <face>
     """
-    sound.beep(800, 200, 100);
+    sound.beep(800, 200, 100)
     if face == motion_sensor.FRONT:
-        log("tilt: front, stop")
+        logger.log(Logger.WARNING, on_tilt.__name__, "FRONT")
     elif face == motion_sensor.BACK:
-        log("tilt: back, stop")
+        logger.log(Logger.WARNING, on_tilt.__name__, "BACK")
     elif face == motion_sensor.LEFT:
-        log("tilt: left, stop")
+        logger.log(Logger.WARNING, on_tilt.__name__, "LEFT")
     elif face == motion_sensor.RIGHT:
-        log("tilt: right, stop")
+        logger.log(Logger.WARNING, on_tilt.__name__, "RIGHT")
     else:
-        log("tilt: unknown, stop")
-
-    motor_pair.stop(motor_pair.PAIR_1, stop=motor.BRAKE)
+        logger.log(Logger.WARNING, on_tilt.__name__, "UNKNOWN")
 
 
 async def on_tap(gesture):
     """
     WHEN TAPPED / WHEN DOUBLE TAPPED / WHEN SHAKEN
     """
-    log("on_tap")
-    sound.beep(640, 200, 100);
+    logger.log(Logger.WARNING, on_tap.__name__)
+    sound.beep(640, 200, 100)
     if gesture == motion_sensor.TAPPED:
-        log("tap: single")
+        logger.log(Logger.WARNING, on_tap.__name__, "single")
     elif gesture == motion_sensor.DOUBLE_TAPPED:
-        log("tap: double, stop")
-        motor_pair.stop(motor_pair.PAIR_1, stop=motor.BRAKE)
+        logger.log(Logger.WARNING, on_tap.__name__, "double")
     elif gesture == motion_sensor.SHAKEN:
-        log("tap: shaken, stop")
-        motor_pair.stop(motor_pair.PAIR_1, stop=motor.BRAKE)
+        logger.log(Logger.WARNING, on_tap.__name__, "shaken")
     elif gesture == motion_sensor.FALLING:
-        log("tap: falling, stop")
-        motor_pair.stop(motor_pair.PAIR_1, stop=motor.BRAKE)
+        logger.log(Logger.WARNING, on_tap.__name__, "falling")
     else:
-        log("tap: unknown, stop")
-        motor_pair.stop(motor_pair.PAIR_1, stop=motor.BRAKE)
+        logger.log(Logger.WARNING, on_tap.__name__, "unknown")
 
-    motion_sensor.reset_tap_count()
+    hub.motion_sensor.reset_tap_count()
 
 
 timer_pixel = 0
@@ -102,37 +58,31 @@ async def on_timer():
     WHEN TIMER > X (time-based event)
     Example: every N seconds, flash something or change speed.
     """
-    # log("on_timer")
-    sound.beep(440, 200, 100);
+    logger.log(Logger.INFO, on_timer.__name__, "timer event")
+    sound.beep(440, 200, 100)
     global timer_pixel
     x = timer_pixel % 5
     y = timer_pixel // 5
-    # log("x =", x, "y =", y)
+    # logger.log("x =", x, "y =", y)
     light_matrix.set_pixel(x, y, 100)      # heartbeat indicator
     await runloop.sleep_ms(100)
     light_matrix.set_pixel(x, y, 0)        # heartbeat indicator
     timer_pixel = (timer_pixel + 1) % 25    # Wrap 0-24
 
 
-mission_number = 0
 async def on_left_press():
     """
     WHEN LEFT BUTTON is pressed
     """
-    global mission_number
-    mission_number = (mission_number + 1) % total_missions
-    mission_letter = chr(ord('A') + (mission_number % 26))
-    light_matrix.write(mission_letter);
-
+    logger.log(Logger.INFO, on_left_press.__name__)
+    light_matrix.write(get_mission_number());
 
 async def on_right_press():
     """
     WHEN RIGHT BUTTON is pressed
     """
-    log("right_pressed")
-    mission_letter = chr(ord('A') + (mission_number % 26))
-    broadcast("mission_" + str(mission_letter))
-
+    logger.log(Logger.INFO, on_right_press.__name__)
+    broadcast_mission()
 
 # ------------------------------------------------------------
 # HUB EVENTs HANDLING
@@ -145,12 +95,10 @@ async def hub_events_control():
     last_right_button = False
 
     # Stop Timer Event
-    TIMER_PERIOD_MS = 3000
+    TIMER_PERIOD_MS = 5000
     last_timer_ms = time.ticks_ms()
 
     while True:
-        #log("Hub Events")
-
         # ---------- WHEN TILTED ----------
         face = motion_sensor.up_face()
         if face != last_face:
@@ -184,25 +132,11 @@ async def hub_events_control():
         await runloop.sleep_ms(10)
 
 
-# ------------------------------------------------------------
-# MISSIONs EXECUTION
-# ------------------------------------------------------------
-
-async def missions_execution():
-    while True:
-        # ---------- WHEN I RECEIVE [message] ----------
-        # log("missions_execution")
-        if pending_messages:
-            msg = pending_messages.pop(0)
-            await on_message(msg)
-
-        await runloop.sleep_ms(10)
-
 
 # ------------------------------------------------------------
 # MAIN RUNLOOPS
 # ------------------------------------------------------------
 runloop.run(
     hub_events_control(),
-    missions_execution()
+    task_loop()
     )
