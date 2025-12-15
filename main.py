@@ -5,7 +5,7 @@ import runloop
 import time
 
 from logger import *
-logger = Logger(min_interval_s=0.3, level=Logger.INFO)
+logger = Logger(min_interval_s=0.01, level=Logger.INFO)
 logger.set_level(Logger.WARNING)
 
 from missions import *

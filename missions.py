@@ -48,7 +48,7 @@ async def on_message(name):
     Handle all named broadcasts in one place.
     """
     light.color(light.POWER, color.RED)
-    logger.log(Logger.WARNING, on_message.__name__, "begins")
+    logger.log(Logger.WARNING, on_message.__name__, name)
 
     if name == "mission_A":
         await mission_A()
@@ -71,7 +71,7 @@ async def on_message(name):
 # ------------------------------------------------------------
 
 async def mission_A():
-    logger.log(Logger.WARNING, mission_A.__name__, "begins")
+    logger.log(Logger.WARNING, mission_A.__name__)
     drive = BotDrive(port.A, port.C, motor_pair.PAIR_1, verbose=True)
     arms = BotArms(port.B, port.D, verbose=True)
 
@@ -85,7 +85,7 @@ async def mission_A():
 
 
 async def mission_B():
-    logger.log(Logger.WARNING, mission_B.__name__, "begins")
+    logger.log(Logger.WARNING, mission_B.__name__)
     drive = BotDrive(port.A, port.C, motor_pair.PAIR_1, verbose=True)
     await drive.drive_straight_yaw_correct(600,    #  mm
         # max_speed_dps=500,
@@ -97,7 +97,7 @@ async def mission_B():
 
 
 async def mission_C():
-    logger.log(Logger.WARNING, mission_C.__name__, "begins")
+    logger.log(Logger.WARNING, mission_C.__name__)
 
 
 async def mission_D():
