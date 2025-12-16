@@ -359,12 +359,12 @@ class Drive:
                          *,
                          max_speed_dps=450,
                          min_speed_dps=140,
-                         kp_steer=1.2,
+                         kp_steer=4.0,
                          steer_limit=70,
                          accel_deg=360,
                          decel_deg=360,
                          loop_ms=10,
-                         reset_yaw=False):
+                         reset_yaw=True):
         """
         (3) Arc turn while moving forward/backward:
         Drive a distance while continuously steering toward final_yaw.
@@ -375,14 +375,14 @@ class Drive:
             self.logger.log(Logger.ERROR, self.arc_to_yaw.__name__, "unsupported negative distance_mm")
             return
 
-        final_yaw = float(final_yaw) * 10.0  # deci-degrees internally, normalize positive angle as right, negative as left
-        final_yaw = -1 * final_yaw            # normalize: positive = right, negative = left
+        target_yaw = float(final_yaw) * 10.0  # deci-degrees internally, normalize positive angle as right, negative as left
+        target_yaw = -1 * final_yaw            # normalize: positive = right, negative = left
 
         counter = 0
 
         self.logger.log(Logger.WARNING, self.arc_to_yaw.__name__, 
-            "distance_mm={}, final_yaw={}, max_speed_dps={} min_speed_dps={}, kp_steer={}, steer_limit={} accel_deg={} decel_deg={} loop_ms={} reset_yaw={}".
-            format(distance_mm, final_yaw, max_speed_dps, min_speed_dps, kp_steer, steer_limit, accel_deg, decel_deg, loop_ms, reset_yaw))
+            "distance_mm={}, target_yaw={}, max_speed_dps={} min_speed_dps={}, kp_steer={}, steer_limit={} accel_deg={} decel_deg={} loop_ms={} reset_yaw={}".
+            format(distance_mm, target_yaw, max_speed_dps, min_speed_dps, kp_steer, steer_limit, accel_deg, decel_deg, loop_ms, reset_yaw))
 
         # Just reuse straight-distance routine but with a different yaw target.
         # reset_yaw=False by default because arc moves often chain after other moves.
@@ -390,9 +390,9 @@ class Drive:
         if reset_yaw:
             self._reset_yaw(0)
 
-        # We steer toward final_yaw continuously
+        # We steer toward target_yaw continuously
         # Internally, move_mm_yaw_correct holds a fixed target_yaw.
-        # Here we implement distance loop directly so target yaw is final_yaw.
+        # Here we implement distance loop directly so target yaw is target_yaw.
         direction = 1
         if distance_mm < 0:
             direction = -1
@@ -411,9 +411,9 @@ class Drive:
             if remaining <= 0:
                 break
 
-            # Steering tries to reduce (final_yaw - current_yaw)
+            # Steering tries to reduce (target_yaw - current_yaw)
             now_yaw = float(self._yaw())
-            err = float(now_yaw) - float(final_yaw)
+            err = float(now_yaw) - float(target_yaw)
             steer = int(_clamp(kp_steer * err, -steer_limit, steer_limit))
 
             # Ramped speed
@@ -430,11 +430,10 @@ class Drive:
             await runloop.sleep_ms(loop_ms)
             counter = counter+1
             self.logger.log(Logger.ERROR, self.arc_to_yaw.__name__, 
-                "counter={} travelled={} remaining={} final_yaw={} now_yaw={} err={} steer={} up={}, down={} scale={} speed={} direction={}".
-                format(counter, travelled, remaining, final_yaw, now_yaw, err, steer, up, down, scale, speed, direction))
+                "counter={} travelled={} remaining={} target_yaw={} now_yaw={} err={} steer={} up={}, down={} scale={} speed={} direction={}".
+                format(counter, travelled, remaining, target_yaw, now_yaw, err, steer, up, down, scale, speed, direction))
 
         self._stop()
-        print("arc_to_yaw complete2")
 
         # (4) Optional settle at the end to lock heading
         await self.turn_to_yaw(final_yaw, max_speed_dps=220, min_speed_dps=80, reset_yaw=False)
@@ -485,14 +484,14 @@ class Drive:
         return
 
 
-    async def reverse_turn_to_yaw(self,
+    async def reverse_to_yaw(self,
                                   back_mm,
                                   target_yaw,
                                   *,
                                   max_speed_dps=380,
                                   min_speed_dps=140,
                                   kp_steer=1.2,
-                                  steer_limit=70,
+                                  steer_limit=50,
                                   accel_deg=300,
                                   decel_deg=450,
                                   loop_ms=10):
@@ -503,12 +502,13 @@ class Drive:
         Easy call:
           await db.reverse_turn_to_yaw(250, 0)  # reverse 250mm while turning to face 0°
         """
-        self.logger.log(Logger.WARNING, self.reverse_turn_to_yaw.__name__, 
+        self.logger.log(Logger.WARNING, self.reverse_to_yaw.__name__, 
             "back_mm={}, target_yaw={}, max_speed_dps={} min_speed_dps={}, kp_steer={} steer_limit={}, accel_deg={}, decel_deg={}, loop_ms={}".
             format(back_mm, target_yaw, max_speed_dps, min_speed_dps, kp_steer, steer_limit, accel_deg, decel_deg, loop_ms))
 
         counter = 0
-        target_yaw = float(target_yaw) * 10.0  # deci-degrees internally
+        target_yaw = float(target_yaw) * 10.0   # deci-degrees internally
+        target_yaw = -1 * target_yaw            # normalize: positive = right, negative = left
 
         # back_mm should be positive distance to reverse
         back_mm = abs(float(back_mm))
@@ -525,14 +525,15 @@ class Drive:
         decel_deg_eff = min(float(decel_deg), target_deg * 0.5)
 
         motor_pair.move(self.motors_pair, 0, velocity=0)
-
+        
         while True:
             travelled = self._avg_travelled_deg()
             remaining = target_deg - travelled
             if remaining <= 0:
                 break
 
-            err = float(self._yaw()) - float(target_yaw)
+            now_yaw = float(self._yaw())
+            err = direction * (float(now_yaw) - float(target_yaw))
             steer = int(_clamp(kp_steer * err, -steer_limit, steer_limit))
 
             up = travelled / accel_deg_eff if accel_deg_eff > 0 else 1.0
@@ -547,9 +548,9 @@ class Drive:
             motor_pair.move(self.motors_pair, steer, velocity=direction * speed)
             await runloop.sleep_ms(loop_ms)
             counter = counter+1
-            self.logger.log(Logger.WARNING, self.reverse_turn_to_yaw.__name__, 
-                "counter={} travelled={}, remaining={}, err={} steer={}, up={} down={}, scale={}, speed={}, direction={}".
-                format(counter, travelled, remaining, err, steer, up, down, scale, speed, direction))
+            self.logger.log(Logger.WARNING, self.reverse_to_yaw.__name__, 
+                "counter={} travelled={}, remaining={}, target_yaw={}, now_yaw={}, err={} steer={}, up={} down={}, scale={}, speed={}, direction={}".
+                format(counter, travelled, remaining, target_yaw, now_yaw, err, steer, up, down, scale, speed, direction))
 
         self._stop()
 
