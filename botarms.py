@@ -1,5 +1,6 @@
 import motor
 import runloop
+import hub
 
 from logger import *
 logger = Logger()
@@ -37,7 +38,9 @@ class BotArms:
                               velocity_pct=50,
                               *,
                               accel=900,
-                              decel=900):
+                              decel=900,
+                              tolerance_deg=1.0,
+                              correction_velocity_pct=20):
         """
         Core coroutine that moves an arm motor by a relative angle.
         This is the single place where motor.run_for_degrees is used.
@@ -81,12 +84,30 @@ class BotArms:
         # Capture end position and report actual movement
         end_angle = motor.relative_position(motor_port)
         actual_movement = end_angle - start_angle
+        error = int(angle_deg - actual_movement)
 
         logger.log(Logger.WARNING, self._move_arm_motor.__name__,
             "requested={} actual={} start={} end={}"
             .format(angle_deg, actual_movement, start_angle, end_angle))
 
-        return status
+        # Micro-correction if we're off by more than tolerance
+        if abs(error) > int(tolerance_deg):
+            corr_pct = max(5, min(40, int(correction_velocity_pct)))
+            corr_dps = int(corr_pct * self.max_dps / 100)
+
+            logger.log(Logger.WARNING, self._move_arm_motor.__name__,
+                "micro-correct port={} corr_deg={} corr_pct={}".format(motor_port, error, corr_pct))
+
+            await motor.run_for_degrees(
+                motor_port,
+                int(error),
+                corr_dps,
+                stop=motor.BRAKE,
+                acceleration=300,
+                deceleration=300
+            )
+
+        return
 
     # ------------------------------------------------------------
     # Public APIs (easy-to-use)
@@ -117,4 +138,91 @@ class BotArms:
             self.rear_motor_port,
             -angle_deg,
             velocity_pct
+        )
+    
+    async def _home_arm_by_stall(self,
+                                motor_port,
+                                *,
+                                direction=1,
+                                velocity_pct=10,
+                                set_position=0,
+                                backoff_deg=10,
+                                accel=300,
+                                decel=300):
+        """
+        Calibrate (home) an arm by rotating until the motor stalls.
+
+        motor_port   : FRONT_MOTOR_PORT / REAR_MOTOR_PORT
+        direction    : +1 or -1 (choose which way hits the mechanical stop)
+        velocity_pct : slow speed to find stop gently
+        timeout_ms   : safety timeout so we never spin forever
+        set_position : relative position to assign at the hard stop (usually 0)
+        backoff_deg  : move away from the stop after homing (reduces stress)
+        """
+
+        fn = self._home_arm_by_stall.__name__
+
+        # Clamp direction
+        direction = 1 if direction >= 0 else -1
+
+        # Convert percent to dps
+        velocity_pct = max(0, min(100, int(velocity_pct)))
+        velocity_dps = int(velocity_pct * self.max_dps / 100)
+
+        # Start moving "open-loop" toward the stop
+        logger.log(Logger.WARNING, fn,
+                   "homing start port={} dir={} vel_pct={}".format(
+                       motor_port, direction, velocity_pct))
+
+        # motor.run(motor_port, direction * velocity_dps)
+        motor.run_for_degrees(self.motor_port, 360, direction * velocity_dps)
+        count = 0
+        while True:
+            speed = motor.velocity(self.motor_port)
+            if( abs(speed) < abs(direction * velocity_dps) * 0.8):
+                count += 1
+            else: 
+                count = 0
+
+            logger.log(Logger.WARNING, fn,
+                    "stalled detected port={} velocity_msrd={} velocity_set={}, count={}"
+                    .format(motor_port, speed, direction * velocity_dps, count))
+            if count >=3:
+                logger.log(Logger.WARNING, fn,
+                        "stalled detected port={} velocity_msrd={} velocity_set={}, count={}"
+                        .format(motor_port, speed, direction * velocity_dps, count))
+                motor.stop(motor_port, motor.BRAKE)
+                break
+            await runloop.sleep_ms(10)
+
+        motor.reset_relative_position(motor_port, int(set_position))
+
+        # Back off slightly so we’re not pushing the hard stop
+        if backoff_deg and int(backoff_deg) != 0:
+            await motor.run_for_degrees(
+                motor_port,
+                int(-direction * abs(int(backoff_deg))),
+                int(0.25 * self.max_dps),
+                stop=motor.BRAKE,
+                acceleration=int(accel),
+                deceleration=int(decel)
+            )
+            motor.reset_relative_position(motor_port, int(set_position))
+
+        return
+    
+    async def home_front_arm(self, *, direction=1, set_position=0):
+        return await self._home_arm_by_stall(
+            self.front_motor_port,
+            direction=direction,
+            set_position=set_position,
+            backoff_deg=10
+        )
+
+    async def home_rear_arm(self, *, direction=1, set_position=0):
+        return await self._home_arm_by_stall(
+            self.rear_motor_port,
+            direction=direction,
+            set_position=set_position,
+            backoff_deg=10
         )

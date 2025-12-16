@@ -80,10 +80,14 @@ async def mission_A():
     # await drive.arc_to_yaw(db_forward(300), db_left(30))
     # await drive.square_to_wall(approach_mm=db_reverse(150))
     # await drive.reverse_turn_to_yaw(db_forward(400), db_right(0))
-    await arms.move_front_arm(60)
-    await arms.move_rear_arm(60)
-    await arms.move_front_arm(-60)
-    await arms.move_rear_arm(-60)
+
+    # await arms.home_front_arm(direction=-1)
+    # await arms.home_rear_arm(direction=1)
+
+    # await arms.move_front_arm(360)
+    # await arms.move_rear_arm(90)
+    # await arms.move_front_arm(-90)
+    # await arms.move_rear_arm(-90)
 
 
 async def mission_B():
