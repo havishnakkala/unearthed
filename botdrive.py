@@ -147,7 +147,6 @@ class BotDrive:
         accel_deg/decel_deg are in *wheel degrees* (motor degrees).
         Bigger => gentler ramp.
         """
-        logger.log(Logger.INFO, self.drive_straight_yaw_correct.__name__)
         logger.log(Logger.WARNING, self.drive_straight_yaw_correct.__name__,
             "distance_mm={}, max_speed_dps={}, min_speed_dps={}, kp_steer={}, steer_limit={}, accel_deg={}, decel_deg={}, loop_ms={}, reset_yaw={}".
             format(distance_mm, max_speed_dps, min_speed_dps, kp_steer, steer_limit, accel_deg, decel_deg, loop_ms, reset_yaw))
@@ -220,8 +219,9 @@ class BotDrive:
             motor_pair.move(self.motorPair, steering, velocity=direction * speed)
             await runloop.sleep_ms(loop_ms)
             counter = counter+1
+
             logger.log(Logger.WARNING, self.drive_straight_yaw_correct.__name__,
-                "drive_straight_yaw_correct: counter={} error={} target_yaw={} distance_mm={:.1f} travelled_mm={:.1f} speed={}, steering={} up={}, down={}".
+                "count={} error={} target_yaw={} distance_mm={:.1f} travelled_mm={:.1f} speed={}, steering={} up={}, down={}".
                 format(counter, error, target_yaw, distance_mm, self._degrees_to_mm(travelled_deg), speed, steering, up, down))
 
         motor_pair.stop(self.motorPair)

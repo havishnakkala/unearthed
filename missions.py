@@ -93,20 +93,8 @@ async def mission_A():
 async def mission_B():
     logger.log(Logger.WARNING, mission_B.__name__)
     drive = BotDrive(port.A, port.C, motor_pair.PAIR_1)
-    await drive.drive_straight_yaw_correct(600,    #  mm
-        max_speed_dps=500,
-        min_speed_dps=150,
-        kp_steer=1.2,
-        accel_deg=500,
-        decel_deg=600
-    )
-    await drive.drive_straight_yaw_correct(-600,    #  mm
-        max_speed_dps=500,
-        min_speed_dps=150,
-        kp_steer=1.2,
-        accel_deg=500,
-        decel_deg=600
-    )
+    await drive.drive_straight_yaw_correct( db_forward(600), kp_steer=1.2, max_speed_dps=500, min_speed_dps=150, accel_deg=500, decel_deg=600 )
+    await drive.drive_straight_yaw_correct( -600, kp_steer=1.2, max_speed_dps=500, min_speed_dps=150, accel_deg=500, decel_deg=600 )
 
 
 async def mission_C():

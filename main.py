@@ -6,7 +6,7 @@ import time
 import sys
 
 from logger import *
-logger = Logger(min_interval_s=0.010, level=Logger.INFO)
+logger = Logger(min_interval_s=0.10, level=Logger.INFO)
 logger.set_level(Logger.WARNING)
  
 from missions import *
@@ -131,7 +131,7 @@ async def hub_events_control():
             await on_right_press()
         last_right_button = now_right_button
 
-        await runloop.sleep_ms(10)
+        await runloop.sleep_ms(20)
 
     return
 
