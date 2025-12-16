@@ -6,94 +6,43 @@ import math
 import time
 
 from logger import *
-logger = Logger()
 
 def _clamp(x, lo, hi):
     return lo if x < lo else hi if x > hi else x
 
 class TurnAngle():
-    """
-    Standard turn angles in degrees.
-    Negative = left turn
-    Positive = right turn
-    """
-    LEFT_005 = -5
-    LEFT_010 = -10
-    LEFT_015 = -15
-    LEFT_030 = -30
-    LEFT_045 = -45
-    LEFT_060 = -60
-    LEFT_090 = -90
-    LEFT_120 = -120
-    LEFT_150 = -150
-    LEFT_179 = -179
-
-    RIGHT_005 = 5
-    RIGHT_010 = 10
-    RIGHT_015 = 15
-    RIGHT_030 = 30
-    RIGHT_045 = 45
-    RIGHT_060 = 60
-    RIGHT_090 = 90
-    RIGHT_120 = 120
-    RIGHT_150 = 150
-    RIGHT_179 = 179
+    ANGLE_005D = 5
+    ANGLE_010D = 10
+    ANGLE_015D = 15
+    ANGLE_030D = 30
+    ANGLE_045D = 45
+    ANGLE_060D = 60
+    ANGLE_090D = 90
+    ANGLE_120D = 120
+    ANGLE_150D = 150
+    ANGLE_179D = 179
 
 
 class TravelDistance():
-    """
-    Standard travel distances in millimeters.
-    Positive = forward
-    Negative = reverse
-    """
-    FORWARD_100MM = 100
-    FORWARD_200MM = 200
-    FORWARD_300MM = 300
-    FORWARD_400MM = 400
-    FORWARD_500MM = 500
-    FORWARD_600MM = 600
-    FORWARD_800MM = 800
-
-    REVERSE_100MM = -100
-    REVERSE_200MM = -200
-    REVERSE_300MM = -300
-    REVERSE_400MM = -400
-    REVERSE_500MM = -500
-    REVERSE_600MM = -600
-    REVERSE_800MM = -800
+    DISTANCE_100MM = 100
+    DISTANCE_200MM = 200
+    DISTANCE_300MM = 300
+    DISTANCE_400MM = 400
+    DISTANCE_500MM = 500
+    DISTANCE_600MM = 600
+    DISTANCE_800MM = 800
 
 
-class BotDrive:
-    # Class-level storage for the single instance
-    _instance = None
-    
-    def __new__(cls, *args, **kwargs):
-        """
-        __new__ is called BEFORE __init__.
-        We use it to enforce the singleton:
-        - If no instance exists, create one
-        - Otherwise, return the existing instance
-        """
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
+class Drive:
     def __init__(self, leftMotor, rightMotor, motorPair, *, wheel_diameter_mm=56.0):
-        """
-        __init__ may be called multiple times when using a singleton.
-        This guard ensures initialization logic runs ONLY once.
-        """
-        if getattr(self, "_initialized", False):
-            # Already initialized → do nothing
-            return
-
+        self.logger = Logger()
         self._initialized = True
         self.leftMotor = leftMotor        # hub.port.A etc
         self.rightMotor = rightMotor      # hub.port.B etc
         self.motorPair = motorPair        # motor_pair.PAIR_1 etc
         self.wheel_diameter_mm = float(wheel_diameter_mm)
         motor_pair.pair(motorPair, leftMotor, rightMotor)
-        logger.log(Logger.INFO, self.__init__.__name__, "initialized")
+        self.logger.log(Logger.INFO, self.__init__.__name__, "initialized")
 
     # ------------------------------------------------
     # Helper functions
@@ -127,7 +76,7 @@ class BotDrive:
     # ------------------------------------------------
     # Movement: distance with yaw correction + ramps
     # ------------------------------------------------
-    async def drive_straight_yaw_correct(self,
+    async def straight_yaw_correct(self,
             distance_mm,
             *,
             max_speed_dps=450,
@@ -147,7 +96,7 @@ class BotDrive:
         accel_deg/decel_deg are in *wheel degrees* (motor degrees).
         Bigger => gentler ramp.
         """
-        logger.log(Logger.WARNING, self.drive_straight_yaw_correct.__name__,
+        self.logger.log(Logger.WARNING, self.straight_yaw_correct.__name__,
             "distance_mm={}, max_speed_dps={}, min_speed_dps={}, kp_steer={}, steer_limit={}, accel_deg={}, decel_deg={}, loop_ms={}, reset_yaw={}".
             format(distance_mm, max_speed_dps, min_speed_dps, kp_steer, steer_limit, accel_deg, decel_deg, loop_ms, reset_yaw))
         
@@ -220,7 +169,7 @@ class BotDrive:
             await runloop.sleep_ms(loop_ms)
             counter = counter+1
 
-            logger.log(Logger.WARNING, self.drive_straight_yaw_correct.__name__,
+            self.logger.log(Logger.WARNING, self.straight_yaw_correct.__name__,
                 "count={} error={} target_yaw={} distance_mm={:.1f} travelled_mm={:.1f} speed={}, steering={} up={}, down={}".
                 format(counter, error, target_yaw, distance_mm, self._degrees_to_mm(travelled_deg), speed, steering, up, down))
 
@@ -255,8 +204,7 @@ class BotDrive:
         if reset_yaw:
             self._reset_yaw(0)
 
-        logger.log(Logger.INFO, self.drive_straight_yaw_correct.__name__)
-        logger.log(Logger.WARNING, self.drive_straight_yaw_correct.__name__,
+        self.logger.log(Logger.WARNING, self.straight_yaw_correct.__name__,
             "turn_to_yaw: target_yaw={}".format(target_yaw))
 
         within_since = None
@@ -289,7 +237,7 @@ class BotDrive:
 
             motor_pair.move(self.motorPair, steer, velocity=v)
             await runloop.sleep_ms(loop_ms)
-            logger.log(Logger.WARNING, self.drive_straight_yaw_correct.__name__,
+            self.logger.log(Logger.WARNING, self.straight_yaw_correct.__name__,
                 "turn_to_yaw: target_yaw={} yaw_now={} err={} steer={} scale={} v={}"
                 .format(target_yaw, yaw_now, err, steer, scale, v))
 
@@ -302,7 +250,7 @@ class BotDrive:
         Convenience: relative turn by delta degrees.
           await db.turn_by(+45)
         """
-        logger.log(Logger.WARNING, self.turn_by.__name__, "turn_by: delta_deg={}".format(delta_deg))
+        self.logger.log(Logger.WARNING, self.turn_by.__name__, "turn_by: delta_deg={}".format(delta_deg))
         target = ( float(self._yaw() + float(delta_deg) * 10.0) * 0.10)  # deci-degrees internally
         await self.turn_to_yaw(target, **kwargs, reset_yaw=False)
 
@@ -325,7 +273,7 @@ class BotDrive:
 
         This uses individual motor speed control (typical hub API).
         """
-        logger.log(Logger.WARNING, self.pivot_to_yaw.__name__, 
+        self.logger.log(Logger.WARNING, self.pivot_to_yaw.__name__, 
             "pivot_to_yaw: target_yaw={}, pivot={}, max_speed_dps={} min_speed_dps={}, kp={}, tolerance_deg={} settle_ms={}".
             format(target_yaw, pivot, max_speed_dps, min_speed_dps, kp, tolerance_deg, settle_ms))
 
@@ -390,7 +338,7 @@ class BotDrive:
 
             await runloop.sleep_ms(loop_ms)
             counter += 1
-            logger.log(Logger.WARNING, self.pivot_to_yaw.__name__, 
+            self.logger.log(Logger.WARNING, self.pivot_to_yaw.__name__, 
                 "pivot_to_yaw: counter={} target_yaw={} yaw_now={} err={} tolerance_deg={} scale={} v={} sign={}"
                 .format(counter, target_yaw, yaw_now, err, tolerance_deg, scale, v, sign))
 
@@ -422,7 +370,7 @@ class BotDrive:
           await db.arc_to_yaw(600, 45)   # drive 600mm while curving to face 45°
         """
         if distance_mm <= 0:
-            logger.log(Logger.ERROR, self.arc_to_yaw.__name__, "unsupported negative distance_mm")
+            self.logger.log(Logger.ERROR, self.arc_to_yaw.__name__, "unsupported negative distance_mm")
             return
 
         final_yaw = float(final_yaw) * 10.0  # deci-degrees internally, normalize positive angle as right, negative as left
@@ -430,7 +378,7 @@ class BotDrive:
 
         counter = 0
 
-        logger.log(Logger.WARNING, self.arc_to_yaw.__name__, 
+        self.logger.log(Logger.WARNING, self.arc_to_yaw.__name__, 
             "distance_mm={}, final_yaw={}, max_speed_dps={} min_speed_dps={}, kp_steer={}, steer_limit={} accel_deg={} decel_deg={} loop_ms={} reset_yaw={}".
             format(distance_mm, final_yaw, max_speed_dps, min_speed_dps, kp_steer, steer_limit, accel_deg, decel_deg, loop_ms, reset_yaw))
 
@@ -479,7 +427,7 @@ class BotDrive:
             motor_pair.move(self.motorPair, steer, velocity=direction * speed)
             await runloop.sleep_ms(loop_ms)
             counter = counter+1
-            logger.log(Logger.ERROR, self.arc_to_yaw.__name__, 
+            self.logger.log(Logger.ERROR, self.arc_to_yaw.__name__, 
                 "counter={} travelled={} remaining={} final_yaw={} now_yaw={} err={} steer={} up={}, down={} scale={} speed={} direction={}".
                 format(counter, travelled, remaining, final_yaw, now_yaw, err, steer, up, down, scale, speed, direction))
 
@@ -505,7 +453,7 @@ class BotDrive:
 
         This assumes there's a wall in front of the robot.
         """
-        logger.log(Logger.WARNING, self.square_to_wall.__name__, 
+        self.logger.log(Logger.WARNING, self.square_to_wall.__name__, 
             "approach_mm={}, approach_speed_dps={}, push_ms={} push_speed_dps={}, reset_yaw_to={}".
             format(approach_mm, approach_speed_dps, push_ms, push_speed_dps, reset_yaw_to))
 
@@ -515,7 +463,7 @@ class BotDrive:
             direction = 1
 
         # Approach the wall straight (light yaw correction)
-        await self.drive_straight_yaw_correct(
+        await self.straight_yaw_correct(
             approach_mm,
             max_speed_dps=approach_speed_dps,
             min_speed_dps=max(120, int(approach_speed_dps * 0.6)),
@@ -552,7 +500,7 @@ class BotDrive:
         Easy call:
           await db.reverse_turn_to_yaw(250, 0)  # reverse 250mm while turning to face 0°
         """
-        logger.log(Logger.WARNING, self.reverse_turn_to_yaw.__name__, 
+        self.logger.log(Logger.WARNING, self.reverse_turn_to_yaw.__name__, 
             "back_mm={}, target_yaw={}, max_speed_dps={} min_speed_dps={}, kp_steer={} steer_limit={}, accel_deg={}, decel_deg={}, loop_ms={}".
             format(back_mm, target_yaw, max_speed_dps, min_speed_dps, kp_steer, steer_limit, accel_deg, decel_deg, loop_ms))
 
@@ -596,7 +544,7 @@ class BotDrive:
             motor_pair.move(self.motorPair, steer, velocity=direction * speed)
             await runloop.sleep_ms(loop_ms)
             counter = counter+1
-            logger.log(Logger.WARNING, self.reverse_turn_to_yaw.__name__, 
+            self.logger.log(Logger.WARNING, self.reverse_turn_to_yaw.__name__, 
                 "counter={} travelled={}, remaining={}, err={} steer={}, up={} down={}, scale={}, speed={}, direction={}".
                 format(counter, travelled, remaining, err, steer, up, down, scale, speed, direction))
 

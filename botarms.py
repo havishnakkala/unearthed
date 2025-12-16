@@ -3,8 +3,6 @@ import runloop
 import hub
 
 from logger import *
-logger = Logger()
-
 
 def da_clock(angle_deg):
     """
@@ -27,8 +25,8 @@ class Arm:
       - gear ratio
       - optional invert (mounting direction)
     """
-    def __init__(self, bot_arms, motor_port, *, gear_ratio=1.0, invert=False, name="arm"):
-        self._bot = bot_arms
+    def __init__(self, arms, motor_port, *, gear_ratio=1.0, invert=False, name="arm"):
+        self._parent = arms
         self.port = motor_port
         self.gear_ratio = float(gear_ratio)
         self.invert = bool(invert)
@@ -45,10 +43,10 @@ class Arm:
         if self.invert:
             motor_deg = -motor_deg
 
-        return await self._bot._move_arm_motor(self.port, motor_deg, velocity_pct)
+        return await self._parent._move_arm_motor(self.port, motor_deg, velocity_pct)
     
 
-class BotArms:
+class Arms:
     """
     BotArms encapsulates all arm-related motion.
     Similar in spirit to DriveBot, but focused on arm motors.
@@ -67,7 +65,7 @@ class BotArms:
         max_dps          : maximum motor speed in degrees/sec
         logger           : optional logging function (e.g., log)
         """
-
+        self.logger = Logger()
         self.front_motor_port = front_motor_port
         self.rear_motor_port = rear_motor_port
         self.max_dps = int(max_dps)
@@ -78,7 +76,7 @@ class BotArms:
         self.rear = Arm(self, self.rear_motor_port,
                         gear_ratio=rear_gear_ratio, invert=rear_invert, name="rear")
         
-        logger.log(Logger.WARNING, self.__init__.__name__, "initialized")
+        self.logger.log(Logger.WARNING, self.__init__.__name__, "initialized")
 
 
     # ------------------------------------------------------------
@@ -97,7 +95,7 @@ class BotArms:
         Core coroutine that moves an arm motor by a relative angle.
         This is the single place where motor.run_for_degrees is used.
         """
-        logger.log(Logger.WARNING, self._move_arm_motor.__name__)
+        self.logger.log(Logger.WARNING, self._move_arm_motor.__name__)
 
         # Capture starting position
         start_angle = motor.relative_position(motor_port)
@@ -121,16 +119,16 @@ class BotArms:
 
         # Error / status handling
         if status == motor.STALLED:
-            logger.log(Logger.ERROR, self._move_arm_motor.__name__,
+            self.logger.log(Logger.ERROR, self._move_arm_motor.__name__,
                 "stalled on port {}".format(motor_port))
         elif status == motor.CANCELLED:
-            logger.log(Logger.ERROR, self._move_arm_motor.__name__,
+            self.logger.log(Logger.ERROR, self._move_arm_motor.__name__,
                 "cancelled on port {}".format(motor_port))
         elif status == motor.ERROR:
-            logger.log(Logger.ERROR, self._move_arm_motor.__name__,
+            self.logger.log(Logger.ERROR, self._move_arm_motor.__name__,
                 "error on port {}".format(motor_port))
         elif status == motor.DISCONNECTED:
-            logger.log(Logger.ERROR, self._move_arm_motor.__name__,
+            self.logger.log(Logger.ERROR, self._move_arm_motor.__name__,
                 "disconnect on port {}".format(motor_port))
 
         # Capture end position and report actual movement
@@ -138,7 +136,7 @@ class BotArms:
         actual_movement = end_angle - start_angle
         error = int(angle_deg - actual_movement)
 
-        logger.log(Logger.WARNING, self._move_arm_motor.__name__,
+        self.logger.log(Logger.WARNING, self._move_arm_motor.__name__,
             "requested={} actual={} start={} end={} error={}"
             .format(angle_deg, actual_movement, start_angle, end_angle, error))
 
@@ -147,7 +145,7 @@ class BotArms:
             corr_pct = max(5, min(40, int(correction_velocity_pct)))
             corr_dps = int(corr_pct * self.max_dps / 100)
 
-            logger.log(Logger.WARNING, self._move_arm_motor.__name__,
+            self.logger.log(Logger.WARNING, self._move_arm_motor.__name__,
                 "micro-correct port={} corr_deg={} corr_pct={}".format(motor_port, error, corr_pct))
 
             await motor.run_for_degrees(
@@ -169,7 +167,7 @@ class BotArms:
         """
         Move front arm by +angle_deg.
         """
-        logger.log(Logger.WARNING, self.move_front_arm.__name__,
+        self.logger.log(Logger.WARNING, self.move_front_arm.__name__,
             "angle={}, velocity_pct={}".format(angle_deg, velocity_pct))
 
         return await self._move_arm_motor(
@@ -183,7 +181,7 @@ class BotArms:
         Move rear arm.
         Note: rear arm direction is inverted (matches your reference).
         """
-        logger.log(Logger.WARNING, self.move_rear_arm.__name__,
+        self.logger.log(Logger.WARNING, self.move_rear_arm.__name__,
             "angle={}, velocity_pct={}".format(angle_deg, velocity_pct))
 
         return await self._move_arm_motor(
@@ -222,7 +220,7 @@ class BotArms:
         velocity_dps = int(velocity_pct * self.max_dps / 100)
 
         # Start moving "open-loop" toward the stop
-        logger.log(Logger.WARNING, fn,
+        self.logger.log(Logger.WARNING, fn,
                    "homing start port={} dir={} vel_pct={}".format(
                        motor_port, direction, velocity_pct))
 
@@ -236,11 +234,11 @@ class BotArms:
             else: 
                 count = 0
 
-            logger.log(Logger.WARNING, fn,
+            self.logger.log(Logger.WARNING, fn,
                     "stalled detected port={} velocity_msrd={} velocity_set={}, count={}"
                     .format(motor_port, speed, direction * velocity_dps, count))
             if count >=3:
-                logger.log(Logger.WARNING, fn,
+                self.logger.log(Logger.WARNING, fn,
                         "stalled detected port={} velocity_msrd={} velocity_set={}, count={}"
                         .format(motor_port, speed, direction * velocity_dps, count))
                 motor.stop(motor_port, motor.BRAKE)
