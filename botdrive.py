@@ -480,7 +480,7 @@ class Drive:
         self._stop()
 
         # Reset yaw after squaring so your coordinate system is "fresh"
-        self.reset_yaw(reset_yaw_to)
+        self._reset_yaw(reset_yaw_to)
         return
 
 
