@@ -79,9 +79,9 @@ async def mission_A():
     global bot
 
     # Gyro Straight and Turns
-    await bot.drive.straight_yaw_correct( db_forward(500), kp_steer=1.2, max_speed_dps=600, min_speed_dps=150, accel_deg=800, decel_deg=800 )
+    await bot.drive.straight_yaw_correct( db_forward(bot.drive.DISTANCE_500MM), kp_steer=1.2, max_speed_dps=600, min_speed_dps=150, accel_deg=800, decel_deg=800 )
     await bot.drive.straight_yaw_correct( db_reverse(500), kp_steer=1.2, max_speed_dps=600, min_speed_dps=150, accel_deg=800, decel_deg=800 )
-    await bot.drive.turn_to_yaw(db_right(90), kp=0.6, tolerance_deg=1.5, max_speed_dps=300, min_speed_dps=90, settle_ms=10)
+    await bot.drive.turn_to_yaw(db_right(bot.drive.ANGLE_090D), kp=0.6, tolerance_deg=1.5, max_speed_dps=300, min_speed_dps=90, settle_ms=10)
     await bot.drive.turn_to_yaw(db_left(90), kp=0.6, tolerance_deg=1.5, max_speed_dps=300, min_speed_dps=90, settle_ms=10)
 
     # Gyro Pivot Turns
@@ -93,10 +93,6 @@ async def mission_A():
     # Gyro Arc to Yaw
     await bot.drive.arc_to_yaw(db_forward(200), db_right(30))
     await bot.drive.arc_to_yaw(db_forward(200), db_left(30))
-
-    # Gyro reverse turn to yaw
-    await bot.drive.reverse_turn_to_yaw(db_forward(200), db_right(0))
-    await bot.drive.reverse_turn_to_yaw(db_forward(200), db_right(0))
 
 
 # ----------------------MISSION B------------------------------
@@ -115,8 +111,19 @@ async def mission_C():
 
     global bot
 
-    await bot.drive.square_to_wall(approach_mm=db_reverse(150))
-    await bot.drive.square_to_wall(approach_mm=db_forward(150))
+    # Gyro Arc to Yaw
+    await bot.drive.arc_to_yaw(db_forward(200), db_right(30))
+    # await bot.drive.arc_to_yaw(db_forward(200), db_left(30))
+    # await bot.drive.arc_to_yaw(db_forward(bot.drive.DISTANCE_200MM), db_right(bot.drive.ANGLE_030D))
+    # await bot.drive.arc_to_yaw(db_forward(bot.drive.DISTANCE_200MM), db_left(bot.drive.ANGLE_030D))
+
+    # Gyro reverse turn to yaw
+    # await bot.drive.reverse_turn_to_yaw(db_forward(bot.drive.DISTANCE_200MM), db_right(bot.drive.ANGLE_000D))
+    # await bot.drive.reverse_turn_to_yaw(db_forward(bot.drive.DISTANCE_200MM), db_right(bot.drive.ANGLE_000D))
+
+    # # Square to wall forward and reverse
+    # await bot.drive.square_to_wall(approach_mm=db_reverse(bot.drive.DISTANCE_150MM))
+    # await bot.drive.square_to_wall(approach_mm=db_forward(bot.drive.DISTANCE_150MM))
 
     # await arms.home_front_arm(direction=-1)
     # await arms.home_rear_arm(direction=1)

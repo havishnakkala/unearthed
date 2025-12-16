@@ -11,6 +11,7 @@ def _clamp(x, lo, hi):
     return lo if x < lo else hi if x > hi else x
 
 class TurnAngle():
+    ANGLE_000D = 0
     ANGLE_005D = 5
     ANGLE_010D = 10
     ANGLE_015D = 15
@@ -31,17 +32,18 @@ class TravelDistance():
     DISTANCE_500MM = 500
     DISTANCE_600MM = 600
     DISTANCE_800MM = 800
+    DISTANCE_100CM = 1000
 
 
 class Drive:
-    def __init__(self, leftMotor, rightMotor, motorPair, *, wheel_diameter_mm=56.0):
+    def __init__(self, left_motor, right_motor, motors_pair, *, wheel_diameter_mm=56.0):
         self.logger = Logger()
         self._initialized = True
-        self.leftMotor = leftMotor        # hub.port.A etc
-        self.rightMotor = rightMotor      # hub.port.B etc
-        self.motorPair = motorPair        # motor_pair.PAIR_1 etc
+        self.left_motor = left_motor        # hub.port.A etc
+        self.right_motor = right_motor      # hub.port.B etc
+        self.motors_pair = motors_pair        # motor_pair.PAIR_1 etc
         self.wheel_diameter_mm = float(wheel_diameter_mm)
-        motor_pair.pair(motorPair, leftMotor, rightMotor)
+        motor_pair.pair(motors_pair, left_motor, right_motor)
         self.logger.log(Logger.INFO, self.__init__.__name__, "initialized")
 
     # ------------------------------------------------
@@ -62,16 +64,16 @@ class Drive:
         return (deg / 360.0) * circ_mm
 
     def _avg_travelled_deg(self):
-        l = motor.relative_position(self.leftMotor)
-        r = motor.relative_position(self.rightMotor)
+        l = motor.relative_position(self.left_motor)
+        r = motor.relative_position(self.right_motor)
         return (abs(l) + abs(r)) * 0.5
 
     def _reset_odometry(self):
-        motor.reset_relative_position(self.leftMotor, 0)
-        motor.reset_relative_position(self.rightMotor, 0)
+        motor.reset_relative_position(self.left_motor, 0)
+        motor.reset_relative_position(self.right_motor, 0)
 
     def _stop(self):
-        motor_pair.stop(self.motorPair)    
+        motor_pair.stop(self.motors_pair)    
 
     # ------------------------------------------------
     # Movement: distance with yaw correction + ramps
@@ -117,8 +119,8 @@ class Drive:
         else:
             target_yaw = float(self._yaw())
 
-        motor.reset_relative_position(self.leftMotor, 0)
-        motor.reset_relative_position(self.rightMotor, 0)
+        motor.reset_relative_position(self.left_motor, 0)
+        motor.reset_relative_position(self.right_motor, 0)
 
         target_deg = float(self._mm_to_wheel_deg(float(distance_mm)))
 
@@ -127,7 +129,7 @@ class Drive:
         decel_deg_eff = min(float(decel_deg), target_deg * 0.5)
 
         # Start moving slow (or stopped)
-        motor_pair.move(self.motorPair, 0, velocity=0)
+        motor_pair.move(self.motors_pair, 0, velocity=0)
 
         while True:
             travelled_deg = self._avg_travelled_deg()
@@ -165,7 +167,7 @@ class Drive:
 
             speed = int(_clamp(speed, 0, max_speed_dps))
 
-            motor_pair.move(self.motorPair, steering, velocity=direction * speed)
+            motor_pair.move(self.motors_pair, steering, velocity=direction * speed)
             await runloop.sleep_ms(loop_ms)
             counter = counter+1
 
@@ -173,7 +175,7 @@ class Drive:
                 "count={} error={} target_yaw={} distance_mm={:.1f} travelled_mm={:.1f} speed={}, steering={} up={}, down={}".
                 format(counter, error, target_yaw, distance_mm, self._degrees_to_mm(travelled_deg), speed, steering, up, down))
 
-        motor_pair.stop(self.motorPair)
+        motor_pair.stop(self.motors_pair)
         return
     
 
@@ -235,7 +237,7 @@ class Drive:
             scale = _clamp(abs(err) / 45.0, 0.0, 1.0)
             v = int(min_speed_dps + (max_speed_dps - min_speed_dps) * scale)
 
-            motor_pair.move(self.motorPair, steer, velocity=v)
+            motor_pair.move(self.motors_pair, steer, velocity=v)
             await runloop.sleep_ms(loop_ms)
             self.logger.log(Logger.WARNING, self.straight_yaw_correct.__name__,
                 "turn_to_yaw: target_yaw={} yaw_now={} err={} steer={} scale={} v={}"
@@ -293,8 +295,8 @@ class Drive:
         if pivot not in ("left", "right"):
             pivot = "left"
 
-        moving_port = self.rightMotor if pivot == "left" else self.leftMotor
-        stopped_port = self.leftMotor if pivot == "left" else self.rightMotor
+        moving_port = self.right_motor if pivot == "left" else self.left_motor
+        stopped_port = self.left_motor if pivot == "left" else self.right_motor
 
         # Ensure stopped wheel is stopped
         try:
@@ -344,9 +346,9 @@ class Drive:
 
         # Stop both
         try:
-            motor.stop(self.leftMotor)
-            motor.stop(self.rightMotor)
-            self.stop()
+            motor.stop(self.left_motor)
+            motor.stop(self.right_motor)
+            self._stop()
         except Exception:
             pass
 
@@ -401,7 +403,7 @@ class Drive:
 
         accel_deg_eff = min(float(accel_deg), target_deg * 0.5)
         decel_deg_eff = min(float(decel_deg), target_deg * 0.5)
-        motor_pair.move(self.motorPair, 0, velocity=0)
+        motor_pair.move(self.motors_pair, 0, velocity=0)
 
         while True:
             travelled = self._avg_travelled_deg()
@@ -424,17 +426,18 @@ class Drive:
                 speed = (max_speed_dps * remaining) / 10.0
             speed = int(_clamp(speed, 0, max_speed_dps))
 
-            motor_pair.move(self.motorPair, steer, velocity=direction * speed)
+            motor_pair.move(self.motors_pair, steer, velocity=direction * speed)
             await runloop.sleep_ms(loop_ms)
             counter = counter+1
             self.logger.log(Logger.ERROR, self.arc_to_yaw.__name__, 
                 "counter={} travelled={} remaining={} final_yaw={} now_yaw={} err={} steer={} up={}, down={} scale={} speed={} direction={}".
                 format(counter, travelled, remaining, final_yaw, now_yaw, err, steer, up, down, scale, speed, direction))
 
-        self.stop()
+        self._stop()
+        print("arc_to_yaw complete2")
 
         # (4) Optional settle at the end to lock heading
-        await self.turn_to_yaw(final_yaw, max_speed_dps=220, min_speed_dps=80)
+        await self.turn_to_yaw(final_yaw, max_speed_dps=220, min_speed_dps=80, reset_yaw=False)
         return
 
 
@@ -473,9 +476,9 @@ class Drive:
         )
 
         # Push lightly to square against the wall (time-based)
-        motor_pair.move(self.motorPair, 0, velocity=int(direction * push_speed_dps))
+        motor_pair.move(self.motors_pair, 0, velocity=int(direction * push_speed_dps))
         await runloop.sleep_ms(int(push_ms))
-        self.stop()
+        self._stop()
 
         # Reset yaw after squaring so your coordinate system is "fresh"
         self.reset_yaw(reset_yaw_to)
@@ -521,7 +524,7 @@ class Drive:
         accel_deg_eff = min(float(accel_deg), target_deg * 0.5)
         decel_deg_eff = min(float(decel_deg), target_deg * 0.5)
 
-        motor_pair.move(self.motorPair, 0, velocity=0)
+        motor_pair.move(self.motors_pair, 0, velocity=0)
 
         while True:
             travelled = self._avg_travelled_deg()
@@ -541,14 +544,14 @@ class Drive:
                 speed = (max_speed_dps * remaining) / 10.0
             speed = int(_clamp(speed, 0, max_speed_dps))
 
-            motor_pair.move(self.motorPair, steer, velocity=direction * speed)
+            motor_pair.move(self.motors_pair, steer, velocity=direction * speed)
             await runloop.sleep_ms(loop_ms)
             counter = counter+1
             self.logger.log(Logger.WARNING, self.reverse_turn_to_yaw.__name__, 
                 "counter={} travelled={}, remaining={}, err={} steer={}, up={} down={}, scale={}, speed={}, direction={}".
                 format(counter, travelled, remaining, err, steer, up, down, scale, speed, direction))
 
-        self.stop()
+        self._stop()
 
 
 
