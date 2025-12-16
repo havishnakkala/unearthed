@@ -248,8 +248,9 @@ class BotDrive:
           await db.turn_to_yaw(90)
         If turn_to_yaw() overshoots: lower max_speed_dps or kp, increase settle_ms
         """
-        target_yaw = target_yaw * 10.0  # deci-degrees internally
-        tolerance_deg = tolerance_deg * 10.0 # deci-degrees internally
+        target_yaw = target_yaw * 10.0          # deci-degrees internally
+        target_yaw = -1 * target_yaw            # normalize: positive = right, negative = left
+        tolerance_deg = tolerance_deg * 10.0    # deci-degrees internally
 
         if reset_yaw:
             self._reset_yaw(0)
