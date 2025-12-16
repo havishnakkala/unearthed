@@ -73,40 +73,55 @@ async def on_message(name):
 async def mission_A():
     logger.log(Logger.WARNING, mission_A.__name__, "Basic Movements")
     drive = BotDrive(port.A, port.C, motor_pair.PAIR_1)
-    arms = BotArms(port.B, port.E)
+
+    # Gyro Straight and Turns
     await drive.drive_straight_yaw_correct( db_forward(500), kp_steer=1.2, max_speed_dps=600, min_speed_dps=150, accel_deg=800, decel_deg=800 )
     await drive.drive_straight_yaw_correct( db_reverse(500), kp_steer=1.2, max_speed_dps=600, min_speed_dps=150, accel_deg=800, decel_deg=800 )
     await drive.turn_to_yaw(db_right(90), kp=0.6, tolerance_deg=1.5, max_speed_dps=300, min_speed_dps=90, settle_ms=10)
     await drive.turn_to_yaw(db_left(90), kp=0.6, tolerance_deg=1.5, max_speed_dps=300, min_speed_dps=90, settle_ms=10)
+
+    # Gyro Pivot Turns
     await drive.pivot_to_yaw(db_right(90), pivot="right", kp=4.0, settle_ms=200)
     await drive.pivot_to_yaw(db_left(90), pivot="right", kp=4.0, settle_ms=200)
     await drive.pivot_to_yaw(db_right(90), pivot="left", kp=4.0, settle_ms=200)
     await drive.pivot_to_yaw(db_left(90), pivot="left", kp=4.0, settle_ms=200)
-    # await drive.arc_to_yaw(db_forward(300), db_left(30))
-    # await drive.square_to_wall(approach_mm=db_reverse(150))
-    # await drive.reverse_turn_to_yaw(db_forward(400), db_right(0))
 
-    # await arms.home_front_arm(direction=-1)
-    # await arms.home_rear_arm(direction=1)
+    # Gyro Arc to Yaw
+    await drive.arc_to_yaw(db_forward(200), db_right(30))
+    await drive.arc_to_yaw(db_forward(200), db_left(30))
 
-    # await arms.move_front_arm(360)
-    # await arms.move_rear_arm(90)
-    # await arms.move_front_arm(-90)
-    # await arms.move_rear_arm(-90)
+    # Gyro reverse turn to yaw
+    await drive.reverse_turn_to_yaw(db_forward(200), db_right(0))
+    await drive.reverse_turn_to_yaw(db_forward(200), db_right(0))
+
 
 
 async def mission_B():
     logger.log(Logger.WARNING, mission_B.__name__)
     drive = BotDrive(port.A, port.C, motor_pair.PAIR_1)
-    await drive.drive_straight_yaw_correct( db_forward(600), kp_steer=1.2, max_speed_dps=500, min_speed_dps=150, accel_deg=600, decel_deg=600 )
-    await drive.drive_straight_yaw_correct( db_reverse(600), kp_steer=1.2, max_speed_dps=500, min_speed_dps=150, accel_deg=600, decel_deg=600 )
+    arms = BotArms(port.B, port.E, front_gear_ratio=2.0, rear_gear_ratio=4.0, rear_invert=False)
+
+    # Arms Movements
+    await arms.front.move(da_clock(90), velocity_pct=10)
+    await arms.front.move(da_counterclock(90), velocity_pct=10)
+    await arms.rear.move(da_clock(180), velocity_pct=20)
+    await arms.rear.move(da_counterclock(180), velocity_pct=20)
 
 
 async def mission_C():
-    logger.log(Logger.WARNING, mission_C.__name__)
+    logger.log(Logger.WARNING, mission_C.__name__, "Demo Missions: Square to Wall")
+    drive = BotDrive(port.A, port.C, motor_pair.PAIR_1)
+
+    # Square to Wall
+    await drive.square_to_wall(approach_mm=db_reverse(150))
+    await drive.square_to_wall(approach_mm=db_forward(150))
+
+    # await arms.home_front_arm(direction=-1)
+    # await arms.home_rear_arm(direction=1)
 
 
 async def mission_D():
+    logger.log(Logger.WARNING, mission_C.__name__, "Left Launch Mission 01")
     logger.log(Logger.WARNING, mission_D.__name__, "Surface Brushing and Mineshaft Explorer")
     drive = BotDrive(port.A, port.C, motor_pair.PAIR_1)
     arms = BotArms(port.B, port.E)

@@ -5,6 +5,49 @@ import hub
 from logger import *
 logger = Logger()
 
+
+def da_clock(angle_deg):
+    """
+    Clockwise command (positive by convention).
+    """
+    return +abs(angle_deg)
+
+
+def da_counterclock(angle_deg):
+    """
+    Counterclockwise command (negative by convention).
+    """
+    return -abs(angle_deg)
+
+
+class Arm:
+    """
+    Arm interface that applies:
+      - motor port
+      - gear ratio
+      - optional invert (mounting direction)
+    """
+    def __init__(self, bot_arms, motor_port, *, gear_ratio=1.0, invert=False, name="arm"):
+        self._bot = bot_arms
+        self.port = motor_port
+        self.gear_ratio = float(gear_ratio)
+        self.invert = bool(invert)
+        self.name = name
+
+    async def move(self, angle, velocity_pct=50):
+        """
+        angle can be:
+          - int (interpreted as "arm degrees", converted by gear_ratio)
+          - AngleCmd (already in motor degrees)
+        """
+        motor_deg = int(angle * self.gear_ratio) 
+
+        if self.invert:
+            motor_deg = -motor_deg
+
+        return await self._bot._move_arm_motor(self.port, motor_deg, velocity_pct)
+    
+
 class BotArms:
     """
     BotArms encapsulates all arm-related motion.
@@ -15,7 +58,9 @@ class BotArms:
                  front_motor_port,
                  rear_motor_port,
                  *,
-                 max_dps=1110):
+                 max_dps=1110,
+                 front_gear_ratio=1.0, rear_gear_ratio=1.0,
+                 front_invert=False, rear_invert=False):
         """
         front_motor_port : hub.port.X
         rear_motor_port  : hub.port.Y
@@ -26,21 +71,28 @@ class BotArms:
         self.front_motor_port = front_motor_port
         self.rear_motor_port = rear_motor_port
         self.max_dps = int(max_dps)
+
+        # High-level readable interfaces
+        self.front = Arm(self, self.front_motor_port,
+                         gear_ratio=front_gear_ratio, invert=front_invert, name="front")
+        self.rear = Arm(self, self.rear_motor_port,
+                        gear_ratio=rear_gear_ratio, invert=rear_invert, name="rear")
+        
         logger.log(Logger.WARNING, self.__init__.__name__, "initialized")
+
 
     # ------------------------------------------------------------
     # Low-level helper
     # ------------------------------------------------------------
-
     async def _move_arm_motor(self,
                               motor_port,
                               angle_deg,
-                              velocity_pct=50,
+                              velocity_pct=20,
                               *,
                               accel=900,
                               decel=900,
                               tolerance_deg=1.0,
-                              correction_velocity_pct=20):
+                              correction_velocity_pct=10):
         """
         Core coroutine that moves an arm motor by a relative angle.
         This is the single place where motor.run_for_degrees is used.
@@ -87,8 +139,8 @@ class BotArms:
         error = int(angle_deg - actual_movement)
 
         logger.log(Logger.WARNING, self._move_arm_motor.__name__,
-            "requested={} actual={} start={} end={}"
-            .format(angle_deg, actual_movement, start_angle, end_angle))
+            "requested={} actual={} start={} end={} error={}"
+            .format(angle_deg, actual_movement, start_angle, end_angle, error))
 
         # Micro-correction if we're off by more than tolerance
         if abs(error) > int(tolerance_deg):

@@ -329,8 +329,9 @@ class BotDrive:
             "pivot_to_yaw: target_yaw={}, pivot={}, max_speed_dps={} min_speed_dps={}, kp={}, tolerance_deg={} settle_ms={}".
             format(target_yaw, pivot, max_speed_dps, min_speed_dps, kp, tolerance_deg, settle_ms))
 
-        target_yaw = target_yaw * 10.0  # deci-degrees internally
-        tolerance_deg = tolerance_deg * 10.0 # deci-degrees internally
+        target_yaw = target_yaw * 10.0          # deci-degrees internally
+        target_yaw = -1 * target_yaw            # normalize: positive = right, negative = left
+        tolerance_deg = tolerance_deg * 10.0    # deci-degrees internally
         counter = 0
 
         if reset_yaw:
@@ -420,11 +421,12 @@ class BotDrive:
         Easy call:
           await db.arc_to_yaw(600, 45)   # drive 600mm while curving to face 45°
         """
-        if distance_mm > 0:
-            final_yaw = float(-final_yaw) * 10.0  # deci-degrees internally, normalize positive angle as right, negative as left
-        else:
+        if distance_mm <= 0:
             logger.log(Logger.ERROR, self.arc_to_yaw.__name__, "unsupported negative distance_mm")
             return
+
+        final_yaw = float(final_yaw) * 10.0  # deci-degrees internally, normalize positive angle as right, negative as left
+        final_yaw = -1 * final_yaw            # normalize: positive = right, negative = left
 
         counter = 0
 
