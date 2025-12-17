@@ -31,21 +31,21 @@ def register_mission(name, fn):
 # ---------------------------
 # Broadcast helpers
 # ---------------------------
-def broadcast(name: str):
-    print("Broadcasting:", name)
+def queue_mission(name: str):
+    """
+    queue the mission in fifo 
+    """
     pending_messages.append(name)
 
 
-def broadcast_next_mission():
+def run_mission():
     """
-    Broadcast next mission in round-robin order.
+    Run the selected mission.
     """
     global mission_index
-
     if not MISSIONS:
         return
-
-    broadcast(MISSIONS[mission_index][0])
+    queue_mission(MISSIONS[mission_index][0])
 
 
 def get_mission_number():
@@ -59,7 +59,7 @@ def get_mission_number():
         return '0'
 
     mission_index = (mission_index + 1) % len(MISSIONS)
-    print("Current mission index:", mission_index)
+    logger.log(Logger.WARNING, on_message.__name__, "Current Mission {}".format(MISSIONS[mission_index][0]))
     mission_name = MISSIONS[mission_index][0]
     mission_letter = mission_name.split('_')[-1]  # Assumes names like "mission_A"
     return mission_letter
@@ -86,7 +86,6 @@ async def on_message(name: str):
     logger.log(Logger.WARNING, on_message.__name__, name)
 
     fn = MISSION_MAP.get(name)
-    print("Mission Map:", MISSION_MAP)
     if fn:
         await fn()
     else:

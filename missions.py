@@ -32,6 +32,13 @@ async def mission_A():
     await bot.drive.arc_to_yaw(db_forward(200), db_right(30))
     await bot.drive.arc_to_yaw(db_forward(200), db_left(30))
 
+    # Gyro reverse turn to yaw
+    await bot.drive.reverse_to_yaw(db_forward(TravelDistance.DISTANCE_300MM), db_left(TurnAngle.ANGLE_120D))
+
+    # Square to wall forward and reverse
+    await bot.drive.square_to_wall(approach_mm=db_forward(TravelDistance.DISTANCE_300MM))
+    await bot.drive.square_to_wall(approach_mm=db_reverse(TravelDistance.DISTANCE_300MM))
+
 
 @register
 async def mission_B():
@@ -53,13 +60,6 @@ async def mission_C():
     # Gyro Arc to Yaw
     await bot.drive.arc_to_yaw(db_forward(TravelDistance.DISTANCE_300MM), db_right(TurnAngle.ANGLE_030D), kp_steer=1.2)
     await bot.drive.arc_to_yaw(db_forward(TravelDistance.DISTANCE_300MM), db_left(TurnAngle.ANGLE_030D), kp_steer=1.2)
-
-    # Gyro reverse turn to yaw
-    await bot.drive.reverse_to_yaw(db_forward(TravelDistance.DISTANCE_300MM), db_left(TurnAngle.ANGLE_120D))
-
-    # Square to wall forward and reverse
-    await bot.drive.square_to_wall(approach_mm=db_forward(TravelDistance.DISTANCE_300MM))
-    await bot.drive.square_to_wall(approach_mm=db_reverse(TravelDistance.DISTANCE_300MM))
 
     # await arms.home_front_arm(direction=-1)
     # await arms.home_rear_arm(direction=1)

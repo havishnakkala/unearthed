@@ -67,6 +67,8 @@ async def on_timer():
     await runloop.sleep_ms(100)
     light_matrix.set_pixel(x, y, 0)        # heartbeat indicator
     timer_pixel = (timer_pixel + 1) % 25    # Wrap 0-24
+    logger.log(Logger.INFO, on_timer.__name__, "battery_voltage: {} mV".
+               format(hub.battery_current(), hub.battery_voltage()))
 
 
 async def on_left_press():
@@ -82,7 +84,8 @@ async def on_right_press():
     WHEN RIGHT BUTTON is pressed
     """
     logger.log(Logger.INFO, on_right_press.__name__)
-    broadcast_next_mission()
+    run_mission()
+
 
 
 # ------------------------------------------------------------
@@ -99,8 +102,13 @@ async def hub_events_control():
     TIMER_PERIOD_MS = 5000
     last_timer_ms = time.ticks_ms()
 
-    # logger.log(Logger.WARNING, hub_events_control.__name__, "hub.__name__: {}".format(hub.__name__))
-    logger.log(Logger.WARNING, hub_events_control.__name__, "sys.version: {}".format(sys.version))
+    print("hub.__name__: {}".format(hub.__name__))
+    print("sys.version: {}".format(sys.version))
+    print("battery_voltage: {} mV, battery_temperature: {} C".
+          format(hub.battery_voltage(), hub.battery_temperature()))
+    print("battery_current: {} mA, usb_charge_current: {} mA".
+          format(hub.battery_current(), hub.usb_charge_current()))
+    # print("{} end {}".format(dir(hub), hub.__dict__))
 
     while True:
         # ---------- WHEN TILTED ----------

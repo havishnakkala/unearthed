@@ -13,6 +13,8 @@
 - git fetch
 - git pull
 
-# Documentation
+# Documentation & Links
 
 [SPIKE3.html](https://tuftsceeo.github.io/SPIKEPythonDocs/SPIKE3.html)
+[SPIKE3 Prime Protocol](https://lego.github.io/spike-prime-docs/index.html)
+[SPIKE App Releases](https://education.lego.com/en-us/downloads/spike-app/software/)
