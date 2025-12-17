@@ -2,14 +2,17 @@ import hub
 import motor_pair
 import motor
 import runloop
+import color_sensor
+import color
 import math
 import time
 
 from logger import *
 
-def _clamp(x, lo, hi):
-    return lo if x < lo else hi if x > hi else x
 
+# -----------------------------------------
+# Usage helpers: always produce signed int
+# -----------------------------------------
 class TurnAngle():
     ANGLE_000D = 0
     ANGLE_005D = 5
@@ -35,14 +38,59 @@ class TravelDistance():
     DISTANCE_100CM = 1000
 
 
+def db_left(angle):
+    """
+    Return signed degrees for a LEFT turn.
+    Usage accepts:
+      - positive int (e.g., left(30))
+      - TurnAngle enum (e.g., left(TurnAngle.LEFT_30))
+    Output:
+      - negative int (e.g., -30)
+    """
+    return -abs(int(angle))
+
+
+def db_right(angle):
+    """
+    Return signed degrees for a RIGHT turn.
+    Output is positive.
+    """
+    return abs(int(angle))
+
+
+def db_forward(distance):
+    """
+    Return signed mm for FORWARD travel.
+    Output is positive.
+    """
+    return abs(int(distance))
+
+
+def db_reverse(distance):
+    """
+    Return signed mm for REVERSE travel.
+    Output is negative.
+    """
+    return -abs(int(distance))        
+
+
+def _clamp(x, lo, hi):
+    return lo if x < lo else hi if x > hi else x
+
+
 class Drive:
-    def __init__(self, left_motor, right_motor, motors_pair, *, wheel_diameter_mm=56.0):
+    def __init__(self, left_motor, right_motor, motors_pair, *, 
+                 wheel_diameter_mm=56.0,
+                 left_color=None, right_color=None):
         self.logger = Logger()
         self._initialized = True
         self.left_motor = left_motor        # hub.port.A etc
         self.right_motor = right_motor      # hub.port.B etc
-        self.motors_pair = motors_pair        # motor_pair.PAIR_1 etc
+        self.motors_pair = motors_pair      # motor_pair.PAIR_1 etc
+        self.left_color = left_color        # port.E etc
+        self.right_color = right_color      # port.F etc
         self.wheel_diameter_mm = float(wheel_diameter_mm)
+
         motor_pair.pair(motors_pair, left_motor, right_motor)
         self.logger.log(Logger.INFO, self.__init__.__name__, "initialized")
 
@@ -74,6 +122,10 @@ class Drive:
 
     def _stop(self):
         motor_pair.stop(self.motors_pair)    
+
+    def _log(self, level, fn_name, msg):
+        if self._logger:
+            self._logger.log(level, fn_name, msg)
 
     # ------------------------------------------------
     # Movement: distance with yaw correction + ramps
@@ -413,7 +465,7 @@ class Drive:
 
             # Steering tries to reduce (target_yaw - current_yaw)
             now_yaw = float(self._yaw())
-            err = float(now_yaw) - float(target_yaw)
+            err = -1.0 * (float(target_yaw) - float(now_yaw))
             steer = int(_clamp(kp_steer * err, -steer_limit, steer_limit))
 
             # Ramped speed
@@ -555,42 +607,278 @@ class Drive:
         self._stop()
 
 
+    async def square_to_line(
+            self,
+            *,
+            approach_mm,
+            speed_dps=150,
+            black_threshold=30,
+            timeout_ms=2000,
+            settle_ms=80,
+            accel_dps=300
+        ):
+        """
+        Square the robot on a BLACK line crossing using two color sensors.
 
-# -----------------------------------------
-# Usage helpers: always produce signed int
-# -----------------------------------------
+        approach_mm:
+        +N  -> approach forward until line is found
+        -N  -> approach reverse until line is found
 
-def db_left(angle):
-    """
-    Return signed degrees for a LEFT turn.
-    Usage accepts:
-      - positive int (e.g., left(30))
-      - TurnAngle enum (e.g., left(TurnAngle.LEFT_30))
-    Output:
-      - negative int (e.g., -30)
-    """
-    return -abs(int(angle))
+        black_threshold:
+        reflection below this value counts as "black"
+        """
+        if self.left_color is None or self.right_color is None:
+            raise ValueError("square_to_line requires left_color and right_color sensors")
 
+        direction = 1
+        if approach_mm < 0:
+            direction = -1
+            approach_mm = -approach_mm  # magnitude only
 
-def db_right(angle):
-    """
-    Return signed degrees for a RIGHT turn.
-    Output is positive.
-    """
-    return abs(int(angle))
+        fn = "square_to_line"
+        self.logger.log(Logger.WARNING, fn, "start dir={} speed={}".format(direction, speed_dps))
 
+        start_t = time.ticks_ms()
 
-def db_forward(distance):
-    """
-    Return signed mm for FORWARD travel.
-    Output is positive.
-    """
-    return abs(int(distance))
+        left_done = False
+        right_done = False
 
+        # Start both wheels moving
+        # NOTE: Adjust these calls if your pair API is different (start_tank, start, etc.)
+        motor_pair.move_tank(self.motors_pair, direction * speed_dps, direction * speed_dps) #, acceleration=accel_dps)
 
-def db_reverse(distance):
-    """
-    Return signed mm for REVERSE travel.
-    Output is negative.
-    """
-    return -abs(int(distance))        
+        while True:
+            l = color_sensor.reflection(self.left_color)
+            r = color_sensor.reflection(self.right_color)
+
+            if (not left_done) and (l < black_threshold):  # Left sees black -> stop left side
+                motor_pair.move_tank(self.motors_pair, 0, int(direction * speed_dps * 0.50))    # left stop, right keep moving
+                left_done = True
+                # self.logger.log(Logger.WARNING, fn, 
+                #     f"left hit black l={l}, left_speed={motor.velocity(self.left_motor)}, right_speed={motor.velocity(self.right_motor)}")
+
+            if (not right_done) and (r < black_threshold): # Right sees black -> stop right side
+                motor_pair.move_tank(self.motors_pair, int(direction * speed_dps * 0.50), 0)    # right stop, left keep moving
+                right_done = True
+                # self.logger.log(Logger.WARNING, fn, 
+                #     f"right hit black r={r}, left_speed={motor.velocity(self.left_motor)}, right_speed={motor.velocity(self.right_motor)}")
+
+            # Both aligned
+            if left_done and right_done:
+                self.logger.log(Logger.WARNING, fn, f"both sensors hit black r={r} l={l}")
+                break
+
+            # Timeout safety
+            if time.ticks_diff(time.ticks_ms(), start_t) > timeout_ms:
+                self.logger.log(Logger.WARNING, fn, "timeout")
+                break
+
+            await runloop.sleep_ms(10)
+
+        if settle_ms:
+            await runloop.sleep_ms(settle_ms)
+        self._stop()
+
+        self.logger.log(Logger.WARNING, fn, "done")
+        return
+    
+    async def square_to_line2(
+        self,
+        *,
+        approach_mm,
+        approach_speed_dps=150,
+        sweep_speed_dps=110,
+
+        # Hysteresis thresholds
+        black_enter=30,     # reflection < enter => black
+        black_exit=36,      # reflection > exit  => white
+
+        # Gentle anchor tuning
+        anchor_enable=True,
+        anchor_speed_dps=70,
+        anchor_pulse_ms=25,
+        anchor_deep_margin=8,     # how much darker than black_enter counts as "too deep"
+        anchor_back_pulse_ms=15,  # tiny reverse pulse when too deep (set 0 to disable)
+
+        # Safety timeouts
+        catch_timeout_ms=2500,
+        sweep_timeout_ms=1800,
+
+        # Final alignment tuning
+        align_tol=5,
+        align_speed_dps=80,
+        align_pulse_ms=30,
+        align_timeout_ms=600,
+
+        settle_ms=80,
+    ):
+        """
+        Square up on a BLACK line crossing using two color sensors.
+        Works when approaching at an angle and includes a gentle anchor.
+        """
+
+        if black_exit <= black_enter:
+            raise ValueError("black_exit must be greater than black_enter")
+
+        def tank(vl, vr):
+            motor_pair.move_tank(self.motors_pair, int(vl), int(vr))
+
+        def stop():
+            tank(0, 0)
+
+        # signed approach => direction
+        direction = 1
+        if approach_mm < 0:
+            direction = -1
+            approach_mm = -approach_mm
+
+        # --- hysteresis state ---
+        left_on_black = False
+        right_on_black = False
+
+        def update_black_states(l_ref, r_ref):
+            nonlocal left_on_black, right_on_black
+
+            # Left hysteresis
+            if (not left_on_black) and (l_ref < black_enter):
+                left_on_black = True
+            elif left_on_black and (l_ref > black_exit):
+                left_on_black = False
+
+            # Right hysteresis
+            if (not right_on_black) and (r_ref < black_enter):
+                right_on_black = True
+            elif right_on_black and (r_ref > black_exit):
+                right_on_black = False
+
+            return left_on_black, right_on_black
+
+        def is_too_deep_black(ref):
+            # "Too deep" means far into black (very low reflection)
+            return ref < (black_enter - anchor_deep_margin)
+
+        # ---------- Phase A: Catch ----------
+        t0 = time.ticks_ms()
+        tank(direction * approach_speed_dps, direction * approach_speed_dps)
+
+        first = None  # "L" / "R" / "BOTH"
+        while True:
+            l = color_sensor.reflection(self.left_color)
+            r = color_sensor.reflection(self.right_color)
+            lb, rb = update_black_states(l, r)
+
+            if lb and rb:
+                first = "BOTH"
+                break
+            if lb:
+                first = "L"
+                break
+            if rb:
+                first = "R"
+                break
+
+            if time.ticks_diff(time.ticks_ms(), t0) > catch_timeout_ms:
+                stop()
+                return
+
+            await runloop.sleep_ms(10)
+        print("Square to line: Phase A: Catch")
+
+        stop()
+        await runloop.sleep_ms(30)
+        print("Square to line: Phase A: Catch1")
+
+        if first == "BOTH":
+            # Already square-ish; still do alignment phase
+            pass
+
+        print("Square to line: Phase A: Catch2")
+
+        # ---------- Phase B: Sweep + Gentle Anchor ----------
+        if first != "BOTH":
+            t1 = time.ticks_ms()
+
+            while True:
+                l = color_sensor.reflection(self.left_color)
+                r = color_sensor.reflection(self.right_color)
+                lb, rb = update_black_states(l, r)
+
+                if lb and rb:
+                    break
+
+                if time.ticks_diff(time.ticks_ms(), t1) > sweep_timeout_ms:
+                    stop()
+                    return
+
+                # Normal sweep motion: anchor side stopped, other side moves
+                if first == "L":
+                    # Left is anchor, sweep with right wheel
+                    tank(0, direction * sweep_speed_dps)
+
+                    if anchor_enable:
+                        # If anchor LOST black, nudge anchor forward briefly
+                        if not lb:
+                            tank(direction * anchor_speed_dps, direction * sweep_speed_dps)
+                            await runloop.sleep_ms(anchor_pulse_ms)
+                            tank(0, direction * sweep_speed_dps)
+
+                        # If anchor is too deep in black, tiny reverse pulse (optional)
+                        elif anchor_back_pulse_ms and is_too_deep_black(l):
+                            tank(-direction * anchor_speed_dps, direction * sweep_speed_dps)
+                            await runloop.sleep_ms(anchor_back_pulse_ms)
+                            tank(0, direction * sweep_speed_dps)
+
+                else:
+                    # Right is anchor, sweep with left wheel
+                    tank(direction * sweep_speed_dps, 0)
+
+                    if anchor_enable:
+                        if not rb:
+                            tank(direction * sweep_speed_dps, direction * anchor_speed_dps)
+                            await runloop.sleep_ms(anchor_pulse_ms)
+                            tank(direction * sweep_speed_dps, 0)
+
+                        elif anchor_back_pulse_ms and is_too_deep_black(r):
+                            tank(direction * sweep_speed_dps, -direction * anchor_speed_dps)
+                            await runloop.sleep_ms(anchor_back_pulse_ms)
+                            tank(direction * sweep_speed_dps, 0)
+
+                await runloop.sleep_ms(10)
+
+            stop()
+
+        # ---------- Phase C: Final micro-alignment ----------
+        t2 = time.ticks_ms()
+        while True:
+            l = color_sensor.reflection(self.left_color)
+            r = color_sensor.reflection(self.right_color)
+            lb, rb = update_black_states(l, r)
+
+            if not (lb and rb):
+                break
+
+            diff = l - r
+            if diff < 0:
+                diff = -diff
+
+            if diff <= align_tol:
+                break
+
+            if time.ticks_diff(time.ticks_ms(), t2) > align_timeout_ms:
+                break
+
+            # Nudge the brighter side forward slightly
+            if l > r:
+                tank(direction * align_speed_dps, 0)
+            else:
+                tank(0, direction * align_speed_dps)
+
+            await runloop.sleep_ms(align_pulse_ms)
+            stop()
+            await runloop.sleep_ms(20)
+
+        stop()
+        if settle_ms:
+            await runloop.sleep_ms(settle_ms)
+
+        return

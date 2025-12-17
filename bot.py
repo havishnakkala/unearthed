@@ -20,6 +20,7 @@ class Bot:
             "DRIVE_LEFT_PORT", "DRIVE_RIGHT_PORT", "DRIVE_PAIR_ID", "WHEEL_DIAM_MM",
             "FRONT_ARM_PORT", "REAR_ARM_PORT", "ARM_MAX_DPS",
             "FRONT_GEAR_RATIO", "REAR_GEAR_RATIO", "FRONT_ARM_INVERT", "REAR_ARM_INVERT",
+            "LEFT_COLOR_SENSOR_PORT", "RIGHT_COLOR_SENSOR_PORT"
         ]
         missing = [k for k in required if k not in self.cfg]
         if missing:
@@ -30,7 +31,9 @@ class Bot:
             self.cfg["DRIVE_LEFT_PORT"], 
             self.cfg["DRIVE_RIGHT_PORT"], 
             self.cfg["DRIVE_PAIR_ID"],
-            wheel_diameter_mm=self.cfg["WHEEL_DIAM_MM"]
+            wheel_diameter_mm=self.cfg["WHEEL_DIAM_MM"],
+            left_color=self.cfg["LEFT_COLOR_SENSOR_PORT"],
+            right_color=self.cfg["RIGHT_COLOR_SENSOR_PORT"]
         )
 
         self.arms = Arms( 

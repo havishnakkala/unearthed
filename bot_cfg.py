@@ -17,6 +17,9 @@ ATTACHMENT_LIFT = {
     "REAR_ARM_PORT":   hub.port.E,
     "REAR_GEAR_RATIO": 4.0,
     "REAR_ARM_INVERT": False,
+
+    "LEFT_COLOR_SENSOR_PORT":  hub.port.D,
+    "RIGHT_COLOR_SENSOR_PORT": hub.port.F,
 }
 
 ATTACHMENT_PUSHER = {

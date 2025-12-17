@@ -53,13 +53,16 @@ async def mission_B():
 
 @register
 async def mission_C():
-    logger.log(Logger.WARNING, mission_C.__name__, "Square to Wall")
+    logger.log(Logger.WARNING, mission_C.__name__)
 
     global bot
 
     # Gyro Arc to Yaw
-    await bot.drive.arc_to_yaw(db_forward(TravelDistance.DISTANCE_300MM), db_right(TurnAngle.ANGLE_030D), kp_steer=1.2)
-    await bot.drive.arc_to_yaw(db_forward(TravelDistance.DISTANCE_300MM), db_left(TurnAngle.ANGLE_030D), kp_steer=1.2)
+    #await bot.drive.arc_to_yaw(db_forward(TravelDistance.DISTANCE_500MM), db_right(TurnAngle.ANGLE_090D), kp_steer=1.2)
+    #await bot.drive.arc_to_yaw(db_forward(TravelDistance.DISTANCE_300MM), db_left(TurnAngle.ANGLE_030D), kp_steer=1.2)
+
+    # await bot.drive.square_to_line(approach_mm=db_forward(TravelDistance.DISTANCE_300MM), speed_dps=150, black_threshold=30, timeout_ms=5000, settle_ms=20)
+    await bot.drive.square_to_line2(approach_mm=db_forward(TravelDistance.DISTANCE_300MM), align_tol=3)
 
     # await arms.home_front_arm(direction=-1)
     # await arms.home_rear_arm(direction=1)
