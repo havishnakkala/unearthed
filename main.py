@@ -74,14 +74,16 @@ async def on_left_press():
     WHEN LEFT BUTTON is pressed
     """
     logger.log(Logger.INFO, on_left_press.__name__)
-    light_matrix.write(get_mission_number());
+    light_matrix.write(get_mission_number())
+
 
 async def on_right_press():
     """
     WHEN RIGHT BUTTON is pressed
     """
     logger.log(Logger.INFO, on_right_press.__name__)
-    broadcast_mission()
+    broadcast_next_mission()
+
 
 # ------------------------------------------------------------
 # HUB EVENTs HANDLING
