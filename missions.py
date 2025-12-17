@@ -76,5 +76,5 @@ async def mission_D():
     await bot.drive.straight_yaw_correct(-200)
     await bot.drive.arc_to_yaw(db_forward(100), db_right(45))
     await bot.arms.move_front_arm(200)
-    await bot.drive.drive_straight_yaw_correct(50)
+    await bot.drive.straight_yaw_correct(50)
     await bot.arms.move_front_arm(-100)
