@@ -108,6 +108,8 @@ async def hub_events_handler():
           format(hub.battery_current(), hub.usb_charge_current()))
     # print("{} end {}".format(dir(hub), hub.__dict__))
 
+    light_matrix.write(get_mission_number())
+    
     while True:
         # ---------- WHEN TILTED ----------
         face = motion_sensor.up_face()

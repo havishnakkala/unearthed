@@ -12,41 +12,43 @@ bot = Bot(BOT_CONFIG)
 
 @register
 async def mission_A():
-    logger.log(Logger.WARNING, mission_A.__name__, "Basic Movements")
-
     global bot
 
-    # Gyro Straight and Turns
-    await bot.drive.straight_yaw_correct( db_forward(bot.drive.DISTANCE_500MM), kp_steer=1.2, max_speed_dps=600, min_speed_dps=150, accel_deg=800, decel_deg=800 )
-    await bot.drive.straight_yaw_correct( db_reverse(500), kp_steer=1.2, max_speed_dps=600, min_speed_dps=150, accel_deg=800, decel_deg=800 )
-    await bot.drive.turn_to_yaw(db_right(bot.drive.ANGLE_090D), kp=0.6, tolerance_deg=1.5, max_speed_dps=300, min_speed_dps=90, settle_ms=10)
-    await bot.drive.turn_to_yaw(db_left(90), kp=0.6, tolerance_deg=1.5, max_speed_dps=300, min_speed_dps=90, settle_ms=10)
+    print("Gyro Straight and Turns")
+    await bot.drive.straight_yaw_correct( db_forward(TravelDistance.DISTANCE_500MM), kp_steer=1.2, max_speed_dps=600, min_speed_dps=150, accel_deg=800, decel_deg=800 )
+    await bot.drive.straight_yaw_correct( db_reverse(TravelDistance.DISTANCE_500MM), kp_steer=1.2, max_speed_dps=600, min_speed_dps=150, accel_deg=800, decel_deg=800 )
 
-    # Gyro Pivot Turns
-    await bot.drive.pivot_to_yaw(db_right(90), pivot="right", kp=4.0, settle_ms=200)
-    await bot.drive.pivot_to_yaw(db_left(90), pivot="right", kp=4.0, settle_ms=200)
-    await bot.drive.pivot_to_yaw(db_right(90), pivot="left", kp=4.0, settle_ms=200)
-    await bot.drive.pivot_to_yaw(db_left(90), pivot="left", kp=4.0, settle_ms=200)
+    print("Gyro Spin Turns")
+    await bot.drive.turn_to_yaw(db_right(TurnAngle.ANGLE_090D), kp=0.6, tolerance_deg=1.5, max_speed_dps=300, min_speed_dps=90, settle_ms=10)
+    await bot.drive.turn_to_yaw(db_left(TurnAngle.ANGLE_090D), kp=0.6, tolerance_deg=1.5, max_speed_dps=300, min_speed_dps=90, settle_ms=10)
 
-    # Gyro Arc to Yaw
-    await bot.drive.arc_to_yaw(db_forward(200), db_right(30))
-    await bot.drive.arc_to_yaw(db_forward(200), db_left(30))
+    print("Gyro Pivot Turns")
+    await bot.drive.pivot_to_yaw(db_right(TurnAngle.ANGLE_090D), pivot="right", kp=4.0, settle_ms=200)
+    await bot.drive.pivot_to_yaw(db_left(TurnAngle.ANGLE_090D), pivot="right", kp=4.0, settle_ms=200)
+    await bot.drive.pivot_to_yaw(db_right(TurnAngle.ANGLE_090D), pivot="left", kp=4.0, settle_ms=200)
+    await bot.drive.pivot_to_yaw(db_left(TurnAngle.ANGLE_090D), pivot="left", kp=4.0, settle_ms=200)
 
-    # Gyro reverse turn to yaw
+    print("Gyro Arc to Yaw")
+    await bot.drive.arc_to_yaw(db_forward(TravelDistance.DISTANCE_200MM), db_right(TurnAngle.ANGLE_30D))
+    await bot.drive.arc_to_yaw(db_forward(TravelDistance.DISTANCE_200MM), db_left(TurnAngle.ANGLE_30D))
+
+    print("Gyro Reverse to Yaw")
     await bot.drive.reverse_to_yaw(db_forward(TravelDistance.DISTANCE_300MM), db_left(TurnAngle.ANGLE_120D))
 
-    # Square to wall forward and reverse
+    print("Square to Wall")
     await bot.drive.square_to_wall(approach_mm=db_forward(TravelDistance.DISTANCE_300MM))
     await bot.drive.square_to_wall(approach_mm=db_reverse(TravelDistance.DISTANCE_300MM))
 
 
 @register
 async def mission_B():
-    logger.log(Logger.WARNING, mission_B.__name__, "Arms Movements")
-
     global bot
+
+    print("Front Arm Movements")
     await bot.arms.front.move(da_clock(90), velocity_pct=40)
     await bot.arms.front.move(da_counterclock(90), velocity_pct=40)
+    
+    print("Rear Arm Movements")
     await bot.arms.rear.move(da_clock(180), velocity_pct=20)
     await bot.arms.rear.move(da_counterclock(180), velocity_pct=20)
 
