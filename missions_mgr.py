@@ -68,7 +68,7 @@ def get_mission_number():
 # ---------------------------
 # Event loop
 # ---------------------------
-async def task_loop():
+async def mission_task_loop():
     while True:
         if pending_messages:
             msg = pending_messages.pop(0)
