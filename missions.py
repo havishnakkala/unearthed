@@ -28,16 +28,16 @@ async def mission_A():
     await bot.drive.pivot_to_yaw(db_right(TurnAngle.ANGLE_090D), pivot="left", kp=4.0, settle_ms=200)
     await bot.drive.pivot_to_yaw(db_left(TurnAngle.ANGLE_090D), pivot="left", kp=4.0, settle_ms=200)
 
-    print("Gyro Arc to Yaw")
-    await bot.drive.arc_to_yaw(db_forward(TravelDistance.DISTANCE_200MM), db_right(TurnAngle.ANGLE_30D))
-    await bot.drive.arc_to_yaw(db_forward(TravelDistance.DISTANCE_200MM), db_left(TurnAngle.ANGLE_30D))
-
     print("Gyro Reverse to Yaw")
     await bot.drive.reverse_to_yaw(db_forward(TravelDistance.DISTANCE_300MM), db_left(TurnAngle.ANGLE_120D))
 
     print("Square to Wall")
     await bot.drive.square_to_wall(approach_mm=db_forward(TravelDistance.DISTANCE_300MM))
     await bot.drive.square_to_wall(approach_mm=db_reverse(TravelDistance.DISTANCE_300MM))
+
+    print("Gyro Arc to Yaw")
+    await bot.drive.arc_to_yaw(db_forward(TravelDistance.DISTANCE_300MM), db_right(TurnAngle.ANGLE_030D), kp_steer=1.2)
+    await bot.drive.arc_to_yaw(db_forward(TravelDistance.DISTANCE_300MM), db_left(TurnAngle.ANGLE_030D), kp_steer=1.2)
 
 
 @register
@@ -55,14 +55,13 @@ async def mission_B():
 
 @register
 async def mission_C():
-    logger.log(Logger.WARNING, mission_C.__name__)
-
     global bot
 
-    # Gyro Arc to Yaw
-    #await bot.drive.arc_to_yaw(db_forward(TravelDistance.DISTANCE_500MM), db_right(TurnAngle.ANGLE_090D), kp_steer=1.2)
-    #await bot.drive.arc_to_yaw(db_forward(TravelDistance.DISTANCE_300MM), db_left(TurnAngle.ANGLE_030D), kp_steer=1.2)
+    print("Gyro Arc to Yaw")
+    await bot.drive.arc_to_yaw(db_forward(TravelDistance.DISTANCE_500MM), db_right(TurnAngle.ANGLE_090D), kp_steer=1.2)
+    await bot.drive.arc_to_yaw(db_forward(TravelDistance.DISTANCE_300MM), db_left(TurnAngle.ANGLE_030D), kp_steer=1.2)
 
+    print("Square to Line")
     # await bot.drive.square_to_line(approach_mm=db_forward(TravelDistance.DISTANCE_300MM), speed_dps=150, black_threshold=30, timeout_ms=5000, settle_ms=20)
     await bot.drive.square_to_line2(approach_mm=db_forward(TravelDistance.DISTANCE_300MM), align_tol=3)
 
