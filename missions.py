@@ -71,11 +71,8 @@ async def mission_C():
 
 @register
 async def mission_D():
-    logger.log(Logger.WARNING, mission_C.__name__, "Left Launch Mission 01")
     logger.log(Logger.WARNING, mission_D.__name__, "Surface Brushing and Mineshaft Explorer")
-
     global bot
-
     await bot.drive.straight_yaw_correct(600)
     await bot.drive.straight_yaw_correct(-200)
     await bot.drive.arc_to_yaw(db_forward(100), db_right(45))
@@ -86,8 +83,8 @@ async def mission_D():
 
 @register
 async def mission_E():
-    print("mission_E")
-
+    print("mission_E: Tip the Scales")
+    global bot
     await bot.drive.square_to_wall(approach_mm=db_reverse(TravelDistance.DISTANCE_100MM))
     await bot.drive.straight_yaw_correct( db_forward(170), kp_steer=1.2, max_speed_dps=800, min_speed_dps=600, accel_deg=800, decel_deg=800 )
     await bot.drive.turn_to_yaw(db_left(TurnAngle.ANGLE_090D), kp=0.6, tolerance_deg=1.5, max_speed_dps=300, min_speed_dps=90, settle_ms=10)
@@ -104,7 +101,7 @@ async def mission_E():
 
 @register
 async def mission_F():
-    print("mission_F")
+    print("mission_F: Rooftop Reveal")
     await bot.drive.square_to_wall(approach_mm=db_reverse(TravelDistance.DISTANCE_100MM))
     await bot.drive.straight_yaw_correct( db_forward(170), kp_steer=1.2, max_speed_dps=800, min_speed_dps=600, accel_deg=800, decel_deg=800 )
     await bot.drive.turn_to_yaw(db_left(31), kp=0.6, tolerance_deg=1.5, max_speed_dps=300, min_speed_dps=90, settle_ms=10)
