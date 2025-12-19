@@ -81,8 +81,9 @@ async def mission_C():
     print("Forward / Reverse:", fwd, rev)
     print("Net yaw change:", dyaw)
 
-    await bot.drive.lateral_move("left", 20, cycles=2)
-    await bot.drive.lateral_move("right", 30, cycles=2)
+    await bot.drive.lateral_move("left", 30, cycles=1, kp=1.4, max_speed_dps=300, min_speed_dps=100, tolerance_deg=1.0)
+    await bot.drive.lateral_move("right", 30, cycles=1, kp=1.4, max_speed_dps=300, min_speed_dps=100, tolerance_deg=1.0)
+    # await bot.drive.lateral_move("right", 30, cycles=1)
 
 
 
@@ -125,13 +126,35 @@ async def mission_F():
     await bot.drive.straight_yaw_correct( db_forward(290), kp_steer=1.2, max_speed_dps=400, min_speed_dps=200, accel_deg=800, decel_deg=800 )
     await bot.drive.straight_yaw_correct( db_reverse(70), kp_steer=1.2, max_speed_dps=200, min_speed_dps=100, accel_deg=800, decel_deg=800 )
 
-    # await bot.drive.turn_to_yaw(db_right(TurnAngle.ANGLE_090D), kp=0.6, tolerance_deg=1.5, max_speed_dps=300, min_speed_dps=90, settle_ms=10)
-    # await bot.drive.straight_yaw_correct( db_forward(110), kp_steer=1.2, max_speed_dps=400, min_speed_dps=200, accel_deg=800, decel_deg=800 )
-    # await bot.arms.front.move(da_clock(150), velocity_pct=45)
-    # await bot.arms.front.move(da_counterclock(90), velocity_pct=40)
-    # await bot.drive.straight_yaw_correct( db_reverse(110), kp_steer=1.2, max_speed_dps=400, min_speed_dps=300, accel_deg=800, decel_deg=800 )
-    # await bot.drive.turn_to_yaw(db_right(TurnAngle.ANGLE_045D), kp=0.6, tolerance_deg=1.5, max_speed_dps=100, min_speed_dps=90, settle_ms=10)
-    # await bot.drive.pivot_to_yaw(db_right(TurnAngle.ANGLE_045D), pivot="right", kp=4.0, settle_ms=200)
- 
-    # await bot.drive.straight_yaw_correct( db_forward(900), kp_steer=1.2, max_speed_dps=600, min_speed_dps=400, accel_deg=800, decel_deg=800 )
+@register
+async def mission_G():
+    """
+        Just merge what's on the shop or rooftop reveal with tip the scales
+    """
+    print("mission_G: Rooftop Reveal + Tip the Scales")
+    if 0:
+        print("mission_G: Rooftop Reveal + Tip the Scales + Angler Artifacts")
+    else:
+        await bot.drive.square_to_wall(approach_mm=db_reverse(TravelDistance.DISTANCE_100MM))
+        bot.drive._reset_yaw()
+        yaw_initial = bot.drive._yaw()
+        print("initial yaw:", yaw_initial)
+        await bot.drive.straight_yaw_correct( db_forward(170), kp_steer=1.2, reset_yaw=False, max_speed_dps=800, min_speed_dps=600, accel_deg=800, decel_deg=800 )
+        await bot.drive.turn_to_yaw(db_left(31), kp=0.6, tolerance_deg=1.5, reset_yaw=False, max_speed_dps=300, min_speed_dps=90, settle_ms=10)
+        yaw = await bot.drive._yaw()
+        print("intial={} yaw={}".format(yaw_initial, yaw))
+        await bot.drive.straight_yaw_correct( db_forward(280), kp_steer=1.2, reset_yaw=False, max_speed_dps=400, min_speed_dps=200, accel_deg=800, decel_deg=800 )
+        await bot.drive.straight_yaw_correct( db_reverse(70), kp_steer=1.2, reset_yaw=False, max_speed_dps=200, min_speed_dps=100, accel_deg=800, decel_deg=800 )
+        yaw = await bot.drive._yaw()
+        print("intial={} yaw={}".format(yaw_initial, yaw))
+        return
+        await bot.drive.straight_yaw_correct( db_forward(50), kp_steer=1.2, reset_yaw=False, max_speed_dps=200, min_speed_dps=50, accel_deg=800, decel_deg=800 )
+        yaw = await bot.drive._yaw()
+        print("intial={} yaw={}".format(yaw_initial, yaw))
+        # await bot.drive.pivot_to_yaw(db_left(40), pivot="right", kp=4.0, settle_ms=200)
+        await bot.drive.turn_to_yaw(db_left(50), kp=0.6, tolerance_deg=1.5, reset_yaw=False, max_speed_dps=200, min_speed_dps=100, settle_ms=10)
+        yaw = await bot.drive._yaw()
+        print("intial={} yaw={}".format(yaw_initial, yaw))
+        await bot.drive.pivot_to_yaw(db_left(40), pivot="right", kp=4.0, settle_ms=200)
 
+    return

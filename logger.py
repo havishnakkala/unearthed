@@ -56,9 +56,7 @@ class Logger:
             
             self._last_log_ms = now_ms
 
-        print("[{:>6} s] {} {} ".format(
-                now_ms/10000, self._LEVEL_NAMES[level], section), 
-                *args)
+        print("[{:>6} s] {} {} ".format(now_ms/10000, self._LEVEL_NAMES[level], section), *args)
 
     # -----------------------------
     # public APIs

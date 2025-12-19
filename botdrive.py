@@ -934,6 +934,7 @@ class Drive:
 
         # Helper to call your pivot_to_yaw with standard tuning
         async def _pivot_to(target_yaw, pivot_side):
+            print(f"  lateral_move: pivot_to_yaw {target_yaw} pivot={pivot_side}")
             await self.pivot_to_yaw(
                 target_yaw,
                 pivot=pivot_side,
@@ -951,16 +952,16 @@ class Drive:
         if direction == "left":
             # pivot_left(-a), pivot_right(+a), pivot_left(+a), pivot_right(-a)
             sequence = [(-a, "left"),
-                        (+a, "right"),
+                        (0, "right"),
                         (+a, "left"),
-                        (-a, "right")]
+                        (0, "right")]
         else:
             # Mirror for right shift:
             # pivot_right(-a), pivot_left(+a), pivot_right(+a), pivot_left(-a)
             sequence = [(-a, "right"),
-                        (+a, "left"),
+                        (0, "left"),
                         (+a, "right"),
-                        (-a, "left")]
+                        (0, "left")]
 
         # Execute cycles. Track "current target yaw" as we go.
         current_target = yaw0

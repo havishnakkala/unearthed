@@ -109,6 +109,8 @@ def battery_percent_from_mv(mv: int) -> int:
         (7607, 80),
         (7705, 90),
         (7769, 90),
+        (7821, 100),
+        (7953, 100),
     ]
 
     # Clamp to ends (based on your table)
