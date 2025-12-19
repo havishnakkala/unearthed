@@ -28,6 +28,11 @@ def register_mission(name, fn):
     MISSION_MAP[name] = fn
 
 
+def register(fn):
+    register_mission(fn.__name__, fn)
+    return fn
+
+
 # ---------------------------
 # Broadcast helpers
 # ---------------------------
@@ -48,20 +53,40 @@ def run_mission():
     queue_mission(MISSIONS[mission_index][0])
 
 
+def resolve_mission_index():
+    global mission_index
+    global default_mission
+
+    # Only auto-resolve if mission_index is unset
+    if mission_index == -1:
+        print(f"invalid mission index {mission_index}, default_mission {default_mission}, resolving...")
+        if isinstance(default_mission, str) and len(default_mission) == 1:
+            print(f"valid default mission")
+            m = default_mission.upper()
+            if 'A' <= m <= 'Z':
+                print(f"acceptable default mission")
+                mission_index = (ord(m) - ord('A')) % len(MISSIONS)
+                return
+
+    print(f"valid mission_index {mission_index}, incrementing")
+    mission_index = (mission_index + 1) % len(MISSIONS)
+    return
+
+
 def get_mission_number():
     """
     Get next mission letter in round-robin order.
     """
     global mission_index
-
+    
     if not MISSIONS:
         logger.log(Logger.WARNING, on_message.__name__, "No missions registered")
-        return '0'
+        return ' '
 
-    mission_index = (mission_index + 1) % len(MISSIONS)
+    resolve_mission_index()    
     logger.log(Logger.WARNING, on_message.__name__, "Current Mission {}".format(MISSIONS[mission_index][0]))
     mission_name = MISSIONS[mission_index][0]
-    mission_letter = mission_name.split('_')[-1]  # Assumes names like "mission_A"
+    mission_letter = mission_name.split('_')[-1]
     return mission_letter
 
 
@@ -94,8 +119,3 @@ async def on_message(name: str):
 
     light.color(light.POWER, color.GREEN)
     logger.log(Logger.WARNING, on_message.__name__, "ends")
-
-
-def register(fn):
-    register_mission(fn.__name__, fn)
-    return fn

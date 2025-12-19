@@ -882,3 +882,94 @@ class Drive:
             await runloop.sleep_ms(settle_ms)
 
         return
+        
+    async def lateral_move(self,
+                           direction,
+                           angle_deg,
+                           *,
+                           cycles=1,
+                           max_speed_dps=320,
+                           min_speed_dps=120,
+                           kp=5.0,
+                           tolerance_deg=2.0,
+                           settle_ms=150,
+                           loop_ms=10,
+                           reset_yaw=False):
+        """
+        True-pivot lateral move using a drift-cancel pivot sequence.
+
+        Assumptions (matches your description):
+          • pivot="right" => RIGHT wheel speed = 0, LEFT wheel moves
+          • pivot="left"  => LEFT wheel speed = 0, RIGHT wheel moves
+          • target_yaw sign selects CW vs CCW (your db_left/db_right helpers)
+
+        Parameters
+        ----------
+        direction : str
+            "left" or "right" lateral direction in field/world sense.
+        angle_deg : float
+            Pivot angle magnitude used inside the wiggle sequence.
+            Typical: 10..45 deg.
+        cycles : int
+            How many times to repeat the 4-step wiggle.
+            More cycles = more lateral shift.
+        reset_yaw : bool
+            If True, resets yaw at the beginning of the maneuver.
+            Default False so we preserve global heading references.
+        """
+        cycles = int(cycles)
+        if cycles <= 0:
+            return
+
+        a = abs(float(angle_deg))
+
+        # Capture starting yaw once; every pivot is relative to this reference.
+        # If your pivot_to_yaw expects absolute yaw, keep using absolute targets.
+        yaw0 = self._yaw()  # adapt to your API
+
+        if reset_yaw:
+            # If you have a reset, do it here. Otherwise ignore.
+            # self.motion_sensor.reset_yaw(0)
+            yaw0 = self.motion_sensor.yaw()
+
+        # Helper to call your pivot_to_yaw with standard tuning
+        async def _pivot_to(target_yaw, pivot_side):
+            await self.pivot_to_yaw(
+                target_yaw,
+                pivot=pivot_side,
+                max_speed_dps=max_speed_dps,
+                min_speed_dps=min_speed_dps,
+                kp=kp,
+                tolerance_deg=tolerance_deg,
+                settle_ms=settle_ms,
+                loop_ms=loop_ms,
+                reset_yaw=False   # IMPORTANT: don't reset between steps
+            )
+
+        # Define wiggle sequence as (delta_yaw, pivot_side)
+        # delta_yaw is relative to yaw0, so we track current target.
+        if direction == "left":
+            # pivot_left(-a), pivot_right(+a), pivot_left(+a), pivot_right(-a)
+            sequence = [(-a, "left"),
+                        (+a, "right"),
+                        (+a, "left"),
+                        (-a, "right")]
+        else:
+            # Mirror for right shift:
+            # pivot_right(-a), pivot_left(+a), pivot_right(+a), pivot_left(-a)
+            sequence = [(-a, "right"),
+                        (+a, "left"),
+                        (+a, "right"),
+                        (-a, "left")]
+
+        # Execute cycles. Track "current target yaw" as we go.
+        current_target = yaw0
+
+        for _ in range(cycles):
+            for delta, pivot_side in sequence:
+                current_target = yaw0 + delta
+                await _pivot_to(current_target, pivot_side)
+
+        # Optional: return to yaw0 at end to guarantee heading unchanged
+        await _pivot_to(yaw0, "left")  # pivot side here doesn't matter much; choose one consistent
+        return

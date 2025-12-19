@@ -1,6 +1,7 @@
 from bot import *
 from bot_cfg import *
 from missions_mgr import *
+from botpivotshift import *
 
 # ------------------------------------------------------------
 # MISSIONS
@@ -9,6 +10,8 @@ from missions_mgr import *
 BOT_CONFIG = merge_configs(BASE_CONFIG, ATTACHMENT_LIFT)
 # BOT_CONFIG = merge_configs(BASE_CONFIG, ATTACHMENT_PUSHER)
 bot = Bot(BOT_CONFIG)
+
+default_mission = 'C'    # can be 'A', 'B', ... or -1 for auto
 
 @register
 async def mission_A():
@@ -52,11 +55,6 @@ async def mission_B():
     await bot.arms.rear.move(da_clock(180), velocity_pct=20)
     await bot.arms.rear.move(da_counterclock(180), velocity_pct=20)
 
-
-@register
-async def mission_C():
-    global bot
-
     print("Gyro Arc to Yaw")
     await bot.drive.arc_to_yaw(db_forward(TravelDistance.DISTANCE_500MM), db_right(TurnAngle.ANGLE_090D), kp_steer=1.2)
     await bot.drive.arc_to_yaw(db_forward(TravelDistance.DISTANCE_300MM), db_left(TurnAngle.ANGLE_030D), kp_steer=1.2)
@@ -67,6 +65,25 @@ async def mission_C():
 
     # await arms.home_front_arm(direction=-1)
     # await arms.home_rear_arm(direction=1)
+
+
+@register
+async def mission_C():
+    global bot
+    print("mission_C: Lateral Moves and Precision Stops")
+
+    pivot_model = BotPivotShift(wheel_track_width_mm=120)
+
+    sequence = pivot_model.left_lateral_wiggle(angle_deg=30)
+    dx, dy, dyaw, left, right, fwd, rev = pivot_model.run_pivot_sequence(sequence)
+    print("Net dx, dy:", dx, dy)
+    print("Left / Right:", left, right)
+    print("Forward / Reverse:", fwd, rev)
+    print("Net yaw change:", dyaw)
+
+    await bot.drive.lateral_move("left", 20, cycles=2)
+    await bot.drive.lateral_move("right", 30, cycles=2)
+
 
 
 @register
@@ -117,3 +134,4 @@ async def mission_F():
     # await bot.drive.pivot_to_yaw(db_right(TurnAngle.ANGLE_045D), pivot="right", kp=4.0, settle_ms=200)
  
     # await bot.drive.straight_yaw_correct( db_forward(900), kp_steer=1.2, max_speed_dps=600, min_speed_dps=400, accel_deg=800, decel_deg=800 )
+

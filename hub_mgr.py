@@ -85,6 +85,62 @@ async def on_right_press():
     run_mission()
 
 
+def battery_percent_from_mv(mv: int) -> int:
+    """
+    Predict SPIKE Prime battery percent from battery voltage (mV)
+    using piecewise-linear interpolation based on your calibration table.
+
+    - Clamps output to 0..100
+    - Clamps below lowest point to 10% (per your table)
+    - Clamps above highest point to 90% (per your table)
+    """
+
+    # Sorted ascending by mV
+    pts = [
+        (6892, 10),
+        (7147, 40),
+        (7190, 50),
+        (7201, 50),
+        (7249, 60),
+        (7286, 60),
+        (7299, 60),
+        (7402, 70),
+        (7429, 70),
+        (7607, 80),
+        (7705, 90),
+        (7769, 90),
+    ]
+
+    # Clamp to ends (based on your table)
+    if mv <= pts[0][0]:
+        return pts[0][1]
+    if mv >= pts[-1][0]:
+        return pts[-1][1]
+
+    # Find segment [x0,x1] that contains mv
+    for i in range(len(pts) - 1):
+        x0, y0 = pts[i]
+        x1, y1 = pts[i + 1]
+
+        if x0 <= mv <= x1:
+            # Avoid divide-by-zero if duplicate x
+            if x1 == x0:
+                return int(y1)
+
+            # Linear interpolation
+            y = y0 + (mv - x0) * (y1 - y0) / (x1 - x0)
+
+            # Round to nearest int and clamp
+            y = int(y + 0.5)
+            if y < 0:
+                y = 0
+            elif y > 100:
+                y = 100
+            return y
+
+    # Fallback (shouldn't happen)
+    return 0
+
 
 # ------------------------------------------------------------
 # HUB EVENTs HANDLING
@@ -100,10 +156,10 @@ async def hub_events_handler():
     TIMER_PERIOD_MS = 5000
     last_timer_ms = time.ticks_ms()
 
-    print("hub.__name__: {}".format(hub.__name__))
+    # print("hub.__name__: {}".format(hub.__name__))
     print("sys.version: {}".format(sys.version))
-    print("battery_voltage: {} mV, battery_temperature: {} C".
-          format(hub.battery_voltage(), hub.battery_temperature()))
+    print("battery_voltage: {} mV -> {}%, battery_temperature: {} C".
+          format(hub.battery_voltage(), battery_percent_from_mv(hub.battery_voltage()), hub.battery_temperature()))
     print("battery_current: {} mA, usb_charge_current: {} mA".
           format(hub.battery_current(), hub.usb_charge_current()))
     # print("{} end {}".format(dir(hub), hub.__dict__))
