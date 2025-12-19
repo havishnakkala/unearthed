@@ -21,12 +21,25 @@ class DistanceSensor:
     GRID_W = 2
     GRID_H = 2
     PIXEL_COUNT = 4
-
-    def __init__(self, sensor_port):
+    
+    def __init__(self, sensor_port, *, acc_window=10, acc_interval_ms=100, acc_timeout_ms=1000):
         """
-        sensor_port: hub.port.A/B/C/D/E/F
+        sensor_port      : hub.port.A/B/C/...
+        acc_window       : number of samples to average (default 10)
+        acc_interval_ms  : minimum time between samples (default 100 ms)
+        acc_timeout_ms   : invalidate buffer if no VALID sample for this long (default 1000 ms)
         """
         self._port = sensor_port
+
+        # Rolling accumulator configuration
+        self._acc_window = acc_window
+        self._acc_interval_ms = acc_interval_ms
+        self._acc_timeout_ms = acc_timeout_ms
+
+        # Accumulator state
+        self._acc_samples = []
+        self._acc_last_attempt_ms = 0        # last time we attempted to sample (valid or invalid)
+        self._acc_last_valid_ms = 0          # last time we got a valid sample
 
     # ---------------------------
     # Raw API wrappers (1:1)
@@ -92,6 +105,20 @@ class DistanceSensor:
         """True if valid reading and distance > threshold_mm."""
         d = self.distance_mm()
         return self.is_valid(d) and d > threshold_mm
+
+    def _rolling_average(self):
+        """Return average of current buffer, or None if empty."""
+        if not self._acc_samples:
+            return None
+        total = 0
+        for v in self._acc_samples:
+            total += v
+        return total // len(self._acc_samples)
+
+    def _invalidate_accumulator(self):
+        """Clear sample buffer (used by timeout invalidation)."""
+        self._acc_samples.clear()
+
 
     # ---------------------------
     # LED patterns / UI helpers
@@ -160,42 +187,6 @@ class DistanceSensor:
         self.led_bar_from_distance(d, near_mm=near_mm, far_mm=far_mm)
         return d
 
-    def average_distance_mm(self, duration_ms=5000):
-        """
-        Measure distance every 100 ms for duration_ms and return the average.
-
-        - Invalid readings (-1) are ignored
-        - Returns -1 if no valid samples were captured
-
-        Example:
-            avg = sensor.average_distance_mm(500)   # ~5 samples
-        """
-        SAMPLE_INTERVAL_MS = 100
-
-        start_ms = time.ticks_ms()
-        next_sample_ms = start_ms
-
-        total = 0
-        count = 0
-
-        while time.ticks_diff(time.ticks_ms(), start_ms) < duration_ms:
-            now = time.ticks_ms()
-
-            if time.ticks_diff(now, next_sample_ms) >= 0:
-                d = self.distance_mm()
-                if self.is_valid(d):
-                    total += d
-                    count += 1
-
-                next_sample_ms = time.ticks_add(
-                    next_sample_ms, SAMPLE_INTERVAL_MS
-                )
-
-        if count == 0:
-            return -1
-
-        return total // count
-
     # ---------------------------
     # Internal utility
     # ---------------------------
@@ -212,3 +203,58 @@ class DistanceSensor:
         if v > 100:
             return 100
         return int(v)
+
+
+    def accumulate_and_average_mm(self, *, reset=False):
+        """
+        Time-aware rolling accumulator.
+
+        Behavior:
+          - If called too early (< interval): returns current rolling average (if any), else None
+          - Attempts a new sample only when interval elapsed
+          - Ignores invalid readings (-1)
+          - Timeout invalidation: if no VALID sample within acc_timeout_ms => clears buffer and returns None
+          - Once buffer reaches acc_window, continues returning rolling average on early calls too
+
+        Returns:
+          int  -> rolling average distance in mm (partial or full window)
+          None -> if no samples yet OR buffer invalidated by timeout OR reset requested
+        """
+        now_ms = time.ticks_ms()
+
+        # Optional reset clears history immediately
+        if reset:
+            self._invalidate_accumulator()
+            self._acc_last_attempt_ms = now_ms
+            self._acc_last_valid_ms = now_ms
+            return None
+
+        # Timeout invalidation (only meaningful after we had at least one valid sample)
+        if self._acc_samples and time.ticks_diff(now_ms, self._acc_last_valid_ms) > self._acc_timeout_ms:
+            self._invalidate_accumulator()
+            return None
+
+        # If called too early, return current average instead of None
+        if time.ticks_diff(now_ms, self._acc_last_attempt_ms) < self._acc_interval_ms:
+            return self._rolling_average()
+
+        # Time to attempt a new sample
+        self._acc_last_attempt_ms = now_ms
+
+        d = distance_sensor.distance(self._port)  # or self.distance_mm() if you already have wrapper
+
+        # Ignore invalid samples
+        if d < 0:
+            return self._rolling_average()
+
+        # Valid sample
+        self._acc_last_valid_ms = now_ms
+        self._acc_samples.append(d)
+
+        # Keep last N samples
+        if len(self._acc_samples) > self._acc_window:
+            self._acc_samples.pop(0)
+
+        # Return rolling average (partial until full window is reached)
+        return self._rolling_average()
+    

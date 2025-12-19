@@ -47,7 +47,8 @@ class Bot:
             rear_invert=self.cfg["REAR_ARM_INVERT"]
         )
 
-        self.rear_clearance = DistanceSensor(self.cfg["DISTANCE_SENSOR_PORT"])
+        self.rear_clearance = DistanceSensor(self.cfg["DISTANCE_SENSOR_PORT"],
+            acc_window=20, acc_interval_ms=50, acc_timeout_ms=1000)
 
         self.logger.log(Logger.INFO, self.__init__.__name__, "initialized")
 

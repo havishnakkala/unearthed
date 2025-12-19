@@ -74,12 +74,12 @@ async def mission_C():
 
     while True:
         start_distace = bot.rear_clearance.update_leds_from_live_distance(near_mm=80, far_mm=500)
-        print("distance {}, {}, avg={} ".format(start_distace, bot.rear_clearance.distance_mm(), bot.rear_clearance.average_distance_mm()))
+        print("distance {}, {}, avg={} ".format(start_distace, bot.rear_clearance.distance_mm(), bot.rear_clearance.accumulate_and_average_mm()))
         # await bot.drive.straight_yaw_correct( db_forward(400), kp_steer=1.2, max_speed_dps=800, min_speed_dps=600, accel_deg=800, decel_deg=800 )
         # await bot.drive.lateral_move("left", 30, cycles=1, kp=1.4, max_speed_dps=300, min_speed_dps=100, tolerance_deg=1.0)
         # await bot.drive.lateral_move("right", 30, cycles=1, kp=1.4, max_speed_dps=300, min_speed_dps=100, tolerance_deg=1.0)
         # await bot.drive.lateral_move("right", 30, cycles=1)
-        await runloop.sleep_ms(1000)
+        await runloop.sleep_ms(10)
 
 
 @register
