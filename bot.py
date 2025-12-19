@@ -1,4 +1,5 @@
 from botarms import *
+from botdistance import *
 from botdrive import *
 from logger import *
 
@@ -20,7 +21,7 @@ class Bot:
             "DRIVE_LEFT_PORT", "DRIVE_RIGHT_PORT", "DRIVE_PAIR_ID", "WHEEL_DIAM_MM",
             "FRONT_ARM_PORT", "REAR_ARM_PORT", "ARM_MAX_DPS",
             "FRONT_GEAR_RATIO", "REAR_GEAR_RATIO", "FRONT_ARM_INVERT", "REAR_ARM_INVERT",
-            "LEFT_COLOR_SENSOR_PORT", "RIGHT_COLOR_SENSOR_PORT"
+            "LEFT_COLOR_SENSOR_PORT"
         ]
         missing = [k for k in required if k not in self.cfg]
         if missing:
@@ -45,6 +46,8 @@ class Bot:
             front_invert=self.cfg["FRONT_ARM_INVERT"],
             rear_invert=self.cfg["REAR_ARM_INVERT"]
         )
+
+        self.rear_clearance = DistanceSensor(self.cfg["DISTANCE_SENSOR_PORT"])
 
         self.logger.log(Logger.INFO, self.__init__.__name__, "initialized")
 

@@ -2,6 +2,7 @@ from hub import motion_sensor, light_matrix, sound, button, battery_current
 import runloop
 import time
 import sys
+import distance_sensor
 
 from logger import *
 logger = Logger(min_interval_s=0.10, level=Logger.INFO)
@@ -164,7 +165,7 @@ async def hub_events_handler():
           format(hub.battery_voltage(), battery_percent_from_mv(hub.battery_voltage()), hub.battery_temperature()))
     print("battery_current: {} mA, usb_charge_current: {} mA".
           format(hub.battery_current(), hub.usb_charge_current()))
-    # print("{} end {}".format(dir(hub), hub.__dict__))
+    print("{} end {}".format(dir(distance_sensor), hub.__dict__))
 
     light_matrix.write(get_mission_number())
     

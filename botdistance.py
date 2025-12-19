@@ -1,6 +1,7 @@
 # distance_sensor_wrapper.py
 from hub import port
 import distance_sensor
+import time
 
 class DistanceSensor:
     """
@@ -158,6 +159,42 @@ class DistanceSensor:
         d = self.distance_mm()
         self.led_bar_from_distance(d, near_mm=near_mm, far_mm=far_mm)
         return d
+
+    def average_distance_mm(self, duration_ms=5000):
+        """
+        Measure distance every 100 ms for duration_ms and return the average.
+
+        - Invalid readings (-1) are ignored
+        - Returns -1 if no valid samples were captured
+
+        Example:
+            avg = sensor.average_distance_mm(500)   # ~5 samples
+        """
+        SAMPLE_INTERVAL_MS = 100
+
+        start_ms = time.ticks_ms()
+        next_sample_ms = start_ms
+
+        total = 0
+        count = 0
+
+        while time.ticks_diff(time.ticks_ms(), start_ms) < duration_ms:
+            now = time.ticks_ms()
+
+            if time.ticks_diff(now, next_sample_ms) >= 0:
+                d = self.distance_mm()
+                if self.is_valid(d):
+                    total += d
+                    count += 1
+
+                next_sample_ms = time.ticks_add(
+                    next_sample_ms, SAMPLE_INTERVAL_MS
+                )
+
+        if count == 0:
+            return -1
+
+        return total // count
 
     # ---------------------------
     # Internal utility

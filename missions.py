@@ -7,7 +7,7 @@ from botpivotshift import *
 # MISSIONS
 # ------------------------------------------------------------
 
-BOT_CONFIG = merge_configs(BASE_CONFIG, ATTACHMENT_LIFT)
+BOT_CONFIG = merge_configs(BASE_CONFIG, ATTACHMENT_DISTACE)
 # BOT_CONFIG = merge_configs(BASE_CONFIG, ATTACHMENT_PUSHER)
 bot = Bot(BOT_CONFIG)
 
@@ -72,19 +72,14 @@ async def mission_C():
     global bot
     print("mission_C: Lateral Moves and Precision Stops")
 
-    pivot_model = BotPivotShift(wheel_track_width_mm=120)
-
-    sequence = pivot_model.left_lateral_wiggle(angle_deg=30)
-    dx, dy, dyaw, left, right, fwd, rev = pivot_model.run_pivot_sequence(sequence)
-    print("Net dx, dy:", dx, dy)
-    print("Left / Right:", left, right)
-    print("Forward / Reverse:", fwd, rev)
-    print("Net yaw change:", dyaw)
-
-    await bot.drive.lateral_move("left", 30, cycles=1, kp=1.4, max_speed_dps=300, min_speed_dps=100, tolerance_deg=1.0)
-    await bot.drive.lateral_move("right", 30, cycles=1, kp=1.4, max_speed_dps=300, min_speed_dps=100, tolerance_deg=1.0)
-    # await bot.drive.lateral_move("right", 30, cycles=1)
-
+    while True:
+        start_distace = bot.rear_clearance.update_leds_from_live_distance(near_mm=80, far_mm=500)
+        print("distance {}, {}, avg={} ".format(start_distace, bot.rear_clearance.distance_mm(), bot.rear_clearance.average_distance_mm()))
+        # await bot.drive.straight_yaw_correct( db_forward(400), kp_steer=1.2, max_speed_dps=800, min_speed_dps=600, accel_deg=800, decel_deg=800 )
+        # await bot.drive.lateral_move("left", 30, cycles=1, kp=1.4, max_speed_dps=300, min_speed_dps=100, tolerance_deg=1.0)
+        # await bot.drive.lateral_move("right", 30, cycles=1, kp=1.4, max_speed_dps=300, min_speed_dps=100, tolerance_deg=1.0)
+        # await bot.drive.lateral_move("right", 30, cycles=1)
+        await runloop.sleep_ms(1000)
 
 
 @register

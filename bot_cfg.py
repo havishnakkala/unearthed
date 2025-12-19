@@ -9,7 +9,7 @@ BASE_CONFIG = {
     "ARM_MAX_DPS":      1050,
 }
 
-ATTACHMENT_LIFT = {
+ATTACHMENT_LIGHTS = {
     "FRONT_ARM_PORT":   hub.port.B,
     "FRONT_GEAR_RATIO": 2.0,
     "FRONT_ARM_INVERT": False,
@@ -20,6 +20,20 @@ ATTACHMENT_LIFT = {
 
     "LEFT_COLOR_SENSOR_PORT":  hub.port.D,
     "RIGHT_COLOR_SENSOR_PORT": hub.port.F,
+}
+
+ATTACHMENT_DISTACE = {
+    "FRONT_ARM_PORT":   hub.port.B,
+    "FRONT_GEAR_RATIO": 2.0,
+    "FRONT_ARM_INVERT": False,
+
+    "REAR_ARM_PORT":   hub.port.E,
+    "REAR_GEAR_RATIO": 4.0,
+    "REAR_ARM_INVERT": False,
+
+    "LEFT_COLOR_SENSOR_PORT":  hub.port.D,
+    "RIGHT_COLOR_SENSOR_PORT": None,
+    "DISTANCE_SENSOR_PORT": hub.port.F,
 }
 
 ATTACHMENT_PUSHER = {
