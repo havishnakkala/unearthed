@@ -1,4 +1,4 @@
-# LEGO slot:0 autostart
+# LEGO slot:16 autostart
 
 from hub_mgr import *
 
