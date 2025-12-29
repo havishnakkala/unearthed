@@ -12,7 +12,7 @@ BOT_CONFIG = merge_configs(MOTION_CONFIG_TYPE_01, ATTACHMENT_TYPE_01)
 # BOT_CONFIG = merge_configs(BASE_CONFIG, ATTACHMENT_PUSHER)
 bot = Bot(BOT_CONFIG)
 
-default_mission = 'H'    # can be 'A', 'B', ... or -1 for auto
+default_mission = 'J'    # can be 'A', 'B', ... or -1 for auto
 
 @register
 async def mission_A():
@@ -188,29 +188,43 @@ async def mission_H():
     global bot
     await bot.drive.square_to_wall(approach_mm=db_reverse(TravelDistance.DISTANCE_100MM))
     await bot.drive.straight_yaw_correct( db_forward(600), kp_steer=1.2, max_speed_dps=600, min_speed_dps=400, accel_deg=800, decel_deg=800 )
-    await bot.drive.pivot_to_yaw(db_left(50), pivot="left", kp=1.0, max_speed_dps=200, min_speed_dps=100, settle_ms=50) 
+    await bot.drive.pivot_to_yaw(db_left(52), pivot="left", kp=1.0, max_speed_dps=200, min_speed_dps=100, settle_ms=50) 
     await bot.drive.straight_yaw_correct( db_forward(440), kp_steer=1.2, max_speed_dps=600, min_speed_dps=400, accel_deg=800, decel_deg=800 )
     await bot.drive.straight_yaw_correct( db_reverse(50), kp_steer=1.2, max_speed_dps=200, min_speed_dps=100, accel_deg=800, decel_deg=800 )
-    await bot.drive.pivot_to_yaw(db_left(40), pivot="left", kp=1.0, max_speed_dps=300, min_speed_dps=200, settle_ms=50) 
+    await bot.drive.pivot_to_yaw(db_left(38), pivot="left", kp=1.0, max_speed_dps=300, min_speed_dps=200, settle_ms=50) 
     await bot.drive.straight_yaw_correct( db_forward(200), kp_steer=1.2, max_speed_dps=600, min_speed_dps=400, accel_deg=800, decel_deg=800 )
     await bot.drive.turn_to_yaw(db_left(90), kp=1.0, tolerance_deg=1.2, max_speed_dps=100, min_speed_dps=20, settle_ms=10)
-    # await bot.drive.pivot_to_yaw(db_left(92), pivot="left", kp=1.0, max_speed_dps=300, min_speed_dps=200, settle_ms=50) 
     
-    await bot.drive.straight_yaw_correct( db_forward(640), kp_steer=1.2, max_speed_dps=400, min_speed_dps=200, accel_deg=800, decel_deg=800 )
-    await bot.drive.turn_to_yaw(db_left(5), kp=1.0, tolerance_deg=3.0, max_speed_dps=100, min_speed_dps=20, settle_ms=10)
+    await bot.drive.straight_yaw_correct( db_forward(600), kp_steer=1.2, max_speed_dps=400, min_speed_dps=200, accel_deg=800, decel_deg=800 )
+    await bot.drive.straight_yaw_correct( db_forward(60), kp_steer=1.2, max_speed_dps=80, min_speed_dps=40, accel_deg=800, decel_deg=800 )
+    # await bot.drive.turn_to_yaw(db_right(10), kp=1.0, tolerance_deg=3.0, max_speed_dps=100, min_speed_dps=20, settle_ms=10)
+    await bot.drive.pivot_to_yaw(db_left(12), pivot="left", kp=1.0, tolerance_deg=3.0, max_speed_dps=100, min_speed_dps=50, settle_ms=50)
+
     await bot.arms.front.move(da_counterclock(360 * 4), velocity_pct=40)
     await bot.drive.straight_yaw_correct( db_reverse(80), kp_steer=1.2, max_speed_dps=300, min_speed_dps=100, accel_deg=800, decel_deg=800 )
-    await bot.drive.turn_to_yaw(db_left(70), kp=1.0, tolerance_deg=3.0, max_speed_dps=100, min_speed_dps=20, settle_ms=10)
+    await bot.drive.turn_to_yaw(db_left(80), kp=1.0, tolerance_deg=3.0, max_speed_dps=100, min_speed_dps=20, settle_ms=10)
     await bot.drive.straight_yaw_correct( db_forward(700), kp_steer=1.2, max_speed_dps=600, min_speed_dps=600, accel_deg=800, decel_deg=800 )
 
     return
-    await bot.drive.straight_yaw_correct( db_forward(300), kp_steer=1.2, max_speed_dps=800, min_speed_dps=600, accel_deg=800, decel_deg=800 )
-    await bot.drive.turn_to_yaw(db_right(90), kp=0.8, tolerance_deg=1.5, max_speed_dps=200, min_speed_dps=90, settle_ms=10)
-    await bot.drive.straight_yaw_correct( db_forward(730), kp_steer=1.2, max_speed_dps=400, min_speed_dps=200, accel_deg=800, decel_deg=800 )
-    
-    # await bot.drive.pivot_to_yaw(db_right(48), pivot="right", kp=1.0, max_speed_dps=300, min_speed_dps=200, settle_ms=50) 
-    await bot.drive.turn_to_yaw(db_right(46), kp=1.0, tolerance_deg=2.0, max_speed_dps=100, min_speed_dps=20, settle_ms=10)
-    await bot.drive.straight_yaw_correct( db_forward(200), kp_steer=1.2, max_speed_dps=300, min_speed_dps=200, accel_deg=800, decel_deg=800 )
-    await bot.drive.turn_to_yaw(db_left(5), kp=1.0, tolerance_deg=2.0, max_speed_dps=100, min_speed_dps=20, settle_ms=10)
-    await bot.arms.front.move(da_clock(360 * 3), velocity_pct=30)
-    return
+
+
+@register
+async def mission_I():
+    print("mission_I: Left Flag")
+    global bot
+    await bot.drive.square_to_wall(approach_mm=db_reverse(50))
+    await bot.drive.straight_yaw_correct( db_forward(450), kp_steer=1.2, max_speed_dps=600, min_speed_dps=400, accel_deg=800, decel_deg=800 )
+    await bot.drive.pivot_to_yaw(db_right(27), pivot="right", kp=1.0, max_speed_dps=200, min_speed_dps=100, settle_ms=50) 
+    await bot.drive.straight_yaw_correct( db_forward(236), kp_steer=1.2, max_speed_dps=600, min_speed_dps=400, accel_deg=800, decel_deg=800 )
+    await bot.drive.straight_yaw_correct( db_reverse(700), kp_steer=1.2, max_speed_dps=600, min_speed_dps=300, accel_deg=800, decel_deg=800 )
+
+
+@register
+async def mission_J():
+    print("mission_J: Arena Drop")
+    global bot
+    await bot.drive.square_to_wall(approach_mm=db_reverse(30))
+    await bot.drive.straight_yaw_correct( db_forward(50), kp_steer=1.2, max_speed_dps=300, min_speed_dps=200, accel_deg=800, decel_deg=800 )
+    await bot.drive.pivot_to_yaw(db_right(40), pivot="right", kp=1.0, max_speed_dps=200, min_speed_dps=100, settle_ms=50) 
+    await bot.drive.straight_yaw_correct( db_forward(430), kp_steer=1.2, max_speed_dps=600, min_speed_dps=400, accel_deg=800, decel_deg=800 )
+    await bot.drive.straight_yaw_correct( db_reverse(700), kp_steer=1.2, max_speed_dps=600, min_speed_dps=300, accel_deg=800, decel_deg=800 )
