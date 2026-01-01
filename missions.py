@@ -185,21 +185,27 @@ async def mission_H():
     global bot
     await bot.drive.square_to_wall(approach_mm=db_reverse(TravelDistance.DISTANCE_100MM))
     await bot.drive.straight_yaw_correct( db_forward(600), kp_steer=1.2, max_speed_dps=600, min_speed_dps=400, accel_deg=800, decel_deg=800 )
-    await bot.drive.pivot_to_yaw(db_left(52), pivot="left", kp=1.0, max_speed_dps=200, min_speed_dps=100, settle_ms=50) 
-    await bot.drive.straight_yaw_correct( db_forward(440), kp_steer=1.2, max_speed_dps=600, min_speed_dps=400, accel_deg=800, decel_deg=800 )
-    await bot.drive.straight_yaw_correct( db_reverse(50), kp_steer=1.2, max_speed_dps=200, min_speed_dps=100, accel_deg=800, decel_deg=800 )
-    await bot.drive.pivot_to_yaw(db_left(38), pivot="left", kp=1.0, max_speed_dps=300, min_speed_dps=200, settle_ms=50) 
-    await bot.drive.straight_yaw_correct( db_forward(200), kp_steer=1.2, max_speed_dps=600, min_speed_dps=400, accel_deg=800, decel_deg=800 )
-    await bot.drive.turn_to_yaw(db_left(90), kp=1.0, tolerance_deg=1.2, max_speed_dps=100, min_speed_dps=20, settle_ms=10)
-    
-    await bot.drive.straight_yaw_correct( db_forward(600), kp_steer=1.2, max_speed_dps=400, min_speed_dps=200, accel_deg=800, decel_deg=800 )
-    await bot.drive.straight_yaw_correct( db_forward(80), kp_steer=1.2, max_speed_dps=80, min_speed_dps=40, accel_deg=800, decel_deg=800 )
-    # await bot.drive.turn_to_yaw(db_right(10), kp=1.0, tolerance_deg=3.0, max_speed_dps=100, min_speed_dps=20, settle_ms=10)
+    await bot.drive.pivot_to_yaw(db_left(49), pivot="left", tolerance_deg=1.2,kp=1.0, max_speed_dps=200, min_speed_dps=100, settle_ms=50) 
+    await bot.drive.straight_yaw_correct( db_forward(340), kp_steer=1.2, max_speed_dps=400, min_speed_dps=200, accel_deg=800, decel_deg=800 )
+
+    await bot.drive.pivot_to_yaw(db_left(41), pivot="left", tolerance_deg=1.2, kp=1.0, max_speed_dps=100, min_speed_dps=40, settle_ms=50) 
+    await bot.drive.straight_yaw_correct( db_forward(60), kp_steer=1.2, max_speed_dps=600, min_speed_dps=400, accel_deg=800, decel_deg=800 )
+    await bot.drive.pivot_to_yaw(db_right(70), pivot="right", kp=1.0, max_speed_dps=100, min_speed_dps=60, settle_ms=50)
+    await bot.drive.straight_yaw_correct( db_reverse(60), kp_steer=1.2, max_speed_dps=200, min_speed_dps=100, accel_deg=800, decel_deg=800 )   
+    await bot.drive.pivot_to_yaw(db_left(70), pivot="right", kp=1.0, max_speed_dps=300, min_speed_dps=60, tolerance_deg=1.5, settle_ms=50, overall_settle_ms=5000)
+
+
+    await bot.drive.straight_yaw_correct( db_forward(200), kp_steer=1.2, max_speed_dps=400, min_speed_dps=200, accel_deg=400, decel_deg=400 )   
+    await bot.drive.turn_to_yaw(db_left(89), kp=1.0, tolerance_deg=1.2, max_speed_dps=100, min_speed_dps=20, settle_ms=10)   
+    await bot.drive.straight_yaw_correct( db_forward(500), kp_steer=1.2, max_speed_dps=300, min_speed_dps=200, accel_deg=800, decel_deg=800 )
+    await bot.drive.straight_yaw_correct( db_forward(85), kp_steer=1.2, max_speed_dps=80, min_speed_dps=40, accel_deg=800, decel_deg=800 )
     await bot.drive.pivot_to_yaw(db_left(11), pivot="left", kp=1.0, tolerance_deg=4.0, max_speed_dps=100, min_speed_dps=50, settle_ms=50)
 
-    await bot.arms.front.move(da_clock(360 * 4), velocity_pct=30)
-    await bot.drive.straight_yaw_correct( db_reverse(80), kp_steer=1.2, max_speed_dps=300, min_speed_dps=100, accel_deg=800, decel_deg=800 )
-    await bot.drive.turn_to_yaw(db_left(80), kp=1.0, tolerance_deg=3.0, max_speed_dps=100, min_speed_dps=20, settle_ms=10)
+    await bot.arms.front.move(da_clock(360 * 2), velocity_pct=20)
+
+    await bot.drive.pivot_to_yaw(db_right(11), pivot="left", kp=1.0, tolerance_deg=4.0, max_speed_dps=100, min_speed_dps=50, settle_ms=50)
+    await bot.drive.straight_yaw_correct( db_reverse(100), kp_steer=1.2, max_speed_dps=300, min_speed_dps=100, accel_deg=800, decel_deg=800 )
+    await bot.drive.turn_to_yaw(db_left(90), kp=1.0, tolerance_deg=3.0, max_speed_dps=100, min_speed_dps=20, settle_ms=10)
     await bot.drive.straight_yaw_correct( db_forward(700), kp_steer=1.2, max_speed_dps=600, min_speed_dps=600, accel_deg=800, decel_deg=800 )
 
     return

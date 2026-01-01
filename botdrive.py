@@ -318,6 +318,7 @@ class Drive:
                            kp=5.0,
                            tolerance_deg=2.0,
                            settle_ms=150,
+                           overall_settle_ms=3000,
                            loop_ms=10,
                            reset_yaw=True):
         """
@@ -359,7 +360,6 @@ class Drive:
         while True:
             now = time.ticks_ms()
             dt_ms = time.ticks_diff(now, last_t)
-            last_t = now
 
             yaw_now = float(self._yaw())
             err = float(target_yaw) - yaw_now
@@ -373,6 +373,10 @@ class Drive:
             else:
                 within_since = None
 
+            if time.ticks_diff(now, last_t) > overall_settle_ms:
+                self.logger.log(Logger.WARNING, self.pivot_to_yaw.__name__, "Overall settle timeout exceeded")
+                break
+            
             # Determine direction to spin the moving wheel
             # Positive err -> turn toward increasing target; sign conventions depend on your build
             sign = 1 if err > 0 else -1
