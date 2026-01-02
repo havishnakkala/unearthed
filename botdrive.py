@@ -140,6 +140,7 @@ class Drive:
             accel_deg=360,      # how many motor-deg to ramp up (start)
             decel_deg=360,      # how many motor-deg to ramp down (end)
             loop_ms=10,
+            timeout_ms=2000,
             reset_yaw=True):
         """
         Move a distance in mm with:
@@ -184,6 +185,7 @@ class Drive:
         motor_pair.move(self.motors_pair, 0, velocity=0)
 
         while True:
+            now = time.ticks_ms()
             travelled_deg = self._avg_travelled_deg()
             remaining_deg = target_deg - travelled_deg
             if remaining_deg <= 0:
@@ -224,8 +226,8 @@ class Drive:
             counter = counter+1
 
             self.logger.log(Logger.WARNING, self.straight_yaw_correct.__name__,
-                "count={} error={} target_yaw={} distance_mm={:.1f} travelled_mm={:.1f} speed={}, steering={} up={}, down={}".
-                format(counter, error, target_yaw, distance_mm, self._degrees_to_mm(travelled_deg), speed, steering, up, down))
+                "count={} error={} target_yaw={} distance_mm={:.1f} travelled_mm={:.1f} speed={}, steering={} up={}, down={}, accl={}".
+                format(counter, error, target_yaw, distance_mm, self._degrees_to_mm(travelled_deg), speed, steering, up, down, hub.motion_sensor.acceleration()))
 
         motor_pair.stop(self.motors_pair)
         return

@@ -67,7 +67,7 @@ def resolve_mission_index():
                 print(f"acceptable default mission")
                 mission_index = (ord(m) - ord('A')) % len(MISSIONS)
                 return
-
+    
     print(f"valid mission_index {mission_index}, incrementing")
     mission_index = (mission_index + 1) % len(MISSIONS)
     return
@@ -78,7 +78,8 @@ def get_mission_number():
     Get next mission letter in round-robin order.
     """
     global mission_index
-    
+    global missions_separator
+
     if not MISSIONS:
         logger.log(Logger.WARNING, on_message.__name__, "No missions registered")
         return ' '
@@ -87,6 +88,10 @@ def get_mission_number():
     logger.log(Logger.WARNING, on_message.__name__, "Current Mission {}".format(MISSIONS[mission_index][0]))
     mission_name = MISSIONS[mission_index][0]
     mission_letter = mission_name.split('_')[-1]
+    
+    if missions_separator == mission_letter:
+        return "*"
+    
     return mission_letter
 
 
