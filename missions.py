@@ -20,7 +20,7 @@ missions_separator = 'H' # Mission that indicates end of test sessions
 
 @register
 async def mission_A():
-    print("Mission_A: Surface Brushing, Mineshaft Explorer, Status Rebuild")
+    print("Mission_A: Surface Brushing, Mineshaft Explorer, Statue Rebuild")
     print("LeftStartMark: 5, Time took 45s")
     global bot
 
@@ -81,7 +81,7 @@ async def mission_C():
     await bot.drive.square_to_wall(approach_mm=db_reverse(30))
     await bot.drive.straight_yaw_correct( db_forward(30), kp_steer=1.2, max_speed_dps=500, min_speed_dps=400, accel_deg=800, decel_deg=800 )
     await bot.drive.pivot_to_yaw(db_right(36), pivot="right", kp=1.0, max_speed_dps=200, min_speed_dps=100, settle_ms=50) 
-    await bot.drive.straight_yaw_correct( db_forward(450), kp_steer=1.2, max_speed_dps=800, min_speed_dps=600, accel_deg=800, decel_deg=800 )
+    await bot.drive.straight_yaw_correct( db_forward(430), kp_steer=1.2, max_speed_dps=600, min_speed_dps=400, accel_deg=800, decel_deg=800 )
     await bot.drive.straight_yaw_correct( db_reverse(400), kp_steer=1.2, max_speed_dps=800, min_speed_dps=600, accel_deg=800, decel_deg=800 )
     return
 
