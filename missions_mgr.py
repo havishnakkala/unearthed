@@ -117,10 +117,17 @@ async def on_message(name: str):
 
     fn = MISSION_MAP.get(name)
     if fn:
-        await fn()
+        start_ms = time.ticks_ms()      # start time
+        await fn()                      # invoke mission
+        end_ms = time.ticks_ms()        # end time
+
+        elapsed_ms = time.ticks_diff(end_ms, start_ms)
+        elapsed_sec = elapsed_ms / 1000
+        print("Mission Duration : {:.3f} s".format(elapsed_sec))
+        light_matrix.write(str(elapsed_sec))
     else:
         # Unknown broadcast, ignore politely
-        await runloop.sleep_ms(50)
+        await runloop.sleep_ms(10)
 
     light.color(light.POWER, color.GREEN)
     logger.log(Logger.WARNING, on_message.__name__, "ends")

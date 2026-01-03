@@ -139,6 +139,7 @@ class Drive:
             steer_limit=60,
             accel_deg=360,      # how many motor-deg to ramp up (start)
             decel_deg=360,      # how many motor-deg to ramp down (end)
+            deg_change_limit=0.1, # degree change for timeout
             loop_ms=10,
             timeout_ms=2000,
             reset_yaw=True):
@@ -158,7 +159,9 @@ class Drive:
         travelled_deg = 0.0
         counter = 0
         error = 0.0
-
+        remaining_deg_last = 0
+        rem_last_t = 0
+        
         # Direction
         direction = 1
         if distance_mm < 0:
@@ -190,6 +193,14 @@ class Drive:
             remaining_deg = target_deg - travelled_deg
             if remaining_deg <= 0:
                 break
+
+            if abs(remaining_deg - remaining_deg_last) < deg_change_limit :
+                if time.ticks_diff(now, rem_last_t) > timeout_ms:
+                    print("Timeout Occured {} ms, remaining_deg {}, deg_change_limit={}".format(timeout_ms, remaining_deg, deg_change_limit))
+                    break                
+            else:
+                remaining_deg_last = remaining_deg
+                rem_last_t = now
 
             # --- yaw P-correction ---
             yaw = float(self._yaw())
@@ -226,8 +237,8 @@ class Drive:
             counter = counter+1
 
             self.logger.log(Logger.WARNING, self.straight_yaw_correct.__name__,
-                "count={} error={} target_yaw={} distance_mm={:.1f} travelled_mm={:.1f} speed={}, steering={} up={}, down={}, accl={}".
-                format(counter, error, target_yaw, distance_mm, self._degrees_to_mm(travelled_deg), speed, steering, up, down, hub.motion_sensor.acceleration()))
+                "count={} error={} target_yaw={} distance_mm={:.1f} travelled_mm={:.1f} remaining_deg={}, speed={}, steering={} up={}, down={}, accl={}".
+                format(counter, error, target_yaw, distance_mm, self._degrees_to_mm(travelled_deg), remaining_deg, speed, steering, up, down, hub.motion_sensor.acceleration()))
 
         motor_pair.stop(self.motors_pair)
         return

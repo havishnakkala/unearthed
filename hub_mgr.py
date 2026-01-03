@@ -158,7 +158,7 @@ async def hub_events_handler():
     last_right_button = False
 
     # Stop Timer Event
-    TIMER_PERIOD_MS = 5000
+    TIMER_PERIOD_MS = 10000
     last_timer_ms = time.ticks_ms()
 
     # print("hub.__name__: {}".format(hub.__name__))
