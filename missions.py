@@ -100,10 +100,10 @@ async def mission_D():
     
     await bot.drive.straight_yaw_correct( db_forward(100), kp_steer=1.2, max_speed_dps=600, min_speed_dps=400, accel_deg=800, decel_deg=800 )
     await bot.drive.pivot_to_yaw(db_left(46), pivot="left", kp=1.0, tolerance_deg=1.0, max_speed_dps=100, min_speed_dps=50, settle_ms=50) 
-    await bot.drive.straight_yaw_correct( db_forward(240), kp_steer=1.2, max_speed_dps=600, min_speed_dps=400, accel_deg=800, decel_deg=800 )
+    await bot.drive.straight_yaw_correct( db_forward(170), kp_steer=1.2, max_speed_dps=400, min_speed_dps=200, accel_deg=800, decel_deg=800 )
     await bot.drive.straight_yaw_correct( db_reverse(100), kp_steer=1.2, max_speed_dps=600, min_speed_dps=400, accel_deg=800, decel_deg=800 )
     await bot.drive.pivot_to_yaw(db_right(45), pivot="left", kp=1.0, tolerance_deg=1.0, max_speed_dps=100, min_speed_dps=50, settle_ms=50) 
-    await bot.drive.straight_yaw_correct( db_reverse(550), kp_steer=1.2, max_speed_dps=800, min_speed_dps=400, accel_deg=800, decel_deg=800 )    
+    await bot.drive.straight_yaw_correct( db_reverse(620), kp_steer=1.2, max_speed_dps=800, min_speed_dps=400, accel_deg=800, decel_deg=800 )    
     return
 
 
