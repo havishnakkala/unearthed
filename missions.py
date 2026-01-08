@@ -14,7 +14,7 @@ BOT_CONFIG = merge_configs(MOTION_CONFIG_TYPE_01, ATTACHMENT_TYPE_01)
 # BOT_CONFIG = merge_configs(BASE_CONFIG, ATTACHMENT_PUSHER)
 bot = Bot(BOT_CONFIG)
 
-default_mission = 'A'    # can be 'A', 'B', ... or -1 for auto
+default_mission = 'J'    # can be 'A', 'B', ... or -1 for auto
 missions_separator = 'I' # Mission that indicates end of test sessions
 
 
@@ -224,7 +224,7 @@ async def mission_J():
     print("Rotate Wheels for Cleanup")
     global bot
     while True:
-        await bot.drive.straight_yaw_correct( db_forward(TravelDistance.DISTANCE_500MM), kp_steer=1.2, max_speed_dps=800, min_speed_dps=150, accel_deg=800, decel_deg=800 )
+        await bot.drive.straight_yaw_correct( db_forward(1000), kp_steer=1.2, max_speed_dps=800, min_speed_dps=600, accel_deg=800, decel_deg=800 )
     return
 
 
