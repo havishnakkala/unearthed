@@ -186,6 +186,7 @@ class Drive:
 
         # Start moving slow (or stopped)
         motor_pair.move(self.motors_pair, 0, velocity=0)
+        global bot_shaken
 
         while True:
             now = time.ticks_ms()
@@ -194,6 +195,10 @@ class Drive:
             if remaining_deg <= 0:
                 break
 
+            if bot_shaken:
+                print("Bot is shaken in straight_yaw_correct - exit")
+                return
+            
             if abs(remaining_deg - remaining_deg_last) < deg_change_limit :
                 if time.ticks_diff(now, rem_last_t) > timeout_ms:
                     print("Timeout Occured {} ms, remaining_deg {}, deg_change_limit={}".format(timeout_ms, remaining_deg, deg_change_limit))

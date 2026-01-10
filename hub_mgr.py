@@ -31,11 +31,12 @@ async def on_tilt(face):
     else:
         logger.log(Logger.WARNING, on_tilt.__name__, "UNKNOWN")
 
-
+bot_shaken = 0
 async def on_tap(gesture):
     """
     WHEN TAPPED / WHEN DOUBLE TAPPED / WHEN SHAKEN
     """
+    global bot_shaken
     logger.log(Logger.WARNING, on_tap.__name__)
     sound.beep(640, 200, 100)
     if gesture == motion_sensor.TAPPED:
@@ -44,6 +45,7 @@ async def on_tap(gesture):
         logger.log(Logger.WARNING, on_tap.__name__, "double")
     elif gesture == motion_sensor.SHAKEN:
         logger.log(Logger.WARNING, on_tap.__name__, "shaken")
+        bot_shaken = 1
     elif gesture == motion_sensor.FALLING:
         logger.log(Logger.WARNING, on_tap.__name__, "falling")
     else:
