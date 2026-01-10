@@ -206,8 +206,8 @@ async def mission_G():
     else:
         await bot.drive.pivot_to_yaw(db_right(11), pivot="left", kp=1.0, tolerance_deg=4.0, max_speed_dps=100, min_speed_dps=50, settle_ms=50)
         await bot.drive.straight_yaw_correct( db_reverse(110), kp_steer=1.2, max_speed_dps=300, min_speed_dps=100, accel_deg=800, decel_deg=800 )
-        await bot.drive.turn_to_yaw(db_right(82), kp=1.2, tolerance_deg=3.0, max_speed_dps=100, min_speed_dps=90, settle_ms=10)
-        await bot.drive.straight_yaw_correct( db_forward(800), kp_steer=0.8, max_speed_dps=700, min_speed_dps=600, accel_deg=800, decel_deg=800 )
+        await bot.drive.turn_to_yaw(db_right(86), kp=1.2, tolerance_deg=3.0, max_speed_dps=100, min_speed_dps=90, settle_ms=10)
+        await bot.drive.straight_yaw_correct( db_forward(900), kp_steer=1.0, max_speed_dps=700, min_speed_dps=650, accel_deg=800, decel_deg=800 )
     return
 
     

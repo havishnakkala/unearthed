@@ -1,5 +1,5 @@
-# LEGO slot:4 autostart
-default_mission = 'G'    # can be 'A', 'B', ... or -1 for auto
+# LEGO slot:16 autostart
+default_mission = 'B'    # can be 'A', 'B', ... or -1 for auto
 
 return_to_homebase = 0   # 0 - Goes to alternate home base, 1 - return to home base
 
