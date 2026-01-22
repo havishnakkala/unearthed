@@ -31,7 +31,7 @@ class RobotSensors:
         self.rightColorPort = rightColorPort
 
     def yawDeg(self):
-        return hub.motion_sensor.yaw_angle()
+        return hub.motion_sensor.tile_angles()[0]
 
     def leftLight(self):
         return color_sensor.reflection(self.leftColorPort)

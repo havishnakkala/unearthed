@@ -1,0 +1,388 @@
+# ------------------------------------------------------------
+# GLOBALS (mission selector)
+# ------------------------------------------------------------
+
+ACTIVE_TEST_NAME = "Test01_CalibrateAll"  # change this to pick a test mission
+
+
+# ------------------------------------------------------------
+# Small helper: wait for both actions (drive + arms)
+# ------------------------------------------------------------
+async def WaitDriveAndArms(driveActionId, armsActionId):
+    global rig
+    if driveActionId is not None:
+        await rig.drive.wait(driveActionId)
+    if armsActionId is not None:
+        await rig.arms.wait(armsActionId)
+
+
+# ------------------------------------------------------------
+# TEST 01: Calibrate everything (easy first test)
+# ------------------------------------------------------------
+async def Test01_CalibrateAll():
+    print("Running Test01_CalibrateAll")
+    global rig
+    
+    # 1) Drive calibration prints sensors
+    d1 = rig.drive.post(
+        Action="CalibrateMode",
+        Title="Calibrate_Wheels_Gyro_Colors",
+        DurationMs=8000,
+        PrintEveryMs=250
+    )
+    await rig.drive.wait(d1)
+
+    # 2) Arms set zero
+    a1 = rig.arms.post(Action="ArmsCalibrateZero")
+    await rig.arms.wait(a1)
+
+
+# ------------------------------------------------------------
+# TEST 02: Arms basic moves (MoveTo + MoveBy)
+# ------------------------------------------------------------
+async def Test02_ArmsBasicMoves():
+    print("Running Test02_ArmsBasicMoves")
+    global rig
+
+    a0 = rig.arms.post(Action="ArmsCalibrateZero")
+    await rig.arms.wait(a0)
+
+    # Move both arms up
+    a1 = rig.arms.post(
+        Action="ArmsMoveTo",
+        LeftArmDeg=90,
+        RightArmDeg=90,
+        MaxSpeedPercent=50,
+        AccelDegPerSec2=800,
+        TimeoutMs=3000,
+        StopMode="Hold",
+        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 5, "MinCommandDegPerSec": 120}
+    )
+    await rig.arms.wait(a1)
+
+    # Move down a little (relative move)
+    a2 = rig.arms.post(
+        Action="ArmsMoveBy",
+        LeftByDeg=-30,
+        RightByDeg=-30,
+        MaxSpeedPercent=40,
+        AccelDegPerSec2=800,
+        TimeoutMs=2500,
+        StopMode="Hold"
+    )
+    await rig.arms.wait(a2)
+
+    # Return to zero
+    a3 = rig.arms.post(
+        Action="ArmsMoveTo",
+        LeftArmDeg=0,
+        RightArmDeg=0,
+        MaxSpeedPercent=45,
+        TimeoutMs=3000,
+        StopMode="Hold"
+    )
+    await rig.arms.wait(a3)
+
+
+# ------------------------------------------------------------
+# TEST 03: Drive straight with gyro, slow then faster (profile + PID)
+# ------------------------------------------------------------
+async def Test03_DriveStraightGyro():
+    print("Running Test03_DriveStraightGyro")
+    global rig
+
+    # Slow + careful
+    d1 = rig.drive.post(
+        Action="DriveGyroDistance",
+        DistanceMm=250,
+        TargetYaw="Keep",
+        MaxSpeedPercent=35,
+        MinSpeedPercent=12,
+        AccelDegPerSec2=500,
+        DecelDegPerSec2=500,
+        YawKp=1.2,
+        YawKd=0.15,
+        TimeoutMs=5000,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(d1)
+
+    await runloop.sleep_ms(300)
+
+    # Faster run
+    d2 = rig.drive.post(
+        Action="DriveGyroDistance",
+        DistanceMm=400,
+        TargetYaw="Keep",
+        MaxSpeedPercent=65,
+        MinSpeedPercent=18,
+        AccelDegPerSec2=900,
+        DecelDegPerSec2=900,
+        YawKp=1.2,
+        YawKd=0.15,
+        TimeoutMs=6000,
+        StopMode="Brake",
+        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 150}
+    )
+    await rig.drive.wait(d2)
+
+
+# ------------------------------------------------------------
+# TEST 04: Turns (Spin + Pivot)
+# ------------------------------------------------------------
+async def Test04_Turns():
+    print("Running Test04_Turns")
+    global rig
+
+    # Spin right 90
+    d1 = rig.drive.post(
+        Action="TurnSpin",
+        TargetYaw="Add:90",
+        MaxSpeedPercent=55,
+        MinSpeedPercent=15,
+        AccelDegPerSec2=800,
+        DecelDegPerSec2=800,
+        SettleDeg=2,
+        TimeoutMs=3000,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(d1)
+
+    await runloop.sleep_ms(300)
+
+    # Spin back left 90
+    d2 = rig.drive.post(
+        Action="TurnSpin",
+        TargetYaw="Add:-90",
+        MaxSpeedPercent=55,
+        TimeoutMs=3000,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(d2)
+
+    await runloop.sleep_ms(300)
+
+    # Pivot left 45
+    d3 = rig.drive.post(
+        Action="TurnPivot",
+        Side="Left",
+        TargetYaw="Add:45",
+        MaxSpeedPercent=55,
+        TimeoutMs=3000,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(d3)
+
+    await runloop.sleep_ms(300)
+
+    # Pivot right 45 (pivot other direction)
+    d4 = rig.drive.post(
+        Action="TurnPivot",
+        Side="Right",
+        TargetYaw="Add:-45",
+        MaxSpeedPercent=55,
+        TimeoutMs=3000,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(d4)
+
+
+# ------------------------------------------------------------
+# TEST 05: Wall square up (requires a wall!)
+# ------------------------------------------------------------
+async def Test05_WallSquareUp():
+    print("Running Test05_WallSquareUp")
+    print("Put robot facing a straight wall, then start.")
+    global rig
+
+    d1 = rig.drive.post(
+        Action="WallSquareUp",
+        ApproachSpeedPercent=20,
+        AccelDegPerSec2=600,
+        TimeoutMs=1500,
+        UseStallToDetectWall=True,
+        StopMode="Brake",
+        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 8, "MinCommandDegPerSec": 120}
+    )
+    await rig.drive.wait(d1)
+
+
+# ------------------------------------------------------------
+# TEST 06: Line square up dual sensors (requires a black or white line)
+# ------------------------------------------------------------
+async def Test06_LineSquareUpDual():
+    print("Running Test06_LineSquareUpDual")
+    print("Place robot before a BLACK line and start.")
+    global rig
+
+    d1 = rig.drive.post(
+        Action="LineSquareUpDual",
+        LineColor="Black",
+        ApproachSpeedPercent=20,
+        AccelDegPerSec2=500,
+        DebounceSamples=4,
+        TimeoutMs=3000,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(d1)
+
+
+# ------------------------------------------------------------
+# TEST 07: Join line with one sensor + follow for distance
+# ------------------------------------------------------------
+async def Test07_JoinAndFollowLine():
+    print("Running Test07_JoinAndFollowLine")
+    print("Place robot near a line edge (between black/white).")
+    global rig
+
+    # Join line using left sensor
+    d1 = rig.drive.post(
+        Action="JoinLineSingle",
+        SensorSide="Left",
+        ForwardSpeedPercent=18,
+        SteeringStrength=45,
+        DebounceSamples=4,
+        TimeoutMs=3000,
+        AccelDegPerSec2=500
+    )
+    await rig.drive.wait(d1)
+
+    # Follow line for 400mm
+    d2 = rig.drive.post(
+        Action="FollowLineForDistance",
+        DistanceMm=400,
+        Mode="Edge",
+        EdgeSide="Left",
+        MaxSpeedPercent=35,
+        MinSpeedPercent=15,
+        AccelDegPerSec2=500,
+        DecelDegPerSec2=500,
+        LineKp=0.9,
+        TimeoutMs=7000,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(d2)
+
+
+# ------------------------------------------------------------
+# TEST 08: Stop on marker (Black -> White change on one sensor)
+# Best for your "black white black" end pattern:
+#   follow the line (edge) until the sensor hits white (middle stripe)
+# ------------------------------------------------------------
+async def Test08_StopOnWhiteMarker():
+    print("Running Test08_StopOnWhiteMarker")
+    print("Start on black line, aim toward a white marker stripe.")
+    global rig
+
+    d1 = rig.drive.post(
+        Action="FollowLineUntilColorChange",
+        Mode="Edge",
+        EdgeSide="Left",
+        SensorSide="Left",
+        StopWhen="BlackToWhite",
+        MaxSpeedPercent=30,
+        MinSpeedPercent=15,
+        DebounceSamples=5,
+        TimeoutMs=9000,
+        AccelDegPerSec2=500,
+        LineKp=0.9,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(d1)
+
+
+# ------------------------------------------------------------
+# TEST 09: Parallel test (drive + arms at the same time)
+# ------------------------------------------------------------
+async def Test09_ParallelDriveAndArms():
+    print("Running Test09_ParallelDriveAndArms")
+    global rig
+
+    # Start with arms zero
+    a0 = rig.arms.post(Action="ArmsCalibrateZero")
+    await rig.arms.wait(a0)
+
+    # Post both actions without waiting (they run in parallel)
+    driveId = rig.drive.post(
+        Action="DriveGyroDistance",
+        DistanceMm=350,
+        TargetYaw="Keep",
+        MaxSpeedPercent=55,
+        MinSpeedPercent=15,
+        AccelDegPerSec2=700,
+        DecelDegPerSec2=700,
+        YawKp=1.2,
+        YawKd=0.15,
+        TimeoutMs=6000,
+        StopMode="Brake"
+    )
+
+    armsId = rig.arms.post(
+        Action="ArmsMoveTo",
+        LeftArmDeg=75,
+        RightArmDeg=75,
+        MaxSpeedPercent=55,
+        AccelDegPerSec2=900,
+        TimeoutMs=3000,
+        StopMode="Hold"
+    )
+
+    await WaitDriveAndArms(driveId, armsId)
+
+    # Lower arms after drive
+    armsDownId = rig.arms.post(
+        Action="ArmsMoveTo",
+        LeftArmDeg=0,
+        RightArmDeg=0,
+        MaxSpeedPercent=45,
+        TimeoutMs=3000,
+        StopMode="Hold"
+    )
+    await rig.arms.wait(armsDownId)
+
+
+# ------------------------------------------------------------
+# MissionRun: choose a test mission by ACTIVE_TEST_NAME
+# ------------------------------------------------------------
+async def UnitTests():
+    """
+    MissionRun uses GLOBAL rig.
+    """
+    global rig
+
+    if rig is None:
+        print("ERROR: missions.rig is not set. main.py must set it.")
+        return
+
+    tests = {
+        "Test01_CalibrateAll": Test01_CalibrateAll,
+        "Test02_ArmsBasicMoves": Test02_ArmsBasicMoves,
+        "Test03_DriveStraightGyro": Test03_DriveStraightGyro,
+        "Test04_Turns": Test04_Turns,
+        "Test05_WallSquareUp": Test05_WallSquareUp,
+        "Test06_LineSquareUpDual": Test06_LineSquareUpDual,
+        "Test07_JoinAndFollowLine": Test07_JoinAndFollowLine,
+        "Test08_StopOnWhiteMarker": Test08_StopOnWhiteMarker,
+        "Test09_ParallelDriveAndArms": Test09_ParallelDriveAndArms
+    }
+
+    testFunc = tests.get(ACTIVE_TEST_NAME, None)
+    if testFunc is None:
+        print("Unknown ACTIVE_TEST_NAME:", ACTIVE_TEST_NAME)
+        print("Valid tests are:")
+        for name in tests.keys():
+            print("  -", name)
+        return
+
+    print("====================================")
+    print("ACTIVE_TEST_NAME =", ACTIVE_TEST_NAME)
+    print("====================================")
+
+    await testFunc()
+
+    print("====================================")
+    print("TEST COMPLETE:", ACTIVE_TEST_NAME)
+    print("====================================")
+
+    # small pause at end
+    await runloop.sleep_ms(300)

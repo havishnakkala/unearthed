@@ -4,9 +4,10 @@
 import runloop
 import motor_pair
 
-from sensors import portFromLetter, RobotSensors
-from drive_bot import DriveBot
-from arm_bot import ArmBot
+from sensors import *
+from drive_bot import *
+from arms_bot import *
+from robot_config import *
 
 class RobotRig:
     """
@@ -46,8 +47,8 @@ class RobotRig:
         leftColorPort = portFromLetter(config["LeftColorSensorPort"])
         rightColorPort = portFromLetter(config["RightColorSensorPort"])
 
-        leftArmPort = portFromLetter(config["LeftArmPort"])
-        rightArmPort = portFromLetter(config["RightArmPort"])
+        Arm1Port = portFromLetter(config["Arm1Port"])
+        Arm2Port = portFromLetter(config["Arm2Port"])
 
         # ---- Pair wheel motors (PAIR_1) ----
         motor_pair.pair(motor_pair.PAIR_1, leftWheelPort, rightWheelPort)
@@ -68,10 +69,12 @@ class RobotRig:
 
         # ---- Create ArmBot ----
         arms = ArmBot(
-            LeftArmPort=leftArmPort,
-            RightArmPort=rightArmPort,
-            MotorType=config["ArmMotorType"],
-            GearRatio=config.get("ArmGearRatio", 1.0),
+            Arm1Port=Arm1Port,
+            Arm1MotorType=config["Arm1MotorType"],
+            Arm1GearRatio=config.get("Arm1GearRatio", 1.0),
+            Arm2Port=Arm2Port,
+            Arm2MotorType=config["Arm2MotorType"],
+            Arm2GearRatio=config.get("Arm2GearRatio", 1.0),
             PrintDebug=config.get("PrintDebug", False)
         )
 
@@ -85,30 +88,3 @@ class RobotRig:
         """
         # self._driveTask = runloop.create_task(self.drive.UpdateForever())
         # self._armsTask = runloop.create_task(self.arms.UpdateForever())
-
-
-
-# =========================
-# main.py  (UPDATED)
-# =========================
-# import runloop
-
-# from robot_config import RobotConfig
-# from robot_rig import RobotRig
-# from missions import MissionRun
-
-# async def main():
-#     # Build robot once using config
-#     rig = RobotRig.FromConfig(RobotConfig)
-
-#     # Start DriveBot + ArmBot loops
-#     rig.start_background_tasks()
-
-#     # Run mission
-#     await MissionRun(rig.drive, rig.arms)
-
-#     # Keep program alive
-#     while True:
-#         await runloop.sleep_ms(200)
-
-# runloop.run(main())

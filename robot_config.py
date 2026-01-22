@@ -4,7 +4,7 @@
 #   2) ArmBot   (left + right arms)
 #
 # Mission code style:
-#   - post actions with named arguments (kids can't mix positions)
+#   - post actions with named arguments
 #   - wait for each action id
 #   - BOTH DriveBot and ArmBot run in their own background task loops
 #
@@ -36,7 +36,6 @@
 #
 # HOW TO USE
 # ----------
-# Copy each file into your project (same names).
 # Plug in:
 #   - Drive motors: ports A + B (example)
 #   - Color sensors: ports C + D
@@ -53,18 +52,20 @@ RobotConfig = {
     # Wheels
     "WheelDiameterMm": 56,
     "DriveMotorType": "Large",  # "Small" | "Medium" | "Large"
-    "LeftWheelPort": "A",
-    "RightWheelPort": "B",
+    "LeftWheelPort": "B",
+    "RightWheelPort": "E",
 
     # Color sensors
-    "LeftColorSensorPort": "C",
-    "RightColorSensorPort": "D",
+    "LeftColorSensorPort": "D",
+    "RightColorSensorPort": "F",
 
     # Arms
-    "LeftArmPort": "E",
-    "RightArmPort": "F",
-    "ArmMotorType": "Medium",   # often Medium motors used for arms
-    "ArmGearRatio": 1.0,        # motorDeg = armDeg * ArmGearRatio
+    "Arm1Port": "A",
+    "Arm1MotorType": "Medium",  # often Medium motors used for arms
+    "Arm1GearRatio": 2.0,       # motorDeg = armDeg * ArmGearRatio
+    "Arm2Port": "C",
+    "Arm2MotorType": "Medium",   # often Medium motors used for arms    
+    "Arm2GearRatio": 4.0,        # motorDeg = armDeg * ArmGearRatio
 
     # Line thresholds (calibrate on your mat!)
     "BlackThreshold": 25,

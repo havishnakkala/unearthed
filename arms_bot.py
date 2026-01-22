@@ -4,7 +4,7 @@
 import runloop
 import motor
 
-from math_utils import clamp, nowMs, elapsedMs
+from math_utils import *
 
 class ArmBot:
     """
@@ -33,14 +33,21 @@ class ArmBot:
         "ArmsStop"
     ]
 
-    def __init__(self, *, LeftArmPort, RightArmPort, MotorType, GearRatio=1.0, PrintDebug=False):
-        self.leftArmPort = LeftArmPort
-        self.rightArmPort = RightArmPort
+    def __init__(self, *, Arm1Port, Arm1MotorType, Arm1GearRatio, Arm2Port, Arm2MotorType, Arm2GearRatio, PrintDebug=False):
+        self.leftArmPort = Arm1Port
+        self.rightArmPort = Arm2Port
 
-        self.gearRatio = float(GearRatio)
+        # Unused
+        self.leftGearRatio = float(Arm1GearRatio)
+        self.rightGearRatio = float(Arm2GearRatio)
+        self.leftRatedMaxDegPerSec = self.MotorMaxRatingDegPerSec.get(Arm1MotorType, 1110)
+        self.rightRatedMaxDegPerSec = self.MotorMaxRatingDegPerSec.get(Arm2MotorType, 1110)
+        # Unused
+        
+        self.gearRatio = float(Arm1GearRatio)                                           # TODO: support multi arms
+        self.ratedMaxDegPerSec = self.MotorMaxRatingDegPerSec.get(Arm1MotorType, 1110)  # TODO: support multi arms
+
         self.printDebug = bool(PrintDebug)
-
-        self.ratedMaxDegPerSec = self.MotorMaxRatingDegPerSec.get(MotorType, 1110)
 
         self._queue = []
         self._nextActionId = 1
@@ -55,6 +62,7 @@ class ArmBot:
         self._lastStallCheckMs = nowMs()
         self._lastLeftPos = 0
         self._lastRightPos = 0
+
 
     # ---- public API ----
     def post(self, *, Action, **Args):

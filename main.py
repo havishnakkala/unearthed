@@ -1,7 +1,8 @@
-# LEGO slot:16 autostart
-default_mission = 'B'    # can be 'A', 'B', ... or -1 for auto
+# LEGO slot:0 autostart
 
-return_to_homebase = 0   # 0 - Goes to alternate home base, 1 - return to home base
+default_mission = 'A'    # can be 'A', 'B', ... or -1 for auto
+
+# return_to_homebase = 0   # 0 - Goes to alternate home base, 1 - return to home base
 
 ###
 # E, Slot 2 - Tip the Scales
@@ -14,6 +15,9 @@ return_to_homebase = 0   # 0 - Goes to alternate home base, 1 - return to home b
 ###
 
 from hub_mgr import *
+from robot_rig import *
+
+rig = RobotRig.FromConfig(RobotConfig)
 
 # ------------------------------------------------------------
 # RUN LOOP  
@@ -21,5 +25,7 @@ from hub_mgr import *
 
 runloop.run(
     hub_events_handler(),
-    mission_task_loop()
+    mission_task_loop(),
+    rig.drive.UpdateForever(),
+    rig.arms.UpdateForever()
     )
