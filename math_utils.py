@@ -16,20 +16,23 @@ def nowMs():
     """Time now in milliseconds."""
     return time.ticks_ms()
 
+
 def elapsedMs(startMs):
     """How many milliseconds passed since startMs."""
     return time.ticks_diff(time.ticks_ms(), startMs)
 
-def wrapDeg(angleDeg):
+
+def wrapDeg(angleDeciDeg):
     """
     Wrap angle to -180..+180 degrees.
     Helps the robot turn the shortest way.
     """
-    while angleDeg > 180:
-        angleDeg -= 360
-    while angleDeg < -180:
-        angleDeg += 360
-    return angleDeg
+    while angleDeciDeg > 1800:
+        angleDeciDeg -= 3600
+    while angleDeciDeg < -1800:
+        angleDeciDeg += 3600
+    return angleDeciDeg
+
 
 def mmToMotorDeg(distanceMm, wheelDiameterMm):
     """

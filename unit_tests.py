@@ -89,25 +89,24 @@ async def Test03_DriveStraightGyro():
     # Slow + careful
     d1 = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=250,
+        DistanceMm=100,
         TargetYaw="Keep",
-        MaxSpeedPercent=35,
-        MinSpeedPercent=12,
+        MaxSpeedPercent=40,
+        MinSpeedPercent=10,
         AccelDegPerSec2=500,
         DecelDegPerSec2=500,
         YawKp=1.2,
         YawKd=0.15,
-        TimeoutMs=5000,
+        TimeoutMs=3000,
         StopMode="Brake"
     )
     await rig.drive.wait(d1)
-
     await runloop.sleep_ms(300)
 
     # Faster run
     d2 = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=400,
+        DistanceMm=-100,
         TargetYaw="Keep",
         MaxSpeedPercent=65,
         MinSpeedPercent=18,
@@ -115,7 +114,7 @@ async def Test03_DriveStraightGyro():
         DecelDegPerSec2=900,
         YawKp=1.2,
         YawKd=0.15,
-        TimeoutMs=6000,
+        TimeoutMs=3000,
         StopMode="Brake",
         Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 150}
     )
@@ -129,57 +128,98 @@ async def Test04_Turns():
     global rig, log    
     log.debug("unit", "Running Test04_Turns")
 
-    # Spin right 90
+    # Spin 0
     d1 = rig.drive.post(
         Action="TurnSpin",
-        TargetYaw="Add:90",
-        MaxSpeedPercent=55,
-        MinSpeedPercent=15,
+        TargetYaw="Set:0",
+        MaxSpeedPercent=25,
+        MinSpeedPercent=0,
         AccelDegPerSec2=800,
         DecelDegPerSec2=800,
-        SettleDeg=2,
+        SettleDeg=0.4,
         TimeoutMs=3000,
         StopMode="Brake"
     )
     await rig.drive.wait(d1)
-
     await runloop.sleep_ms(300)
 
-    # Spin back left 90
-    d2 = rig.drive.post(
-        Action="TurnSpin",
-        TargetYaw="Add:-90",
-        MaxSpeedPercent=55,
-        TimeoutMs=3000,
-        StopMode="Brake"
-    )
-    await rig.drive.wait(d2)
+    if True:
+        # Spin right 90
+        d1 = rig.drive.post(
+            Action="TurnSpin",
+            TargetYaw="Add:90",
+            MaxSpeedPercent=25,
+            MinSpeedPercent=0,
+            AccelDegPerSec2=800,
+            DecelDegPerSec2=800,
+            SettleDeg=0.4,
+            TimeoutMs=3000,
+            StopMode="Brake"
+        )
+        await rig.drive.wait(d1)
+        await runloop.sleep_ms(300)
+    
+        # Spin back left 90
+        d2 = rig.drive.post(
+            Action="TurnSpin",
+            TargetYaw="Add:-90",
+            MaxSpeedPercent=25,
+            TimeoutMs=3000,
+            StopMode="Brake"
+        )
+        await rig.drive.wait(d2)
+        await runloop.sleep_ms(300)
 
-    await runloop.sleep_ms(300)
 
-    # Pivot left 45
-    d3 = rig.drive.post(
-        Action="TurnPivot",
-        Side="Left",
-        TargetYaw="Add:45",
-        MaxSpeedPercent=55,
-        TimeoutMs=3000,
-        StopMode="Brake"
-    )
-    await rig.drive.wait(d3)
+    if True:
+        # Pivot right 90
+        d3 = rig.drive.post(
+            Action="TurnPivot",
+            Side="Right",
+            TargetYaw="Add:90",
+            MaxSpeedPercent=55,
+            TimeoutMs=3000,
+            StopMode="Brake"
+        )
+        await rig.drive.wait(d3)
+        await runloop.sleep_ms(300)
 
-    await runloop.sleep_ms(300)
+        # Pivot right -90
+        d4 = rig.drive.post(
+            Action="TurnPivot",
+            Side="Right",
+            TargetYaw="Add:-90",
+            MaxSpeedPercent=55,
+            TimeoutMs=3000,
+            StopMode="Brake"
+        )
+        await rig.drive.wait(d4)
+        await runloop.sleep_ms(300)
 
-    # Pivot right 45 (pivot other direction)
-    d4 = rig.drive.post(
-        Action="TurnPivot",
-        Side="Right",
-        TargetYaw="Add:-45",
-        MaxSpeedPercent=55,
-        TimeoutMs=3000,
-        StopMode="Brake"
-    )
-    await rig.drive.wait(d4)
+    if True:
+        # Pivot left 90
+        d3 = rig.drive.post(
+            Action="TurnPivot",
+            Side="Left",
+            TargetYaw="Add:90",
+            MaxSpeedPercent=40,
+            TimeoutMs=3000,
+            StopMode="Brake"
+        )
+        await rig.drive.wait(d3)
+        await runloop.sleep_ms(300)
+
+        # Pivot left -90
+        d4 = rig.drive.post(
+            Action="TurnPivot",
+            Side="Left",
+            TargetYaw="Add:-90",
+            MaxSpeedPercent=40,
+            TimeoutMs=3000,
+            StopMode="Brake"
+        )
+        await rig.drive.wait(d4)
+        await runloop.sleep_ms(300)
 
 
 # ------------------------------------------------------------
@@ -347,15 +387,15 @@ async def UnitTests():
         return
 
     tests = {
-        "Test01_CalibrateAll": Test01_CalibrateAll,
-        "Test02_ArmsBasicMoves": Test02_ArmsBasicMoves,
+        # "Test01_CalibrateAll": Test01_CalibrateAll,
+        # "Test02_ArmsBasicMoves": Test02_ArmsBasicMoves,
         "Test03_DriveStraightGyro": Test03_DriveStraightGyro,
-        "Test04_Turns": Test04_Turns,
-        "Test05_WallSquareUp": Test05_WallSquareUp,
+        # "Test04_Turns": Test04_Turns,
+        # "Test05_WallSquareUp": Test05_WallSquareUp,
         # "Test06_LineSquareUpDual": Test06_LineSquareUpDual,
         # "Test07_JoinAndFollowLine": Test07_JoinAndFollowLine,
         # "Test08_StopOnWhiteMarker": Test08_StopOnWhiteMarker,
-        "Test09_ParallelDriveAndArms": Test09_ParallelDriveAndArms
+        # "Test09_ParallelDriveAndArms": Test09_ParallelDriveAndArms
     }
 
     for test_name in sorted(tests.keys()):

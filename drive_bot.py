@@ -13,11 +13,8 @@ from motion_profile import *
 class DriveBot:
     """
     DriveBot: controls wheels with a queue + FSM.
-
-    Mission code does:
-      actionId = drive.post(Action="DriveGyroDistance", DistanceMm=300, ...)
-      await drive.wait(actionId)
     """
+    global log
 
     MotorMaxRatingDegPerSec = {"Small": 660, "Medium": 1110, "Large": 1050}
 
@@ -134,14 +131,14 @@ class DriveBot:
 
     def _resolveYaw(self, targetYaw):
         if isinstance(targetYaw, (int, float)):
-            return float(targetYaw)
+            return float(targetYaw) * 10.0                  # yaw is in deci degrees
         if targetYaw == "Keep":
             return float(self.sensors.yawDeg())
         if isinstance(targetYaw, str) and targetYaw.startswith("Add:"):
-            add = float(targetYaw.split(":")[1])
+            add = float(targetYaw.split(":")[1]) * 10.0     # yaw is in deci degrees
             return float(self.sensors.yawDeg()) + add
         if isinstance(targetYaw, str) and targetYaw.startswith("Set:"):
-            return float(targetYaw.split(":")[1])
+            return float(targetYaw.split(":")[1]) * 10.0     # yaw is in deci degrees
         return float(self.sensors.yawDeg())
 
 
@@ -301,12 +298,12 @@ class DriveBot:
                 "RightWheelDeg:", self.sensors.rightWheelDeg()
             )
 
+
     # ---- Drive: DriveGyroDistance ----
     def _setupDriveGyroDistance(self):
         distanceMm = float(self._stateArgs.get("DistanceMm", 0))
         self.sensors.resetWheelEncoders()
         self._stateArgs["_TargetDistanceDeg"] = mmToMotorDeg(distanceMm, self.wheelDiameterMm)
-
         self._stateArgs["_TargetYawDeg"] = self._resolveYaw(self._stateArgs.get("TargetYaw", "Keep"))
 
         maxPercent = float(self._stateArgs.get("MaxSpeedPercent", 60))
@@ -324,22 +321,27 @@ class DriveBot:
         self._speedProfile = TrapezoidProfile(maxSpeed, minSpeed, accel, decel)
         self._speedProfile.reset()
 
+
     def _tickDriveGyroDistance(self):
         timeoutMs = int(self._stateArgs.get("TimeoutMs", 4000))
         if elapsedMs(self._stateStartMs) > timeoutMs:
+            log.error("drv", "DriveGyro: (ms) _stateStartMs=", self._stateStartMs, "timeout=", timeoutMs)
             self._finishAction()
             return
 
         traveledDeg = self._distanceDegNow()
-        remainingDeg = max(0.0, self._stateArgs["_TargetDistanceDeg"] - traveledDeg)
+        targetDirection = 1.0 if self._stateArgs["_TargetDistanceDeg"] >= 0 else -1.0
+        remainingDeg = max(0.0, abs(self._stateArgs["_TargetDistanceDeg"]) - traveledDeg)
 
         if remainingDeg <= 2.0:
+            log.error("drv", "DriveGyro: traveledDeg=", traveledDeg, "remainingDeg=", remainingDeg)
             self._finishAction()
             return
 
         baseSpeed = self._speedProfile.nextSpeed(remainingDeg, self._tickSeconds)
 
-        yawError = wrapDeg(self._stateArgs["_TargetYawDeg"] - self.sensors.yawDeg())
+        yawNow = self.sensors.yawDeg()
+        yawError = wrapDeg(yawNow - self._stateArgs["_TargetYawDeg"])
         steeringCorrection = self._yawPid.update(yawError)
 
         leftSpeed = baseSpeed + steeringCorrection
@@ -349,15 +351,18 @@ class DriveBot:
         leftSpeed = clamp(leftSpeed, -maxAllowed, maxAllowed)
         rightSpeed = clamp(rightSpeed, -maxAllowed, maxAllowed)
 
+        log.debug("drv", "DriveGyro: traveledDeg=", traveledDeg, "remainingDeg=", remainingDeg)
         motor_pair.move_tank(
             self.pairId,
-            int(leftSpeed),
-            int(rightSpeed),
+            int(targetDirection * leftSpeed),
+            int(targetDirection * rightSpeed),
             acceleration=int(self._stateArgs.get("AccelDegPerSec2", 600))
         )
 
         if self._stallCheckDistance(baseSpeed):
+            log.error("drv", "DriveGyro: stallCheck")
             self._finishAction()
+
 
     # ---- Drive: TurnSpin / TurnPivot ----
     def _setupTurnSpin(self):
@@ -375,25 +380,33 @@ class DriveBot:
         self._speedProfile = TrapezoidProfile(maxSpeed, minSpeed, accel, decel)
         self._speedProfile.reset()
 
+
     def _tickTurnSpin(self):
         timeoutMs = int(self._stateArgs.get("TimeoutMs", 2500))
-        settleDeg = float(self._stateArgs.get("SettleDeg", 2))
-
+        settleDeg = float(self._stateArgs.get("SettleDeg", 2)) * 10.0
+        
         if elapsedMs(self._stateStartMs) > timeoutMs:
+            log.error("drv", "TurnSpin: (ms) _stateStartMs=", self._stateStartMs, "timeout=", timeoutMs)
             self._finishAction()
             return
 
-        yawError = wrapDeg(self._stateArgs["_TargetYawDeg"] - self.sensors.yawDeg())
+        yawNow = self.sensors.yawDeg()
+        yawError = wrapDeg(yawNow - self._stateArgs["_TargetYawDeg"])
         if abs(yawError) <= settleDeg:
+            log.error("drv", "TurnSpin: settleDeg error=", yawError, "settleDeg=", settleDeg)
             self._finishAction()
             return
 
-        remaining = abs(yawError) * 10.0
+        remaining = abs(yawError)
         speedCap = self._speedProfile.nextSpeed(remaining, self._tickSeconds)
 
         turnSpeed = self._yawPid.update(yawError)
         turnSpeed = clamp(turnSpeed, -speedCap, speedCap)
 
+        log.info("drv", "TurnSpin: remaining=", remaining, "speedCap=", speedCap, 
+                 "turnSpeed=", turnSpeed, "yawError=", yawError,
+                 "_TargetYawDeg=", self._stateArgs["_TargetYawDeg"],
+                 "yawNow=", yawNow)
         motor_pair.move_tank(
             self.pairId,
             int(turnSpeed),
@@ -402,7 +415,9 @@ class DriveBot:
         )
 
         if self._stallCheckYaw(turnSpeed):
+            log.error("drv", "TurnSpin: stallCheckYaw")
             self._finishAction()
+
 
     def _setupTurnPivot(self):
         self._stateArgs["Side"] = self._stateArgs.get("Side", "Left")
@@ -420,20 +435,24 @@ class DriveBot:
         self._speedProfile = TrapezoidProfile(maxSpeed, minSpeed, accel, decel)
         self._speedProfile.reset()
 
+
     def _tickTurnPivot(self):
         timeoutMs = int(self._stateArgs.get("TimeoutMs", 2500))
-        settleDeg = float(self._stateArgs.get("SettleDeg", 2))
+        settleDeg = float(self._stateArgs.get("SettleDeg", 2)) * 10.0       # yaw is in deci degrees
 
         if elapsedMs(self._stateStartMs) > timeoutMs:
+            log.error("drv", "TurnPivot: (ms) _stateStartMs=", self._stateStartMs, "timeout=", timeoutMs)
             self._finishAction()
             return
 
-        yawError = wrapDeg(self._stateArgs["_TargetYawDeg"] - self.sensors.yawDeg())
+        yawNow = self.sensors.yawDeg()
+        yawError = wrapDeg(yawNow - self._stateArgs["_TargetYawDeg"])
         if abs(yawError) <= settleDeg:
+            log.error("drv", "TurnPivot: settleDeg error=", yawError, "settleDeg=", settleDeg)
             self._finishAction()
             return
 
-        remaining = abs(yawError) * 10.0
+        remaining = abs(yawError)
         speedCap = self._speedProfile.nextSpeed(remaining, self._tickSeconds)
 
         pivotSpeed = self._yawPid.update(yawError)
@@ -441,11 +460,15 @@ class DriveBot:
 
         if self._stateArgs["Side"] == "Left":
             leftSpeed = 0
-            rightSpeed = int(pivotSpeed)
+            rightSpeed = int(-pivotSpeed)
         else:
             leftSpeed = int(pivotSpeed)
             rightSpeed = 0
 
+        log.info("drv", "TurnPivot: remaining=", remaining, "speedCap=", speedCap, 
+                 "pivotSpeed=", pivotSpeed, "yawError=", yawError,
+                 "_TargetYawDeg=", self._stateArgs["_TargetYawDeg"],
+                 "yawNow=", yawNow, "Side=", self._stateArgs["Side"])
         motor_pair.move_tank(
             self.pairId,
             leftSpeed,
@@ -454,7 +477,9 @@ class DriveBot:
         )
 
         if self._stallCheckYaw(pivotSpeed):
+            log.error("drv", "TurnPivot: stallCheckYaw")
             self._finishAction()
+
 
     # ---- Drive: WallSquareUp ----
     def _tickWallSquareUp(self):

@@ -2,6 +2,7 @@
     "legoSpikePrimeMindstorms.compileBeforeUpload": true,
     "legoSpikePrimeMindstorms.saveFileToUpload": true,
     "cSpell.words": [
+        "Deci",
         "runloop"
     ]
 }
