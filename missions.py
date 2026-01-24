@@ -10,7 +10,7 @@ missions_separator = 'C' # Mission that indicates end of test sessions
 
 @register
 async def mission_A():
-    await UnitTests()
+    await UnitTests() # type: ignore
     return
 
 

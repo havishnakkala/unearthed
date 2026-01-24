@@ -2,9 +2,9 @@
 # drive_bot.py  (WHEELS)
 # =========================
 import runloop
-import hub
 import motor_pair
 import motor
+from hub import button
 
 from math_utils import *
 from pid import *
@@ -76,6 +76,7 @@ class DriveBot:
 
         self._tickSeconds = 0.02
 
+
     # ---- public API ----
     def post(self, *, Action, **Args):
         if Action not in self.ACTIONS:
@@ -88,13 +89,15 @@ class DriveBot:
         self._actionStatus[actionId] = "Queued"
 
         if self.printDebug:
-            print("DRIVE POST:", actionId, Action)
+            log.debug("drv", "DRIVE POST:", actionId, Action)
 
         return actionId
+
 
     async def wait(self, actionId):
         while self._actionStatus.get(actionId, None) != "Done":
             await runloop.sleep_ms(20)
+
 
     async def wait_all(self):
         while True:
@@ -107,22 +110,27 @@ class DriveBot:
                 return
             await runloop.sleep_ms(20)
 
+
     async def task(self):
         while True:
             self._updateOneTick()
             await runloop.sleep_ms(10)
 
+
     # ---- internal helpers ----
     def _percentToDegPerSec(self, percent):
         return self.ratedMaxDegPerSec * (float(percent) / 100.0)
 
+
     def _stopModeValue(self, stopModeName):
         return self.StopModeMap.get(stopModeName, motor.BRAKE)
+
 
     def _distanceDegNow(self):
         left = self.sensors.leftWheelDeg()
         right = self.sensors.rightWheelDeg()
         return (abs(left) + abs(right)) / 2.0
+
 
     def _resolveYaw(self, targetYaw):
         if isinstance(targetYaw, (int, float)):
@@ -136,9 +144,11 @@ class DriveBot:
             return float(targetYaw.split(":")[1])
         return float(self.sensors.yawDeg())
 
+
     def _stallEnabled(self):
         stall = self._stateArgs.get("Stall", {})
         return bool(stall.get("Enable", True))
+
 
     def _stallCheckDistance(self, commandedSpeedDegPerSec):
         if not self._stallEnabled():
@@ -162,6 +172,7 @@ class DriveBot:
 
         return progress < minProgressDeg
 
+
     def _stallCheckYaw(self, commandedTurnDegPerSec):
         if not self._stallEnabled():
             return False
@@ -184,10 +195,9 @@ class DriveBot:
 
         return yawChange < minYawChangeDeg
 
+
     # ---- FSM start/finish ----
     def _startAction(self, actionId, actionName, args):
-        print("\n_startAction() - {}, {}, {}".format(actionId, actionName, args))
-        return
         self._currentActionId = actionId
         self._actionStatus[actionId] = "Running"
 
@@ -200,7 +210,7 @@ class DriveBot:
         self._lastStallYawDeg = self.sensors.yawDeg()
 
         if self.printDebug:
-            print("DRIVE START:", actionId, actionName)
+            log.info("drv", "DRIVE START:", actionId, actionName)
 
         # setup states
         if actionName == "DriveGyroDistance":
@@ -230,7 +240,7 @@ class DriveBot:
             self._actionStatus[self._currentActionId] = "Done"
 
         if self.printDebug:
-            print("DRIVE DONE:", self._currentActionId, self._stateName)
+            log.debug("drv", "DRIVE DONE:", self._currentActionId, self._stateName)
 
         self._currentActionId = None
         self._stateName = "Idle"
@@ -271,8 +281,8 @@ class DriveBot:
         printEveryMs = int(self._stateArgs.get("PrintEveryMs", 200))
         title = self._stateArgs.get("Title", "CalibrateMode")
 
-        if hub.button.left.is_pressed():
-            print("CalibrateMode stopped early (left button).")
+        if button.pressed(button.LEFT):
+            log.warn("drv", "CalibrateMode stopped early (left button).")
             self._finishAction()
             return
 
@@ -283,7 +293,7 @@ class DriveBot:
         if elapsedMs(self._stateArgs["_LastPrintMs"]) >= printEveryMs:
             self._stateArgs["_LastPrintMs"] = nowMs()
             print("==", title, "==")
-            print(
+            log.warn("drv",
                 "LeftLight:", self.sensors.leftLight(),
                 "RightLight:", self.sensors.rightLight(),
                 "YawDeg:", self.sensors.yawDeg(),

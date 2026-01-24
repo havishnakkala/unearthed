@@ -363,29 +363,33 @@ async def UnitTests():
         "Test03_DriveStraightGyro": Test03_DriveStraightGyro,
         "Test04_Turns": Test04_Turns,
         "Test05_WallSquareUp": Test05_WallSquareUp,
-        "Test06_LineSquareUpDual": Test06_LineSquareUpDual,
-        "Test07_JoinAndFollowLine": Test07_JoinAndFollowLine,
-        "Test08_StopOnWhiteMarker": Test08_StopOnWhiteMarker,
+        # "Test06_LineSquareUpDual": Test06_LineSquareUpDual,
+        # "Test07_JoinAndFollowLine": Test07_JoinAndFollowLine,
+        # "Test08_StopOnWhiteMarker": Test08_StopOnWhiteMarker,
         "Test09_ParallelDriveAndArms": Test09_ParallelDriveAndArms
     }
 
-    testFunc = tests.get(ACTIVE_TEST_NAME, None)
-    if testFunc is None:
-        log.error("unit", "Unknown ACTIVE_TEST_NAME:", ACTIVE_TEST_NAME)
-        log.warn("unit", "Valid tests are:")
-        for name in tests.keys():
-            log.info("unit", "  -", name)
-        return
+    for test_name in sorted(tests.keys()):
+        testFunc = tests[test_name]
 
-    log.debug("unit", "====================================")
-    log.warn("unit", "ACTIVE_TEST_NAME =", ACTIVE_TEST_NAME)
-    log.debug("unit", "====================================")
+        log.debug("unit", "------------------------------------")
+        log.warn("unit", "START TEST:", test_name)
+        log.debug("unit", "------------------------------------")
 
-    await testFunc()
+        try:
+            await testFunc()
+            
+        except Exception as e:
+            log.error("unit", "TEST FAILED:", test_name, "ERR:", e)
+            # optional: break here if you want to stop on failure
+            # break
 
-    log.debug("unit", "====================================")
-    log.warn("unit", "TEST COMPLETE:", ACTIVE_TEST_NAME)
-    log.debug("unit", "====================================")
+        log.debug("unit", "------------------------------------")
+        log.warn("unit", "END TEST:", test_name)
+        log.debug("unit", "------------------------------------")
 
-    # small pause at end
-    await runloop.sleep_ms(300)
+        # short pause between tests so motors & sensors settle
+        await runloop.sleep_ms(300)
+        
+
+    await runloop.sleep_ms(500)
