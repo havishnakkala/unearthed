@@ -79,12 +79,3 @@ class RobotRig:
         )
 
         return RobotRig(sensors=sensors, drive=drive, arms=arms)
-
-    def start_background_tasks(self):
-        pass
-        """
-        Start both FSM loops.
-        Must be called once before missions post actions.
-        """
-        # self._driveTask = runloop.create_task(self.drive.UpdateForever())
-        # self._armsTask = runloop.create_task(self.arms.UpdateForever())

@@ -84,7 +84,7 @@ class ArmBot:
         while self._actionStatus.get(actionId, None) != "Done":
             await runloop.sleep_ms(20)
 
-    async def UpdateForever(self):
+    async def task(self):
         while True:
             self._updateOneTick()
             await runloop.sleep_ms(20)

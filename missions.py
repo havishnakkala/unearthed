@@ -1,10 +1,4 @@
-# from bot import *
-# from bot_cfg import *
-# from botpivotshift import *
-
 from missions_mgr import *
-from robot_rig import *
-from unit_tests import *
 
 from hub import light_matrix
 
@@ -12,10 +6,7 @@ from hub import light_matrix
 # MISSIONS
 # ------------------------------------------------------------
 
-# BOT_CONFIG = merge_configs(MOTION_CONFIG_TYPE_01, ATTACHMENT_TYPE_01)
-# bot = Bot(BOT_CONFIG)
-
-missions_separator = 'A' # Mission that indicates end of test sessions
+missions_separator = 'C' # Mission that indicates end of test sessions
 
 @register
 async def mission_A():

@@ -107,10 +107,10 @@ class DriveBot:
                 return
             await runloop.sleep_ms(20)
 
-    async def UpdateForever(self):
+    async def task(self):
         while True:
             self._updateOneTick()
-            await runloop.sleep_ms(20)
+            await runloop.sleep_ms(10)
 
     # ---- internal helpers ----
     def _percentToDegPerSec(self, percent):

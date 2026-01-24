@@ -2,10 +2,6 @@ from hub import light
 import color
 import runloop
 
-from logger import *
-
-logger = Logger()
-
 # ---------------------------
 # Mission registry
 # ---------------------------
@@ -59,16 +55,15 @@ def resolve_mission_index():
 
     # Only auto-resolve if mission_index is unset
     if mission_index == -1:
-        print(f"invalid mission index {mission_index}, default_mission {default_mission}, resolving...")
+        log.warn("msnmgr", "invalid mission index, resolve default_mission {}".format(default_mission))
         if isinstance(default_mission, str) and len(default_mission) == 1:
-            print(f"valid default mission")
             m = default_mission.upper()
             if 'A' <= m <= 'Z':
-                print(f"acceptable default mission")
+                log.info("msnmgr", "Acceptable default mission")
                 mission_index = (ord(m) - ord('A')) % len(MISSIONS)
                 return
     
-    print(f"valid mission_index {mission_index}, incrementing")
+    log.debug("msnmgr", f"Valid mission_index {mission_index}, incrementing")
     mission_index = (mission_index + 1) % len(MISSIONS)
     return
 
@@ -81,11 +76,11 @@ def get_mission_number():
     global missions_separator
 
     if not MISSIONS:
-        logger.log(Logger.WARNING, on_message.__name__, "No missions registered")
+        log.error("msnmgr", "No missions registered")
         return ' '
 
     resolve_mission_index()    
-    logger.log(Logger.WARNING, on_message.__name__, "Current Mission {}".format(MISSIONS[mission_index][0]))
+    log.warn("msnmgr", "Current Mission {}".format(MISSIONS[mission_index][0]))
     mission_name = MISSIONS[mission_index][0]
     mission_letter = mission_name.split('_')[-1]
     
@@ -98,7 +93,7 @@ def get_mission_number():
 # ---------------------------
 # Event loop
 # ---------------------------
-async def mission_task_loop():
+async def mission_task():
     while True:
         if pending_messages:
             msg = pending_messages.pop(0)
@@ -113,7 +108,7 @@ async def on_message(name: str):
     Central dispatcher for all broadcasts.
     """
     light.color(light.POWER, color.RED)
-    logger.log(Logger.WARNING, on_message.__name__, name)
+    log.debug("msnmgr", "on_message")
 
     fn = MISSION_MAP.get(name)
     if fn:
@@ -123,11 +118,10 @@ async def on_message(name: str):
 
         elapsed_ms = time.ticks_diff(end_ms, start_ms)
         elapsed_sec = elapsed_ms / 1000
-        print("Mission Duration : {:.3f} s".format(elapsed_sec))
+        log.warn("msnmgr", "Mission Duration : {:.3f} s".format(elapsed_sec))
         light_matrix.write(str(elapsed_sec))
     else:
         # Unknown broadcast, ignore politely
         await runloop.sleep_ms(10)
 
     light.color(light.POWER, color.GREEN)
-    logger.log(Logger.WARNING, on_message.__name__, "ends")

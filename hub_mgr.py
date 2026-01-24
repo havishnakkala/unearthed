@@ -6,10 +6,7 @@ import time
 import sys
 import distance_sensor
 
-from logger import *
-logger = Logger(min_interval_s=0.10, level=Logger.INFO)
-logger.set_level(Logger.WARNING)
- 
+from unit_tests import * 
 from missions import *
 
 # ------------------------------------------------------------
@@ -21,15 +18,15 @@ async def on_tilt(face):
     """
     sound.beep(800, 200, 100)
     if face == motion_sensor.FRONT:
-        logger.log(Logger.WARNING, on_tilt.__name__, "FRONT")
+        log.warn("hub", "tilt:front")
     elif face == motion_sensor.BACK:
-        logger.log(Logger.WARNING, on_tilt.__name__, "BACK")
+        log.warn("hub", "tilt:back")
     elif face == motion_sensor.LEFT:
-        logger.log(Logger.WARNING, on_tilt.__name__, "LEFT")
+        log.warn("hub", "tilt:left")
     elif face == motion_sensor.RIGHT:
-        logger.log(Logger.WARNING, on_tilt.__name__, "RIGHT")
+        log.warn("hub", "tilt:right")
     else:
-        logger.log(Logger.WARNING, on_tilt.__name__, "UNKNOWN")
+        log.warn("hub", "tilt:unknown")
 
 bot_shaken = 0
 async def on_tap(gesture):
@@ -37,19 +34,19 @@ async def on_tap(gesture):
     WHEN TAPPED / WHEN DOUBLE TAPPED / WHEN SHAKEN
     """
     global bot_shaken
-    logger.log(Logger.WARNING, on_tap.__name__)
+
     sound.beep(640, 200, 100)
     if gesture == motion_sensor.TAPPED:
-        logger.log(Logger.WARNING, on_tap.__name__, "single")
+        log.warn("hub", "tap:single")
     elif gesture == motion_sensor.DOUBLE_TAPPED:
-        logger.log(Logger.WARNING, on_tap.__name__, "double")
+        log.warn("hub", "tap:double")
     elif gesture == motion_sensor.SHAKEN:
-        logger.log(Logger.WARNING, on_tap.__name__, "shaken")
+        log.warn("hub", "tap:shaken")
         bot_shaken = 1
     elif gesture == motion_sensor.FALLING:
-        logger.log(Logger.WARNING, on_tap.__name__, "falling")
+        log.warn("hub", "tap:falling")
     else:
-        logger.log(Logger.WARNING, on_tap.__name__, "unknown")
+        log.warn("hub", "tap:unknown")
 
     hub.motion_sensor.reset_tap_count()
 
@@ -60,7 +57,7 @@ async def on_timer():
     WHEN TIMER > X (time-based event)
     Example: every N seconds, flash something or change speed.
     """
-    logger.log(Logger.INFO, on_timer.__name__, "timer event")
+    log.debug("hub", "on_timer")
     sound.beep(440, 200, 100)
     global timer_pixel
     x = timer_pixel % 5
@@ -70,23 +67,15 @@ async def on_timer():
     await runloop.sleep_ms(100)
     light_matrix.set_pixel(x, y, 0)        # heartbeat indicator
     timer_pixel = (timer_pixel + 1) % 25    # Wrap 0-24
-    logger.log(Logger.INFO, on_timer.__name__, "battery_voltage: {} mV".
-               format(hub.battery_current(), hub.battery_voltage()))
 
 
 async def on_left_press():
-    """
-    WHEN LEFT BUTTON is pressed
-    """
-    logger.log(Logger.INFO, on_left_press.__name__)
+    log.warn("hub", "left_key_press")
     light_matrix.write(get_mission_number())
 
 
 async def on_right_press():
-    """
-    WHEN RIGHT BUTTON is pressed
-    """
-    logger.log(Logger.INFO, on_right_press.__name__)
+    log.warn("hub", "right_key_press")
     run_mission()
 
 
@@ -152,7 +141,7 @@ def battery_percent_from_mv(mv: int) -> int:
 # ------------------------------------------------------------
 # HUB EVENTs HANDLING
 # ------------------------------------------------------------
-async def hub_events_handler():
+async def hub_events_task():
     # Initial state
     last_face = motion_sensor.up_face()
     last_gesture = motion_sensor.gesture()
@@ -163,11 +152,10 @@ async def hub_events_handler():
     TIMER_PERIOD_MS = 10000
     last_timer_ms = time.ticks_ms()
 
-    # print("hub.__name__: {}".format(hub.__name__))
-    print("sys.version: {}".format(sys.version))
-    print("battery_voltage: {} mV -> {}%, battery_temperature: {} C".
+    log.warn("hub", "sys.version: {}".format(sys.version))
+    log.warn("hub", "battery_voltage: {} mV -> {}%, battery_temperature: {} C".
           format(hub.battery_voltage(), battery_percent_from_mv(hub.battery_voltage()), hub.battery_temperature()))
-    print("battery_current: {} mA, usb_charge_current: {} mA".
+    log.warn("hub", "battery_current: {} mA, usb_charge_current: {} mA".
           format(hub.battery_current(), hub.usb_charge_current()))
     # print("{}".format(distance_sensor.__dict__))
     # print("")
