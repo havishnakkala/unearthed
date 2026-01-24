@@ -1,13 +1,6 @@
 import runloop
 
 # ------------------------------------------------------------
-# GLOBALS (mission selector)
-# ------------------------------------------------------------
-
-ACTIVE_TEST_NAME = "Test01_CalibrateAll"  # change this to pick a test mission
-
-
-# ------------------------------------------------------------
 # Small helper: wait for both actions (drive + arms)
 # ------------------------------------------------------------
 async def WaitDriveAndArms(driveActionId, armsActionId):
@@ -43,8 +36,7 @@ async def Test01_CalibrateAll():
 # TEST 02: Arms basic moves (MoveTo + MoveBy)
 # ------------------------------------------------------------
 async def Test02_ArmsBasicMoves():
-    global rig
-    global log
+    global rig, log    
     log.debug("unit", "Running Test02_ArmsBasicMoves")
 
     a0 = rig.arms.post(Action="ArmsCalibrateZero")
@@ -91,8 +83,8 @@ async def Test02_ArmsBasicMoves():
 # TEST 03: Drive straight with gyro, slow then faster (profile + PID)
 # ------------------------------------------------------------
 async def Test03_DriveStraightGyro():
+    global rig, log    
     log.debug("unit", "Running Test03_DriveStraightGyro")
-    global rig
 
     # Slow + careful
     d1 = rig.drive.post(
@@ -134,8 +126,8 @@ async def Test03_DriveStraightGyro():
 # TEST 04: Turns (Spin + Pivot)
 # ------------------------------------------------------------
 async def Test04_Turns():
+    global rig, log    
     log.debug("unit", "Running Test04_Turns")
-    global rig
 
     # Spin right 90
     d1 = rig.drive.post(
@@ -194,9 +186,9 @@ async def Test04_Turns():
 # TEST 05: Wall square up (requires a wall!)
 # ------------------------------------------------------------
 async def Test05_WallSquareUp():
+    global rig, log    
     log.debug("unit", "Running Test05_WallSquareUp")
     log.debug("unit", "Put robot facing a straight wall, then start.")
-    global rig
 
     d1 = rig.drive.post(
         Action="WallSquareUp",
@@ -214,9 +206,9 @@ async def Test05_WallSquareUp():
 # TEST 06: Line square up dual sensors (requires a black or white line)
 # ------------------------------------------------------------
 async def Test06_LineSquareUpDual():
+    global rig, log    
     log.debug("unit", "Running Test06_LineSquareUpDual")
     log.debug("unit", "Place robot before a BLACK line and start.")
-    global rig
 
     d1 = rig.drive.post(
         Action="LineSquareUpDual",
@@ -234,9 +226,9 @@ async def Test06_LineSquareUpDual():
 # TEST 07: Join line with one sensor + follow for distance
 # ------------------------------------------------------------
 async def Test07_JoinAndFollowLine():
+    global rig, log    
     log.debug("unit", "Running Test07_JoinAndFollowLine")
     log.debug("unit", "Place robot near a line edge (between black/white).")
-    global rig
 
     # Join line using left sensor
     d1 = rig.drive.post(
@@ -273,9 +265,9 @@ async def Test07_JoinAndFollowLine():
 #   follow the line (edge) until the sensor hits white (middle stripe)
 # ------------------------------------------------------------
 async def Test08_StopOnWhiteMarker():
+    global rig, log    
     log.debug("unit", "Running Test08_StopOnWhiteMarker")
     log.debug("unit", "Start on black line, aim toward a white marker stripe.")
-    global rig
 
     d1 = rig.drive.post(
         Action="FollowLineUntilColorChange",
@@ -298,8 +290,8 @@ async def Test08_StopOnWhiteMarker():
 # TEST 09: Parallel test (drive + arms at the same time)
 # ------------------------------------------------------------
 async def Test09_ParallelDriveAndArms():
+    global rig, log    
     log.debug("unit", "Running Test09_ParallelDriveAndArms")
-    global rig
 
     # Start with arms zero
     a0 = rig.arms.post(Action="ArmsCalibrateZero")
@@ -348,10 +340,7 @@ async def Test09_ParallelDriveAndArms():
 # MissionRun: choose a test mission by ACTIVE_TEST_NAME
 # ------------------------------------------------------------
 async def UnitTests():
-    """
-    MissionRun uses GLOBAL rig.
-    """
-    global rig
+    global rig, log    
 
     if rig is None:
         log.error("unit", "ERROR: missions.rig is not set. main.py must set it.")
