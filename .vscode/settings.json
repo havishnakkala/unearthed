@@ -1,4 +1,7 @@
 {
     "legoSpikePrimeMindstorms.compileBeforeUpload": true,
-    "legoSpikePrimeMindstorms.saveFileToUpload": true
+    "legoSpikePrimeMindstorms.saveFileToUpload": true,
+    "cSpell.words": [
+        "runloop"
+    ]
 }

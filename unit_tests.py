@@ -1,3 +1,5 @@
+import runloop
+
 # ------------------------------------------------------------
 # GLOBALS (mission selector)
 # ------------------------------------------------------------
@@ -20,8 +22,8 @@ async def WaitDriveAndArms(driveActionId, armsActionId):
 # TEST 01: Calibrate everything (easy first test)
 # ------------------------------------------------------------
 async def Test01_CalibrateAll():
-    print("Running Test01_CalibrateAll")
-    global rig
+    global rig, log    
+    log.debug("unit", "Running Test01_CalibrateAll")
     
     # 1) Drive calibration prints sensors
     d1 = rig.drive.post(
@@ -41,8 +43,9 @@ async def Test01_CalibrateAll():
 # TEST 02: Arms basic moves (MoveTo + MoveBy)
 # ------------------------------------------------------------
 async def Test02_ArmsBasicMoves():
-    print("Running Test02_ArmsBasicMoves")
     global rig
+    global log
+    log.debug("unit", "Running Test02_ArmsBasicMoves")
 
     a0 = rig.arms.post(Action="ArmsCalibrateZero")
     await rig.arms.wait(a0)
@@ -88,7 +91,7 @@ async def Test02_ArmsBasicMoves():
 # TEST 03: Drive straight with gyro, slow then faster (profile + PID)
 # ------------------------------------------------------------
 async def Test03_DriveStraightGyro():
-    print("Running Test03_DriveStraightGyro")
+    log.debug("unit", "Running Test03_DriveStraightGyro")
     global rig
 
     # Slow + careful
@@ -131,7 +134,7 @@ async def Test03_DriveStraightGyro():
 # TEST 04: Turns (Spin + Pivot)
 # ------------------------------------------------------------
 async def Test04_Turns():
-    print("Running Test04_Turns")
+    log.debug("unit", "Running Test04_Turns")
     global rig
 
     # Spin right 90
@@ -191,8 +194,8 @@ async def Test04_Turns():
 # TEST 05: Wall square up (requires a wall!)
 # ------------------------------------------------------------
 async def Test05_WallSquareUp():
-    print("Running Test05_WallSquareUp")
-    print("Put robot facing a straight wall, then start.")
+    log.debug("unit", "Running Test05_WallSquareUp")
+    log.debug("unit", "Put robot facing a straight wall, then start.")
     global rig
 
     d1 = rig.drive.post(
@@ -211,8 +214,8 @@ async def Test05_WallSquareUp():
 # TEST 06: Line square up dual sensors (requires a black or white line)
 # ------------------------------------------------------------
 async def Test06_LineSquareUpDual():
-    print("Running Test06_LineSquareUpDual")
-    print("Place robot before a BLACK line and start.")
+    log.debug("unit", "Running Test06_LineSquareUpDual")
+    log.debug("unit", "Place robot before a BLACK line and start.")
     global rig
 
     d1 = rig.drive.post(
@@ -231,8 +234,8 @@ async def Test06_LineSquareUpDual():
 # TEST 07: Join line with one sensor + follow for distance
 # ------------------------------------------------------------
 async def Test07_JoinAndFollowLine():
-    print("Running Test07_JoinAndFollowLine")
-    print("Place robot near a line edge (between black/white).")
+    log.debug("unit", "Running Test07_JoinAndFollowLine")
+    log.debug("unit", "Place robot near a line edge (between black/white).")
     global rig
 
     # Join line using left sensor
@@ -270,8 +273,8 @@ async def Test07_JoinAndFollowLine():
 #   follow the line (edge) until the sensor hits white (middle stripe)
 # ------------------------------------------------------------
 async def Test08_StopOnWhiteMarker():
-    print("Running Test08_StopOnWhiteMarker")
-    print("Start on black line, aim toward a white marker stripe.")
+    log.debug("unit", "Running Test08_StopOnWhiteMarker")
+    log.debug("unit", "Start on black line, aim toward a white marker stripe.")
     global rig
 
     d1 = rig.drive.post(
@@ -295,7 +298,7 @@ async def Test08_StopOnWhiteMarker():
 # TEST 09: Parallel test (drive + arms at the same time)
 # ------------------------------------------------------------
 async def Test09_ParallelDriveAndArms():
-    print("Running Test09_ParallelDriveAndArms")
+    log.debug("unit", "Running Test09_ParallelDriveAndArms")
     global rig
 
     # Start with arms zero
@@ -351,7 +354,7 @@ async def UnitTests():
     global rig
 
     if rig is None:
-        print("ERROR: missions.rig is not set. main.py must set it.")
+        log.error("unit", "ERROR: missions.rig is not set. main.py must set it.")
         return
 
     tests = {
@@ -368,21 +371,21 @@ async def UnitTests():
 
     testFunc = tests.get(ACTIVE_TEST_NAME, None)
     if testFunc is None:
-        print("Unknown ACTIVE_TEST_NAME:", ACTIVE_TEST_NAME)
-        print("Valid tests are:")
+        log.error("unit", "Unknown ACTIVE_TEST_NAME:", ACTIVE_TEST_NAME)
+        log.warn("unit", "Valid tests are:")
         for name in tests.keys():
-            print("  -", name)
+            log.info("unit", "  -", name)
         return
 
-    print("====================================")
-    print("ACTIVE_TEST_NAME =", ACTIVE_TEST_NAME)
-    print("====================================")
+    log.debug("unit", "====================================")
+    log.warn("unit", "ACTIVE_TEST_NAME =", ACTIVE_TEST_NAME)
+    log.debug("unit", "====================================")
 
     await testFunc()
 
-    print("====================================")
-    print("TEST COMPLETE:", ACTIVE_TEST_NAME)
-    print("====================================")
+    log.debug("unit", "====================================")
+    log.warn("unit", "TEST COMPLETE:", ACTIVE_TEST_NAME)
+    log.debug("unit", "====================================")
 
     # small pause at end
     await runloop.sleep_ms(300)
