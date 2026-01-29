@@ -67,8 +67,9 @@ class DriveBot:
         self._lineKp = 0.9
 
         # stall tracking
+        self._stallLastLeftDeg = 0.0
+        self._stallLastRightDeg = 0.0
         self._lastStallCheckMs = nowMs()
-        self._lastStallDistanceDeg = 0.0
         self._lastStallYawDeg = 0.0
 
         self._tickSeconds = 0.02
@@ -111,7 +112,7 @@ class DriveBot:
     async def task(self):
         while True:
             self._updateOneTick()
-            await runloop.sleep_ms(10)
+            await runloop.sleep_ms(20)
 
 
     # ---- internal helpers ----
@@ -123,31 +124,65 @@ class DriveBot:
         return self.StopModeMap.get(stopModeName, motor.BRAKE)
 
 
-    def _distanceDegNow(self):
-        left = self.sensors.leftWheelDeg()
-        right = self.sensors.rightWheelDeg()
-        return (abs(left) + abs(right)) / 2.0
+    def _distanceDegAbsolute(self):
+        """
+        Distance traveled (degrees) ignoring direction.
+        Good for "Drive forward 400mm" even if wheels count opposite signs.
+        """
+        left = abs(self.sensors.leftWheelDeg())
+        right = abs(self.sensors.rightWheelDeg())
+        return (left + right) / 2.0
+
+
+    def _resetStallDistanceBaseline(self):
+        """
+        Save the CURRENT wheel positions so later we can measure how much
+        the wheels moved since the last stall check.
+        """
+        self._stallLastLeftDeg = self.sensors.leftWheelDeg()
+        self._stallLastRightDeg = self.sensors.rightWheelDeg()
+        self._lastStallCheckMs = nowMs()
+
+
+    def _stallProgressDegSinceBaseline(self):
+        """
+        How much the wheels rotated since the last baseline save.
+        Uses absolute delta for each wheel, then averages them.
+        This works even if one wheel encoder goes negative.
+        """
+        leftNow = self.sensors.leftWheelDeg()
+        rightNow = self.sensors.rightWheelDeg()
+
+        leftProgress = abs(leftNow - self._stallLastLeftDeg)
+        rightProgress = abs(rightNow - self._stallLastRightDeg)
+
+        averageProgress = (leftProgress + rightProgress) / 2.0
+        return averageProgress, leftProgress, rightProgress
 
 
     def _resolveYaw(self, targetYaw):
+        # NOTE: this assumes sensors.yawDeg() returns deci-degrees.
         if isinstance(targetYaw, (int, float)):
-            return float(targetYaw) * 10.0                  # yaw is in deci degrees
+            return float(targetYaw) * 10.0
         if targetYaw == "Keep":
             return float(self.sensors.yawDeg())
         if isinstance(targetYaw, str) and targetYaw.startswith("Add:"):
-            add = float(targetYaw.split(":")[1]) * 10.0     # yaw is in deci degrees
+            add = float(targetYaw.split(":")[1]) * 10.0
             return float(self.sensors.yawDeg()) + add
         if isinstance(targetYaw, str) and targetYaw.startswith("Set:"):
-            return float(targetYaw.split(":")[1]) * 10.0     # yaw is in deci degrees
+            return float(targetYaw.split(":")[1]) * 10.0
         return float(self.sensors.yawDeg())
-
 
     def _stallEnabled(self):
         stall = self._stateArgs.get("Stall", {})
         return bool(stall.get("Enable", True))
 
-
     def _stallCheckDistance(self, commandedSpeedDegPerSec):
+        """
+        Stall detection for driving:
+        - We commanded a meaningful speed
+        - After checkEveryMs, wheels did NOT rotate enough
+        """
         if not self._stallEnabled():
             return False
 
@@ -156,19 +191,31 @@ class DriveBot:
         minProgressDeg = float(stall.get("MinProgressDeg", 10))
         minCommand = float(stall.get("MinCommandDegPerSec", 150))
 
+        # If we are barely commanding anything, do NOT do stall detection
         if abs(commandedSpeedDegPerSec) < minCommand:
             return False
-        if elapsedMs(self._lastStallCheckMs) < checkEveryMs:
+        
+        # Time gate FIRST (prevents elapsedMs=0 false stall)
+        dt = elapsedMs(self._lastStallCheckMs)
+        if dt < checkEveryMs:
             return False
 
-        currentDistance = self._distanceDegNow()
-        progress = abs(currentDistance - self._lastStallDistanceDeg)
+        avgProgress, leftProgress, rightProgress = self._stallProgressDegSinceBaseline()
+        isStalled = avgProgress < minProgressDeg
 
-        self._lastStallDistanceDeg = currentDistance
-        self._lastStallCheckMs = nowMs()
+        self._resetStallDistanceBaseline()
 
-        return progress < minProgressDeg
+        if isStalled:
+            log.warn("drv", "StallCheck : cmd=", commandedSpeedDegPerSec,
+                     "dtMs=", dt,
+                     "avgProgress=", avgProgress,
+                     "leftProgress=", leftProgress,
+                     "rightProgress=", rightProgress,
+                     "leftNow=", self.sensors.leftWheelDeg(),
+                     "rightNow=", self.sensors.rightWheelDeg())
+            return True
 
+        return False
 
     def _stallCheckYaw(self, commandedTurnDegPerSec):
         if not self._stallEnabled():
@@ -190,8 +237,7 @@ class DriveBot:
         self._lastStallYawDeg = yawNow
         self._lastStallCheckMs = nowMs()
 
-        return yawChange < minYawChangeDeg
-
+        return yawChange < (minYawChangeDeg * 10.0)
 
     # ---- FSM start/finish ----
     def _startAction(self, actionId, actionName, args):
@@ -202,8 +248,7 @@ class DriveBot:
         self._stateArgs = dict(args)
         self._stateStartMs = nowMs()
 
-        self._lastStallCheckMs = self._stateStartMs
-        self._lastStallDistanceDeg = self._distanceDegNow()
+        self._resetStallDistanceBaseline()
         self._lastStallYawDeg = self.sensors.yawDeg()
 
         if self.printDebug:
@@ -291,13 +336,11 @@ class DriveBot:
             self._stateArgs["_LastPrintMs"] = nowMs()
             print("==", title, "==")
             log.warn("drv",
-                "LeftLight:", self.sensors.leftLight(),
-                "RightLight:", self.sensors.rightLight(),
-                "YawDeg:", self.sensors.yawDeg(),
-                "LeftWheelDeg:", self.sensors.leftWheelDeg(),
-                "RightWheelDeg:", self.sensors.rightWheelDeg()
-            )
-
+                     "LeftLight:", self.sensors.leftLight(),
+                     "RightLight:", self.sensors.rightLight(),
+                     "YawDeg:", self.sensors.yawDeg(),
+                     "LeftWheelDeg:", self.sensors.leftWheelDeg(),
+                     "RightWheelDeg:", self.sensors.rightWheelDeg())
 
     # ---- Drive: DriveGyroDistance ----
     def _setupDriveGyroDistance(self):
@@ -325,23 +368,23 @@ class DriveBot:
     def _tickDriveGyroDistance(self):
         timeoutMs = int(self._stateArgs.get("TimeoutMs", 4000))
         if elapsedMs(self._stateStartMs) > timeoutMs:
-            log.error("drv", "DriveGyro: (ms) _stateStartMs=", self._stateStartMs, "timeout=", timeoutMs)
+            log.warn("drv", "DriveGyro: timeout. timeoutMs=", timeoutMs)
             self._finishAction()
             return
 
-        traveledDeg = self._distanceDegNow()
+        traveledDeg = self._distanceDegAbsolute()
         targetDirection = 1.0 if self._stateArgs["_TargetDistanceDeg"] >= 0 else -1.0
         remainingDeg = max(0.0, abs(self._stateArgs["_TargetDistanceDeg"]) - traveledDeg)
 
         if remainingDeg <= 2.0:
-            log.error("drv", "DriveGyro: traveledDeg=", traveledDeg, "remainingDeg=", remainingDeg)
+            log.warn("drv", "DriveGyro: done. traveledDeg=", traveledDeg, "remainingDeg=", remainingDeg)
             self._finishAction()
             return
 
         baseSpeed = self._speedProfile.nextSpeed(remainingDeg, self._tickSeconds)
 
         yawNow = self.sensors.yawDeg()
-        yawError = wrapDeg(yawNow - self._stateArgs["_TargetYawDeg"])
+        yawError = targetDirection * wrapDeg(self._stateArgs["_TargetYawDeg"] - yawNow)
         steeringCorrection = self._yawPid.update(yawError)
 
         leftSpeed = baseSpeed + steeringCorrection
@@ -351,7 +394,10 @@ class DriveBot:
         leftSpeed = clamp(leftSpeed, -maxAllowed, maxAllowed)
         rightSpeed = clamp(rightSpeed, -maxAllowed, maxAllowed)
 
-        log.debug("drv", "DriveGyro: traveledDeg=", traveledDeg, "remainingDeg=", remainingDeg)
+        log.debug("drv", "DriveGyro: traveledDeg=", traveledDeg, "remainingDeg=", remainingDeg, 
+                  "yawError=", yawError, "yawNow=", yawNow)
+        log.debug("drv", "DriveGyro: leftSpeed=", leftSpeed, "rightSpeed=", rightSpeed, "maxAllowed=", maxAllowed)
+        
         motor_pair.move_tank(
             self.pairId,
             int(targetDirection * leftSpeed),
@@ -359,12 +405,13 @@ class DriveBot:
             acceleration=int(self._stateArgs.get("AccelDegPerSec2", 600))
         )
 
-        if self._stallCheckDistance(baseSpeed):
-            log.error("drv", "DriveGyro: stallCheck")
+        avgCommand = (abs(leftSpeed) + abs(rightSpeed)) / 2.0
+        if self._stallCheckDistance(avgCommand):
+            log.warn("drv", "DriveGyro: stall detected, stopping.")
             self._finishAction()
 
 
-    # ---- Drive: TurnSpin / TurnPivot ----
+    # ---- Drive: TurnSpin ----
     def _setupTurnSpin(self):
         self._stateArgs["_TargetYawDeg"] = self._resolveYaw(self._stateArgs.get("TargetYaw", "Add:90"))
 
@@ -386,20 +433,19 @@ class DriveBot:
         settleDeg = float(self._stateArgs.get("SettleDeg", 2)) * 10.0
         
         if elapsedMs(self._stateStartMs) > timeoutMs:
-            log.error("drv", "TurnSpin: (ms) _stateStartMs=", self._stateStartMs, "timeout=", timeoutMs)
+            log.warn("drv", "TurnSpin: timeout. timeoutMs=", timeoutMs)
             self._finishAction()
             return
 
         yawNow = self.sensors.yawDeg()
-        yawError = wrapDeg(yawNow - self._stateArgs["_TargetYawDeg"])
+        yawError = wrapDeg(self._stateArgs["_TargetYawDeg"] - yawNow)
         if abs(yawError) <= settleDeg:
-            log.error("drv", "TurnSpin: settleDeg error=", yawError, "settleDeg=", settleDeg)
+            log.warn("drv", "TurnSpin: done. yawError=", yawError, "settleDeciDeg=", settleDeg)
             self._finishAction()
             return
 
         remaining = abs(yawError)
         speedCap = self._speedProfile.nextSpeed(remaining, self._tickSeconds)
-
         turnSpeed = self._yawPid.update(yawError)
         turnSpeed = clamp(turnSpeed, -speedCap, speedCap)
 
@@ -415,10 +461,11 @@ class DriveBot:
         )
 
         if self._stallCheckYaw(turnSpeed):
-            log.error("drv", "TurnSpin: stallCheckYaw")
+            log.warn("drv", "TurnSpin: stall detected, stopping.")
             self._finishAction()
 
 
+    # ---- Drive: TurnPivot ----
     def _setupTurnPivot(self):
         self._stateArgs["Side"] = self._stateArgs.get("Side", "Left")
         self._stateArgs["_TargetYawDeg"] = self._resolveYaw(self._stateArgs.get("TargetYaw", "Add:45"))
@@ -441,20 +488,19 @@ class DriveBot:
         settleDeg = float(self._stateArgs.get("SettleDeg", 2)) * 10.0       # yaw is in deci degrees
 
         if elapsedMs(self._stateStartMs) > timeoutMs:
-            log.error("drv", "TurnPivot: (ms) _stateStartMs=", self._stateStartMs, "timeout=", timeoutMs)
+            log.warn("drv", "TurnPivot: timeout. timeoutMs=", timeoutMs)
             self._finishAction()
             return
 
         yawNow = self.sensors.yawDeg()
-        yawError = wrapDeg(yawNow - self._stateArgs["_TargetYawDeg"])
+        yawError = wrapDeg(self._stateArgs["_TargetYawDeg"] - yawNow)
         if abs(yawError) <= settleDeg:
-            log.error("drv", "TurnPivot: settleDeg error=", yawError, "settleDeg=", settleDeg)
+            log.warn("drv", "TurnPivot: done. yawError=", yawError, "settleDeciDeg=", settleDeg)
             self._finishAction()
             return
 
         remaining = abs(yawError)
         speedCap = self._speedProfile.nextSpeed(remaining, self._tickSeconds)
-
         pivotSpeed = self._yawPid.update(yawError)
         pivotSpeed = clamp(pivotSpeed, -speedCap, speedCap)
 
@@ -477,7 +523,7 @@ class DriveBot:
         )
 
         if self._stallCheckYaw(pivotSpeed):
-            log.error("drv", "TurnPivot: stallCheckYaw")
+            log.warn("drv", "TurnPivot: stall detected, stopping.")
             self._finishAction()
 
 
@@ -485,6 +531,7 @@ class DriveBot:
     def _tickWallSquareUp(self):
         timeoutMs = int(self._stateArgs.get("TimeoutMs", 1200))
         if elapsedMs(self._stateStartMs) > timeoutMs:
+            log.warn("drv", "WallSquareUp: Timeout")
             self._finishAction()
             return
 
@@ -499,8 +546,11 @@ class DriveBot:
         )
 
         useStall = bool(self._stateArgs.get("UseStallToDetectWall", True))
-        if useStall and self._stallCheckDistance(approachSpeed):
+        if useStall and self._stallCheckDistance(abs(approachSpeed)):
+            log.warn("drv", "WallSquareUp: wall reached (stall).")
             self._finishAction()
+            return
+        
 
     # ---- Drive: LineSquareUpDual ----
     def _isOnColor(self, reflection, lineColor):
@@ -632,13 +682,15 @@ class DriveBot:
     def _tickFollowLineForDistance(self):
         timeoutMs = int(self._stateArgs.get("TimeoutMs", 6000))
         if elapsedMs(self._stateStartMs) > timeoutMs:
+            log.warn("drv", "FollowLine: timeout. timeoutMs=", timeoutMs)
             self._finishAction()
             return
 
-        traveledDeg = self._distanceDegNow()
-        remainingDeg = max(0.0, self._stateArgs["_TargetDistanceDeg"] - traveledDeg)
+        traveledDeg = self._distanceDegAbsolute()
+        remainingDeg = max(0.0, abs(self._stateArgs["_TargetDistanceDeg"]) - traveledDeg)
 
         if remainingDeg <= 2.0:
+            log.warn("drv", "FollowLine: done. traveledDeg=", traveledDeg)
             self._finishAction()
             return
 
@@ -652,8 +704,11 @@ class DriveBot:
             acceleration=int(self._stateArgs.get("AccelDegPerSec2", 500))
         )
 
-        if self._stallCheckDistance(baseSpeed):
+        avgCommand = (abs(leftSpeed) + abs(rightSpeed)) / 2.0
+        if self._stallCheckDistance(avgCommand):
+            log.warn("drv", "FollowLine: stall detected, stopping.")
             self._finishAction()
+
 
     def _setupFollowLineUntilColorChange(self):
         self._stateArgs["_StopStableCount"] = 0
@@ -696,6 +751,8 @@ class DriveBot:
         self._stateArgs["_StopStableCount"] = self._stateArgs["_StopStableCount"] + 1 if changed else 0
         if self._stateArgs["_StopStableCount"] >= debounce:
             self._finishAction()
+            return
 
-        if self._stallCheckDistance(baseSpeed):
+        avgCommand = (abs(leftSpeed) + abs(rightSpeed)) / 2.0
+        if self._stallCheckDistance(avgCommand):
             self._finishAction()

@@ -8,7 +8,7 @@ default_mission = 'A'    # can be 'A', 'B', ... or -1 for auto
 
 # Setup Logger
 from logger import *
-log = Logger(buffer_size=256, flush_interval_ms=30, min_interval_s=0.001)
+log = Logger(buffer_size=512, flush_interval_ms=30, min_interval_s=0.001)
 log.set_level(Logger.INFO)
 
 # Setup Robot Rig
