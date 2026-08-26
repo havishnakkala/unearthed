@@ -52,12 +52,22 @@ RobotConfig = {
     # Wheels
     "WheelDiameterMm": 56,
     "DriveMotorType": "Large",  # "Small" | "Medium" | "Large"
-    "LeftWheelPort": "B",
-    "RightWheelPort": "E",
+    "LeftWheelPort": "F",
+    "RightWheelPort": "B",
+    # From port_scan.py Wheel Test: raw command sign each wheel needs to
+    # drive straight forward together (1 = as-is, -1 = inverted).
+    "LeftWheelPolarity": 1,
+    "RightWheelPolarity": -1,
 
     # Color sensors
     "LeftColorSensorPort": "D",
-    "RightColorSensorPort": "F",
+    "RightColorSensorPort": "E",
+
+    # Distance sensor (set to a port letter if attached this season, else None)
+    "FrontDistanceSensorPort": None,
+
+    # SensorHub background sampling rate
+    "SensorSampleIntervalMs": 20,
 
     # Arms
     "Arm1Port": "A",

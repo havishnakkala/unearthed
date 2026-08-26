@@ -16,7 +16,7 @@ async def WaitDriveAndArms(driveActionId, armsActionId):
 # ------------------------------------------------------------
 async def Test01_CalibrateAll():
     global rig, log    
-    log.debug("unit", "Running Test01_CalibrateAll")
+    log.debug("utest", "Running Test01_CalibrateAll")
     
     # 1) Drive calibration prints sensors
     d1 = rig.drive.post(
@@ -37,7 +37,7 @@ async def Test01_CalibrateAll():
 # ------------------------------------------------------------
 async def Test02_ArmsBasicMoves():
     global rig, log    
-    log.debug("unit", "Running Test02_ArmsBasicMoves")
+    log.debug("utest", "Running Test02_ArmsBasicMoves")
 
     a0 = rig.arms.post(Action="ArmsCalibrateZero")
     await rig.arms.wait(a0)
@@ -84,7 +84,7 @@ async def Test02_ArmsBasicMoves():
 # ------------------------------------------------------------
 async def Test03_DriveStraightGyro():
     global rig, log    
-    log.debug("unit", "Running Test03_DriveStraightGyro")
+    log.debug("utest", "Running Test03_DriveStraightGyro")
 
     # Slow + careful
     d1 = rig.drive.post(
@@ -161,7 +161,7 @@ async def Test03_DriveStraightGyro():
 # ------------------------------------------------------------
 async def Test04_Turns():
     global rig, log    
-    log.debug("unit", "Running Test04_Turns")
+    log.debug("utest", "Running Test04_Turns")
 
     # Spin 0 (ineffective when already at 0)
     d1 = rig.drive.post(
@@ -262,8 +262,8 @@ async def Test04_Turns():
 # ------------------------------------------------------------
 async def Test05_WallSquareUp():
     global rig, log    
-    log.debug("unit", "Running Test05_WallSquareUp")
-    log.debug("unit", "Put robot facing a straight wall, then start.")
+    log.debug("utest", "Running Test05_WallSquareUp")
+    log.debug("utest", "Put robot facing a straight wall, then start.")
 
     d1 = rig.drive.post(
         Action="WallSquareUp",
@@ -282,8 +282,8 @@ async def Test05_WallSquareUp():
 # ------------------------------------------------------------
 async def Test06_LineSquareUpDual():
     global rig, log    
-    log.debug("unit", "Running Test06_LineSquareUpDual")
-    log.debug("unit", "Place robot before a BLACK line and start.")
+    log.debug("utest", "Running Test06_LineSquareUpDual")
+    log.debug("utest", "Place robot before a BLACK line and start.")
 
     d1 = rig.drive.post(
         Action="LineSquareUpDual",
@@ -302,8 +302,8 @@ async def Test06_LineSquareUpDual():
 # ------------------------------------------------------------
 async def Test07_JoinAndFollowLine():
     global rig, log    
-    log.debug("unit", "Running Test07_JoinAndFollowLine")
-    log.debug("unit", "Place robot near a line edge (between black/white).")
+    log.debug("utest", "Running Test07_JoinAndFollowLine")
+    log.debug("utest", "Place robot near a line edge (between black/white).")
 
     # Join line using left sensor
     d1 = rig.drive.post(
@@ -341,8 +341,8 @@ async def Test07_JoinAndFollowLine():
 # ------------------------------------------------------------
 async def Test08_StopOnWhiteMarker():
     global rig, log    
-    log.debug("unit", "Running Test08_StopOnWhiteMarker")
-    log.debug("unit", "Start on black line, aim toward a white marker stripe.")
+    log.debug("utest", "Running Test08_StopOnWhiteMarker")
+    log.debug("utest", "Start on black line, aim toward a white marker stripe.")
 
     d1 = rig.drive.post(
         Action="FollowLineUntilColorChange",
@@ -366,7 +366,7 @@ async def Test08_StopOnWhiteMarker():
 # ------------------------------------------------------------
 async def Test09_ParallelDriveAndArms():
     global rig, log    
-    log.debug("unit", "Running Test09_ParallelDriveAndArms")
+    log.debug("utest", "Running Test09_ParallelDriveAndArms")
 
     # Start with arms zero
     a0 = rig.arms.post(Action="ArmsCalibrateZero")
@@ -418,15 +418,15 @@ async def UnitTests():
     global rig, log    
 
     if rig is None:
-        log.error("unit", "ERROR: missions.rig is not set. main.py must set it.")
+        log.error("utest", "ERROR: missions.rig is not set. main.py must set it.")
         return
 
     tests = {
         # "Test01_CalibrateAll": Test01_CalibrateAll,
         "Test02_ArmsBasicMoves": Test02_ArmsBasicMoves,
         "Test03_DriveStraightGyro": Test03_DriveStraightGyro,
-        "Test04_Turns": Test04_Turns,
-        "Test05_WallSquareUp": Test05_WallSquareUp,
+        #"Test04_Turns": Test04_Turns,
+        #"Test05_WallSquareUp": Test05_WallSquareUp,
         # "Test06_LineSquareUpDual": Test06_LineSquareUpDual,
         # "Test07_JoinAndFollowLine": Test07_JoinAndFollowLine,
         # "Test08_StopOnWhiteMarker": Test08_StopOnWhiteMarker,
@@ -436,21 +436,21 @@ async def UnitTests():
     for test_name in sorted(tests.keys()):
         testFunc = tests[test_name]
 
-        log.debug("unit", "------------------------------------")
-        log.warn("unit", "START TEST:", test_name)
-        log.debug("unit", "------------------------------------")
+        log.debug("utest", "------------------------------------")
+        log.warn("utest", "START TEST:", test_name)
+        log.debug("utest", "------------------------------------")
 
         try:
             await testFunc()
             
         except Exception as e:
-            log.error("unit", "TEST FAILED:", test_name, "ERR:", e)
+            log.error("utest", "TEST FAILED:", test_name, "ERR:", e)
             # optional: break here if you want to stop on failure
             # break
 
-        log.debug("unit", "------------------------------------")
-        log.warn("unit", "END TEST:", test_name)
-        log.debug("unit", "------------------------------------")
+        log.debug("utest", "------------------------------------")
+        log.warn("utest", "END TEST:", test_name)
+        log.debug("utest", "------------------------------------")
 
         # short pause between tests so motors & sensors settle
         await runloop.sleep_ms(300)
