@@ -257,6 +257,20 @@ class Logger:
     def warn(self, section, *args):  self.log(self.WARNING, section, *args)
     def error(self, section, *args): self.log(self.ERROR, section, *args)
 
+    def exception(self, section, exc):
+        """
+        Log a caught exception with its full traceback. Bypasses the ring
+        buffer (like drop reports) so it is never lost/delayed by a crash.
+        """
+        now_ms = time.ticks_ms()
+        line = self._format_line(self.ERROR, section, now_ms, ("Exception:", repr(exc)))
+        self._emit_line(line)
+        try:
+            import sys
+            sys.print_exception(exc)  # full traceback, MicroPython builtin
+        except Exception:
+            pass
+
     def flush_once(self, max_lines=None):
         if max_lines is None:
             max_lines = self.flush_batch

@@ -46,6 +46,7 @@ class RobotRig:
 
         leftColorPort = portFromLetter(config["LeftColorSensorPort"])
         rightColorPort = portFromLetter(config["RightColorSensorPort"])
+        frontDistancePort = portFromLetter(config.get("FrontDistanceSensorPort", None))
 
         Arm1Port = portFromLetter(config["Arm1Port"])
         Arm2Port = portFromLetter(config["Arm2Port"])
@@ -54,7 +55,12 @@ class RobotRig:
         motor_pair.pair(motor_pair.PAIR_1, leftWheelPort, rightWheelPort)
 
         # ---- Sensors ----
-        sensors = RobotSensors(leftWheelPort, rightWheelPort, leftColorPort, rightColorPort)
+        sensors = SensorHub(
+            leftWheelPort, rightWheelPort, leftColorPort, rightColorPort,
+            FrontDistancePort=frontDistancePort,
+            SampleIntervalMs=config.get("SensorSampleIntervalMs", SensorHub.DEFAULT_SAMPLE_INTERVAL_MS),
+            PrintDebug=config.get("PrintDebug", False)
+        )
 
         # ---- Create DriveBot ----
         drive = DriveBot(
@@ -64,6 +70,8 @@ class RobotRig:
             MotorType=config["DriveMotorType"],
             BlackThreshold=config["BlackThreshold"],
             WhiteThreshold=config["WhiteThreshold"],
+            LeftWheelPolarity=config.get("LeftWheelPolarity", 1),
+            RightWheelPolarity=config.get("RightWheelPolarity", 1),
             PrintDebug=config.get("PrintDebug", False)
         )
 

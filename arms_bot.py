@@ -4,8 +4,6 @@
 import runloop
 import motor
 
-from math_utils import *
-
 class ArmBot:
     """
     ArmBot controls two arm motors (Left + Right) in parallel with DriveBot.

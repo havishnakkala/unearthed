@@ -6,7 +6,6 @@ import motor_pair
 import motor
 from hub import button
 
-from math_utils import *
 from pid import *
 from motion_profile import *
 
@@ -39,10 +38,16 @@ class DriveBot:
         "FollowLineUntilColorChange"
     ]
 
-    def __init__(self, *, PairId, Sensors, WheelDiameterMm, MotorType, BlackThreshold, WhiteThreshold, PrintDebug=False):
+    def __init__(self, *, PairId, Sensors, WheelDiameterMm, MotorType, BlackThreshold, WhiteThreshold,
+                 LeftWheelPolarity=1, RightWheelPolarity=1, PrintDebug=False):
         self.pairId = PairId
         self.sensors = Sensors
         self.wheelDiameterMm = float(WheelDiameterMm)
+
+        # Empirically observed (port_scan.py Wheel Test) per-wheel sign needed
+        # to drive straight forward - applied to every move_tank command.
+        self.leftPolarity = int(LeftWheelPolarity)
+        self.rightPolarity = int(RightWheelPolarity)
 
         self.blackThreshold = int(BlackThreshold)
         self.whiteThreshold = int(WhiteThreshold)
@@ -122,6 +127,15 @@ class DriveBot:
 
     def _stopModeValue(self, stopModeName):
         return self.StopModeMap.get(stopModeName, motor.BRAKE)
+
+
+    def _moveTank(self, leftSpeed, rightSpeed, acceleration):
+        motor_pair.move_tank(
+            self.pairId,
+            int(leftSpeed * self.leftPolarity),
+            int(rightSpeed * self.rightPolarity),
+            acceleration=int(acceleration)
+        )
 
 
     def _distanceDegAbsolute(self):
@@ -398,11 +412,10 @@ class DriveBot:
                   "yawError=", yawError, "yawNow=", yawNow)
         log.debug("drv", "DriveGyro: leftSpeed=", leftSpeed, "rightSpeed=", rightSpeed, "maxAllowed=", maxAllowed)
         
-        motor_pair.move_tank(
-            self.pairId,
-            int(targetDirection * leftSpeed),
-            int(targetDirection * rightSpeed),
-            acceleration=int(self._stateArgs.get("AccelDegPerSec2", 600))
+        self._moveTank(
+            targetDirection * leftSpeed,
+            targetDirection * rightSpeed,
+            self._stateArgs.get("AccelDegPerSec2", 600)
         )
 
         avgCommand = (abs(leftSpeed) + abs(rightSpeed)) / 2.0
@@ -453,12 +466,7 @@ class DriveBot:
                  "turnSpeed=", turnSpeed, "yawError=", yawError,
                  "_TargetYawDeg=", self._stateArgs["_TargetYawDeg"],
                  "yawNow=", yawNow)
-        motor_pair.move_tank(
-            self.pairId,
-            int(turnSpeed),
-            int(-turnSpeed),
-            acceleration=int(self._stateArgs.get("AccelDegPerSec2", 700))
-        )
+        self._moveTank(turnSpeed, -turnSpeed, self._stateArgs.get("AccelDegPerSec2", 700))
 
         if self._stallCheckYaw(turnSpeed):
             log.warn("drv", "TurnSpin: stall detected, stopping.")
@@ -515,12 +523,7 @@ class DriveBot:
                  "pivotSpeed=", pivotSpeed, "yawError=", yawError,
                  "_TargetYawDeg=", self._stateArgs["_TargetYawDeg"],
                  "yawNow=", yawNow, "Side=", self._stateArgs["Side"])
-        motor_pair.move_tank(
-            self.pairId,
-            leftSpeed,
-            rightSpeed,
-            acceleration=int(self._stateArgs.get("AccelDegPerSec2", 700))
-        )
+        self._moveTank(leftSpeed, rightSpeed, self._stateArgs.get("AccelDegPerSec2", 700))
 
         if self._stallCheckYaw(pivotSpeed):
             log.warn("drv", "TurnPivot: stall detected, stopping.")
@@ -538,12 +541,7 @@ class DriveBot:
         approachPercent = float(self._stateArgs.get("ApproachSpeedPercent", 20))
         approachSpeed = self._percentToDegPerSec(approachPercent)
 
-        motor_pair.move_tank(
-            self.pairId,
-            int(approachSpeed),
-            int(approachSpeed),
-            acceleration=int(self._stateArgs.get("AccelDegPerSec2", 600))
-        )
+        self._moveTank(approachSpeed, approachSpeed, self._stateArgs.get("AccelDegPerSec2", 600))
 
         useStall = bool(self._stateArgs.get("UseStallToDetectWall", True))
         if useStall and self._stallCheckDistance(abs(approachSpeed)):
@@ -582,12 +580,7 @@ class DriveBot:
         leftSpeed = int(approachSpeed) if not leftDone else 0
         rightSpeed = int(approachSpeed) if not rightDone else 0
 
-        motor_pair.move_tank(
-            self.pairId,
-            leftSpeed,
-            rightSpeed,
-            acceleration=int(self._stateArgs.get("AccelDegPerSec2", 500))
-        )
+        self._moveTank(leftSpeed, rightSpeed, self._stateArgs.get("AccelDegPerSec2", 500))
 
         if leftDone and rightDone:
             self._finishAction()
@@ -624,6 +617,8 @@ class DriveBot:
         else:
             steer = 0
 
+        # steering API computes per-wheel speed internally, so wheel
+        # polarity (used by _moveTank elsewhere) can't be applied here.
         motor_pair.move(
             self.pairId,
             int(clamp(steer, -100, 100)),
@@ -697,12 +692,7 @@ class DriveBot:
         baseSpeed = self._speedProfile.nextSpeed(remainingDeg, self._tickSeconds)
         leftSpeed, rightSpeed = self._lineFollowSpeeds(baseSpeed)
 
-        motor_pair.move_tank(
-            self.pairId,
-            int(leftSpeed),
-            int(rightSpeed),
-            acceleration=int(self._stateArgs.get("AccelDegPerSec2", 500))
-        )
+        self._moveTank(leftSpeed, rightSpeed, self._stateArgs.get("AccelDegPerSec2", 500))
 
         avgCommand = (abs(leftSpeed) + abs(rightSpeed)) / 2.0
         if self._stallCheckDistance(avgCommand):
@@ -734,12 +724,7 @@ class DriveBot:
 
         leftSpeed, rightSpeed = self._lineFollowSpeeds(baseSpeed)
 
-        motor_pair.move_tank(
-            self.pairId,
-            int(leftSpeed),
-            int(rightSpeed),
-            acceleration=int(self._stateArgs.get("AccelDegPerSec2", 500))
-        )
+        self._moveTank(leftSpeed, rightSpeed, self._stateArgs.get("AccelDegPerSec2", 500))
 
         sensorSide = self._stateArgs.get("SensorSide", "Left")
         stopWhen = self._stateArgs.get("StopWhen", "BlackToWhite")

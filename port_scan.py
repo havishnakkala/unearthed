@@ -1,3 +1,5 @@
+# LEGO slot:0 autostart
+
 # =========================
 # port_scan.py - standalone hardware discovery tool
 # =========================
@@ -5,6 +7,7 @@
 # NOT touch main.py or RobotConfig, so it can never crash on a wrong/guessed
 # port. It probes each port A-F defensively (every hardware call is wrapped
 # in try/except) to report what's actually plugged in where.
+
 import runloop
 from hub import port as hub_port, light_matrix, sound, motion_sensor, button
 import hub
