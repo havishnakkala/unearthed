@@ -369,12 +369,13 @@ class DriveBot:
         decel = float(self._stateArgs.get("DecelDegPerSec2", 600))
 
         yawKp = float(self._stateArgs.get("YawKp", 1.2))
+        yawKi = float(self._stateArgs.get("YawKi", 0.0))
         yawKd = float(self._stateArgs.get("YawKd", 0.15))
 
         maxSpeed = self._percentToDegPerSec(maxPercent)
         minSpeed = self._percentToDegPerSec(minPercent)
 
-        self._yawPid = PID(kp=yawKp, ki=0.0, kd=yawKd)
+        self._yawPid = PID(kp=yawKp, ki=yawKi, kd=yawKd)
         self._speedProfile = TrapezoidProfile(maxSpeed, minSpeed, accel, decel)
         self._speedProfile.reset()
 
@@ -401,8 +402,10 @@ class DriveBot:
         yawError = targetDirection * wrapDeg(self._stateArgs["_TargetYawDeg"] - yawNow)
         steeringCorrection = self._yawPid.update(yawError)
 
-        leftSpeed = baseSpeed + steeringCorrection
-        rightSpeed = baseSpeed - steeringCorrection
+        # Sign matches TurnSpin's confirmed right>left=turn-right convention:
+        # correcting a rightward drift needs left>right (turn left).
+        leftSpeed = baseSpeed - steeringCorrection
+        rightSpeed = baseSpeed + steeringCorrection
 
         maxAllowed = self._percentToDegPerSec(self._stateArgs.get("MaxSpeedPercent", 60))
         leftSpeed = clamp(leftSpeed, -maxAllowed, maxAllowed)

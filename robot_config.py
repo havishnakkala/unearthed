@@ -49,22 +49,32 @@
 # robot_config.py
 # =========================
 RobotConfig = {
+    # Optional hub allowlist.
+    # Leave empty lists to allow any SPIKE Prime hub.
+    # Fill these after printing hub.device_uuid() / hub.hardware_id() once on each approved hub.
+    "AllowedHubDeviceUuids": ["03970000-4D00-1E00-0E51-333136383836"],
+    "AllowedHubHardwareIds": ["E"],
+
     # Wheels
     "WheelDiameterMm": 56,
     "DriveMotorType": "Large",  # "Small" | "Medium" | "Large"
     "LeftWheelPort": "F",
     "RightWheelPort": "B",
-    # From port_scan.py Wheel Test: raw command sign each wheel needs to
-    # drive straight forward together (1 = as-is, -1 = inverted).
-    "LeftWheelPolarity": 1,
+    # motor_pair.move_tank already corrects for the mirrored wheel motors
+    # internally (same sign = straight, opposite sign = turn) - do NOT put
+    # port_scan.py's raw-motor.run polarity here, it double-inverts and
+    # turns "straight" into a spin. Both must match (1,1 or -1,-1) to keep
+    # straight-vs-turn semantics intact; flip both together if forward
+    # commands actually drive the robot backward.
+    "LeftWheelPolarity": -1,
     "RightWheelPolarity": -1,
 
-    # Color sensors
+    # Color sensors (port_scan.py: only 1 light sensor wired, on D)
     "LeftColorSensorPort": "D",
-    "RightColorSensorPort": "E",
+    "RightColorSensorPort": None,
 
-    # Distance sensor (set to a port letter if attached this season, else None)
-    "FrontDistanceSensorPort": None,
+    # Distance sensor (port_scan.py: now on E, replacing the old 2nd light sensor)
+    "FrontDistanceSensorPort": "E",
 
     # SensorHub background sampling rate
     "SensorSampleIntervalMs": 20,

@@ -1,4 +1,5 @@
 import runloop
+from hub import button, light_matrix, sound
 
 # ------------------------------------------------------------
 # Small helper: wait for both actions (drive + arms)
@@ -89,10 +90,10 @@ async def Test03_DriveStraightGyro():
     # Slow + careful
     d1 = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=500,
+        DistanceMm=1000,
         TargetYaw="Keep",
-        MaxSpeedPercent=40,
-        MinSpeedPercent=10,
+        MaxSpeedPercent=80,
+        MinSpeedPercent=40,
         AccelDegPerSec2=500,
         DecelDegPerSec2=500,
         YawKp=1.2,
@@ -102,6 +103,7 @@ async def Test03_DriveStraightGyro():
     )
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
+    return
 
     # Slow + careful
     d1 = rig.drive.post(
@@ -119,6 +121,7 @@ async def Test03_DriveStraightGyro():
     )
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
+    return
 
     # Faster run
     d2 = rig.drive.post(
@@ -412,48 +415,125 @@ async def Test09_ParallelDriveAndArms():
 
 
 # ------------------------------------------------------------
-# MissionRun: choose a test mission by ACTIVE_TEST_NAME
+# Interactive test picker.
+#
+# Navigation (mirrors the menu pattern in port_scan.py):
+#   - Quick TAP of LEFT or RIGHT  -> move the highlighted selection
+#     left/right (wraps around at the ends).
+#   - LONG PRESS (hold >= LONG_PRESS_MS) of either button, OR pressing
+#     BOTH buttons together -> run the highlighted test, then return
+#     to the menu so another test can be picked.
+# The light matrix shows the 1-based index of the highlighted test and
+# the logger prints its name, so no PC connection is needed to use it.
 # ------------------------------------------------------------
+
+# Hold duration (ms) that counts as "run" instead of a quick nav tap.
+LONG_PRESS_MS = 600
+
+# Ordered (display name, coroutine) pairs shown/run by the menu below.
+# Add new tests here only - everything else (nav/run/error handling) is generic.
+TEST_ITEMS = [
+    ("01 CalibrateAll", Test01_CalibrateAll),
+    ("02 ArmsBasicMoves", Test02_ArmsBasicMoves),
+    ("03 DriveStraightGyro", Test03_DriveStraightGyro),
+    ("04 Turns", Test04_Turns),
+    ("05 WallSquareUp", Test05_WallSquareUp),
+    ("06 LineSquareUpDual", Test06_LineSquareUpDual),
+    ("07 JoinAndFollowLine", Test07_JoinAndFollowLine),
+    ("08 StopOnWhiteMarker", Test08_StopOnWhiteMarker),
+    ("09 ParallelDriveAndArms", Test09_ParallelDriveAndArms),
+]
+
+
+async def _show_test_menu(index):
+    """Print the highlighted test and show its 1-based number on the
+    light matrix (visible feedback even without a connected console)."""
+    global log
+    name, _ = TEST_ITEMS[index]
+    log.warn("utest", "---- SELECT: {} ({}/{}) ----".format(name, index + 1, len(TEST_ITEMS)))
+    log.debug("utest", "Tap LEFT/RIGHT = change test. Hold either (or press BOTH) = run.")
+    light_matrix.write(str(index + 1))
+
+
+async def _run_selected_test(index):
+    """Run the highlighted test, isolating failures (log + keep the menu alive)."""
+    global log
+    name, testFunc = TEST_ITEMS[index]
+
+    log.debug("utest", "------------------------------------")
+    log.warn("utest", "START TEST:", name)
+    log.debug("utest", "------------------------------------")
+
+    try:
+        await testFunc()
+    except Exception as e:
+        log.error("utest", "TEST FAILED:", name, "ERR:", e)
+
+    log.debug("utest", "------------------------------------")
+    log.warn("utest", "END TEST:", name)
+    log.debug("utest", "------------------------------------")
+
+    await runloop.sleep_ms(300)  # let motors/sensors settle before redrawing the menu
+
+
 async def UnitTests():
-    global rig, log    
+    """
+    Interactive unit-test picker (replaces the old fixed run-everything loop).
+    Loops forever - use the hub's own Stop control to leave, same as any
+    other slot program.
+    """
+    global rig, log
 
     if rig is None:
         log.error("utest", "ERROR: missions.rig is not set. main.py must set it.")
         return
 
-    tests = {
-        # "Test01_CalibrateAll": Test01_CalibrateAll,
-        "Test02_ArmsBasicMoves": Test02_ArmsBasicMoves,
-        "Test03_DriveStraightGyro": Test03_DriveStraightGyro,
-        #"Test04_Turns": Test04_Turns,
-        #"Test05_WallSquareUp": Test05_WallSquareUp,
-        # "Test06_LineSquareUpDual": Test06_LineSquareUpDual,
-        # "Test07_JoinAndFollowLine": Test07_JoinAndFollowLine,
-        # "Test08_StopOnWhiteMarker": Test08_StopOnWhiteMarker,
-        # "Test09_ParallelDriveAndArms": Test09_ParallelDriveAndArms
-    }
+    index = 0
+    await _show_test_menu(index)
 
-    for test_name in sorted(tests.keys()):
-        testFunc = tests[test_name]
+    while True:
+        left = button.pressed(button.LEFT)
+        right = button.pressed(button.RIGHT)
 
-        log.debug("utest", "------------------------------------")
-        log.warn("utest", "START TEST:", test_name)
-        log.debug("utest", "------------------------------------")
+        if left and right:
+            # Both already down together -> run immediately, no hold needed.
+            while button.pressed(button.LEFT) or button.pressed(button.RIGHT):
+                await runloop.sleep_ms(20)
+            sound.beep(700, 100, 90)
+            await _run_selected_test(index)
+            await _show_test_menu(index)
 
-        try:
-            await testFunc()
-            
-        except Exception as e:
-            log.error("utest", "TEST FAILED:", test_name, "ERR:", e)
-            # optional: break here if you want to stop on failure
-            # break
+        elif left or right:
+            pressedButton = button.LEFT if left else button.RIGHT
+            heldMs = 0
+            longPress = False
+            bothPressed = False
 
-        log.debug("utest", "------------------------------------")
-        log.warn("utest", "END TEST:", test_name)
-        log.debug("utest", "------------------------------------")
+            # Track how long the single button stays down, watching for
+            # either a long-press or the other button joining in.
+            while button.pressed(pressedButton):
+                if button.pressed(button.LEFT) and button.pressed(button.RIGHT):
+                    bothPressed = True
+                    break
+                await runloop.sleep_ms(20)
+                heldMs += 20
+                if heldMs >= LONG_PRESS_MS:
+                    longPress = True
+                    break
 
-        # short pause between tests so motors & sensors settle
-        await runloop.sleep_ms(300)
-        
+            if bothPressed or longPress:
+                sound.beep(700, 100, 90)
+                while button.pressed(button.LEFT) or button.pressed(button.RIGHT):
+                    await runloop.sleep_ms(20)
+                await _run_selected_test(index)
+                await _show_test_menu(index)
+            else:
+                # Released before the long-press threshold -> quick nav tap.
+                while button.pressed(pressedButton):
+                    await runloop.sleep_ms(20)
+                index = (index + 1) % len(TEST_ITEMS) if pressedButton == button.RIGHT \
+                    else (index - 1) % len(TEST_ITEMS)
+                sound.beep(600, 60, 60)
+                await _show_test_menu(index)
 
-    await runloop.sleep_ms(500)
+        await runloop.sleep_ms(30)

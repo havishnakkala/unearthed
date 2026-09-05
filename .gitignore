@@ -2,3 +2,7 @@
 main.assembled.py
 archive/unearthed_code.llsp3
 archive/unearthed_code.llsp3
+main.assembled.assembled.py
+__pycache__/hub_mgr.cpython-312.pyc
+__pycache__/main.cpython-312.pyc
+__pycache__/missions_mgr.cpython-312.pyc

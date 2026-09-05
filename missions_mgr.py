@@ -1,6 +1,7 @@
 from hub import light
 import color
 import runloop
+import time
 
 # ---------------------------
 # Mission registry
@@ -10,6 +11,7 @@ MISSION_MAP = {}       # name -> coroutine
 
 mission_index = -1
 pending_messages = []  # FIFO queue
+mission_state = {"active": False}
 
 
 def register_mission(name, fn):
@@ -112,14 +114,18 @@ async def on_message(name: str):
 
     fn = MISSION_MAP.get(name)
     if fn:
-        start_ms = time.ticks_ms()      # start time
-        await fn()                      # invoke mission
-        end_ms = time.ticks_ms()        # end time
+        mission_state["active"] = True
+        try:
+            start_ms = time.ticks_ms()      # start time
+            await fn()                      # invoke mission
+            end_ms = time.ticks_ms()        # end time
 
-        elapsed_ms = time.ticks_diff(end_ms, start_ms)
-        elapsed_sec = elapsed_ms / 1000
-        log.warn("msnmgr", "Mission Duration : {:.3f} s".format(elapsed_sec))
-        light_matrix.write(str(elapsed_sec))
+            elapsed_ms = time.ticks_diff(end_ms, start_ms)
+            elapsed_sec = elapsed_ms / 1000
+            log.warn("msnmgr", "Mission Duration : {:.3f} s".format(elapsed_sec))
+            light_matrix.write(str(elapsed_sec))
+        finally:
+            mission_state["active"] = False
     else:
         # Unknown broadcast, ignore politely
         await runloop.sleep_ms(10)

@@ -1,4 +1,5 @@
-from hub import motion_sensor, light_matrix, sound, button, battery_current
+from hub import motion_sensor, light_matrix, sound, button, battery_current, light
+import color
 import motor_pair
 import motor
 import runloop
@@ -16,6 +17,7 @@ async def on_tilt(face):
     """
     WHEN TILTED <face>
     """
+    note_activity()
     sound.beep(800, 200, 100)
     if face == motion_sensor.FRONT:
         log.warn("hub", "tilt:front")
@@ -29,12 +31,23 @@ async def on_tilt(face):
         log.warn("hub", "tilt:unknown")
 
 bot_shaken = 0
+INACTIVITY_TIMEOUT_MS = 5 * 60 * 1000
+last_activity_ms = 0
+
+
+def note_activity():
+    """Record a deliberate hub interaction for the idle shutdown timer."""
+    global last_activity_ms
+    last_activity_ms = time.ticks_ms()
+
+
 async def on_tap(gesture):
     """
     WHEN TAPPED / WHEN DOUBLE TAPPED / WHEN SHAKEN
     """
     global bot_shaken
 
+    note_activity()
     sound.beep(640, 200, 100)
     if gesture == motion_sensor.TAPPED:
         log.warn("hub", "tap:single")
@@ -52,17 +65,26 @@ async def on_tap(gesture):
 
 
 timer_pixel = 0
+
+
+def update_charge_indicator():
+    """Show red on the Bluetooth connect-button LED when charging is needed."""
+    battery_percent = battery_percent_from_mv(hub.battery_voltage())
+    if battery_percent < 60:
+        light.color(light.CONNECT, color.RED)
+
+
 async def on_timer():
     """
     WHEN TIMER > X (time-based event)
     Example: every N seconds, flash something or change speed.
     """
-    log.debug("hub", "on_timer")
+    update_charge_indicator()
     sound.beep(440, 200, 100)
+    return # intentional short-circuit to skip heartbeat indicator
     global timer_pixel
     x = timer_pixel % 5
     y = timer_pixel // 5
-    # logger.log("x =", x, "y =", y)
     light_matrix.set_pixel(x, y, 100)      # heartbeat indicator
     await runloop.sleep_ms(100)
     light_matrix.set_pixel(x, y, 0)        # heartbeat indicator
@@ -70,11 +92,13 @@ async def on_timer():
 
 
 async def on_left_press():
+    note_activity()
     log.warn("hub", "left_key_press")
     light_matrix.write(get_mission_number())
 
 
 async def on_right_press():
+    note_activity()
     log.warn("hub", "right_key_press")
     run_mission()
 
@@ -142,6 +166,8 @@ def battery_percent_from_mv(mv: int) -> int:
 # HUB EVENTs HANDLING
 # ------------------------------------------------------------
 async def hub_events_task():
+    global last_activity_ms
+
     # Initial state
     last_face = motion_sensor.up_face()
     last_gesture = motion_sensor.gesture()
@@ -151,12 +177,14 @@ async def hub_events_task():
     # Stop Timer Event
     TIMER_PERIOD_MS = 10000
     last_timer_ms = time.ticks_ms()
+    last_activity_ms = last_timer_ms
 
     log.warn("hub", "sys.version: {}".format(sys.version))
     log.warn("hub", "battery_voltage: {} mV -> {}%, battery_temperature: {} C".
           format(hub.battery_voltage(), battery_percent_from_mv(hub.battery_voltage()), hub.battery_temperature()))
     log.warn("hub", "battery_current: {} mA, usb_charge_current: {} mA".
           format(hub.battery_current(), hub.usb_charge_current()))
+    update_charge_indicator()
     # print("{}".format(distance_sensor.__dict__))
     # print("")
     # print("{}".format(hub.__dict__))
@@ -183,6 +211,17 @@ async def hub_events_task():
         if time.ticks_diff(now, last_timer_ms) >= TIMER_PERIOD_MS:
             await on_timer()
             last_timer_ms = now
+
+        # The heartbeat does not reset this timer. Do not shut down while a
+        # selected mission is queued or executing.
+        if (time.ticks_diff(now, last_activity_ms) >= INACTIVITY_TIMEOUT_MS
+                and not pending_messages
+                and not mission_state["active"]):
+            print("POWER OFF: five minutes of inactivity")
+            light_matrix.write("BYE")
+            await runloop.sleep_ms(250)
+            hub.power_off()
+            last_activity_ms = now
 
         # --------- Detect rising edge on LEFT ----------
         now_left_button = button.pressed(button.LEFT)
