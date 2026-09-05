@@ -1,5 +1,6 @@
 # LEGO slot:0 autostart
 print("BOOT 1: main.py started")  # TEMP diagnostic - bypasses async Logger entirely
+import hub
 
 default_mission = 'A'    # can be 'A', 'B', ... or -1 for auto
 
@@ -16,6 +17,29 @@ print("BOOT 2: logger constructed")  # TEMP diagnostic
 # Setup Robot Rig
 from robot_rig import *
 print("BOOT 3: robot_rig imported")  # TEMP diagnostic
+
+# robot_rig bundles robot_config into the assembled SPIKE program.
+allowed_device_uuids = RobotConfig.get("AllowedHubDeviceUuids", [])
+allowed_hardware_ids = RobotConfig.get("AllowedHubHardwareIds", [])
+current_device_uuid = hub.device_uuid()
+current_hardware_id = hub.hardware_id()
+
+print("BOOT 3a: device_uuid={}".format(current_device_uuid))
+print("BOOT 3b: hardware_id={}".format(current_hardware_id))
+
+device_uuid_allowed = (not allowed_device_uuids) or (current_device_uuid in allowed_device_uuids)
+hardware_id_allowed = (not allowed_hardware_ids) or (current_hardware_id in allowed_hardware_ids)
+
+if not (device_uuid_allowed and hardware_id_allowed):
+    print("BOOT STOP: Incompatible Hub, Check Whitelisting")
+    try:
+        from hub import light_matrix, sound
+        light_matrix.write("LOCKED")
+        sound.beep(220, 800, 80)
+    except Exception:
+        pass
+    raise SystemExit
+
 try:
     rig = RobotRig.FromConfig(RobotConfig)
 except Exception as exc:
