@@ -79,6 +79,9 @@ RobotConfig = {
     # SensorHub background sampling rate
     "SensorSampleIntervalMs": 20,
 
+    # Hub button hold duration that counts as "run" instead of navigation.
+    "LongPressMs": 600,
+
     # Arms
     "Arm1Port": "A",
     "Arm1MotorType": "Medium",  # often Medium motors used for arms

@@ -15,6 +15,12 @@ log.set_level(Logger.INFO)
 print("BOOT 2: logger constructed")  # TEMP diagnostic
 
 # Setup Robot Rig
+# Preload DriveBot's source dependencies at the entry-file level. The SPIKE
+# single-file assembler resolves these direct imports before it expands
+# robot_rig.py; nested duplicate imports are then removed from the bundle.
+from math_utils import *
+from pid import *
+from motion_profile import *
 from robot_rig import *
 print("BOOT 3: robot_rig imported")  # TEMP diagnostic
 

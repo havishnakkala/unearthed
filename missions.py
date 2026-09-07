@@ -6,8 +6,6 @@ from hub import light_matrix
 # MISSIONS
 # ------------------------------------------------------------
 
-missions_separator = 'C' # Mission that indicates end of test sessions
-
 @register
 async def mission_A():
     await UnitTests() # type: ignore
@@ -21,10 +19,7 @@ async def mission_B():
 
 @register
 async def mission_C():
-    print("Missions Separator")
-    global mission_index
-    mission_index = 0  # Reset to A 
-    light_matrix.write('A')
+    print("Mission C")
     return
 
 
