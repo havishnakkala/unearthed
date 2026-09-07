@@ -112,3 +112,39 @@ Change only one thing at a time.
 
 If we change speed, wait to change accuracy. If we change accuracy, wait to
 change the mission path. This helps us know which change helped the robot.
+
+## Power and Idle Time
+
+The unit-test menu does not stay open forever. If nobody presses a button for a
+while, the menu exits by itself. This helps the SPIKE Prime hub save power.
+
+The timeout is controlled by this setting in `robot_config.py`:
+
+```python
+"UnitTestMenuIdleExitMs": 2 * 60 * 1000
+```
+
+That means 2 minutes. Change the number if the team needs more or less time.
+
+## Copyright and Safety Notes
+
+Copyright (c) 2026 Sivaram Nakkala. All rights reserved.
+
+This robot code is made for learning, testing, and FLL robot practice. It is
+not a promise that the robot will always work the same way every time.
+
+Robots can behave differently because of:
+
+- battery level
+- loose wheels or attachments
+- mat bumps
+- floor grip
+- starting position
+- sensor noise
+- small code changes
+
+Always test the robot safely. Keep hands, hair, and loose parts away from
+moving wheels and arms.
+
+LEGO, SPIKE Prime, and FIRST LEGO League names belong to their owners. This
+team code is not an official LEGO or FIRST document.

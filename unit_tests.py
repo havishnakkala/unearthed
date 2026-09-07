@@ -1,4 +1,5 @@
 import runloop
+import time
 from hub import button, light_matrix, sound
 
 # The single-file SPIKE assembler may preload RobotConfig but leave this nested
@@ -525,8 +526,8 @@ async def _run_selected_test(index):
 async def UnitTests():
     """
     Interactive unit-test picker (replaces the old fixed run-everything loop).
-    Loops forever - use the hub's own Stop control to leave, same as any
-    other slot program.
+    Exits after UnitTestMenuIdleExitMs of no button input so Mission A can
+    finish and the hub's normal inactivity power-off can work.
     """
     global rig, log
 
@@ -539,13 +540,23 @@ async def UnitTests():
         return
 
     index = 0
+    idleExitMs = int(RobotConfig.get("UnitTestMenuIdleExitMs", 2 * 60 * 1000))
+    lastInputMs = time.ticks_ms()
     await _show_test_menu(index)
 
     while True:
+        nowMs = time.ticks_ms()
+        if idleExitMs > 0 and time.ticks_diff(nowMs, lastInputMs) >= idleExitMs:
+            log.warn("utest", "Unit test menu idle exit. idleExitMs=", idleExitMs)
+            light_matrix.write("BYE")
+            await runloop.sleep_ms(300)
+            return
+
         left = button.pressed(button.LEFT)
         right = button.pressed(button.RIGHT)
 
         if left and right:
+            lastInputMs = nowMs
             # A two-button chord is intentionally ignored to prevent an
             # accidental selection.
             while button.pressed(button.LEFT) or button.pressed(button.RIGHT):
@@ -553,6 +564,7 @@ async def UnitTests():
             await _show_test_menu(index)
 
         elif left or right:
+            lastInputMs = nowMs
             pressedButton = button.LEFT if left else button.RIGHT
             heldMs = 0
             longPress = False
@@ -579,6 +591,7 @@ async def UnitTests():
                 while button.pressed(button.LEFT) or button.pressed(button.RIGHT):
                     await runloop.sleep_ms(20)
                 await _run_selected_test(index)
+                lastInputMs = time.ticks_ms()
                 await _show_test_menu(index)
             else:
                 # Released before the long-press threshold -> quick nav tap.

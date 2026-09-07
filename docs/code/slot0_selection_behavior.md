@@ -24,6 +24,9 @@ change the selected mission.
 - A long press of either LEFT or RIGHT runs the displayed test.
 - Navigation wraps at both ends.
 - A two-button press is ignored.
+- If nobody presses a button for `RobotConfig["UnitTestMenuIdleExitMs"]`, the
+  unit-test menu exits so Mission A can finish and the normal hub inactivity
+  power-off can work.
 
 The current unit-test priority order is:
 
@@ -54,3 +57,15 @@ held for at least 600 ms   -> run displayed item
 
 An action is committed only once per press. A long press does not also perform
 its short-press navigation action.
+
+## Idle Exit and Power
+
+The hub will not enter low-power mode while the unit-test menu is running
+forever. To avoid that, `UnitTests()` returns after the configured idle time:
+
+```python
+"UnitTestMenuIdleExitMs": 2 * 60 * 1000
+```
+
+Set this to `0` only when you intentionally want the unit-test menu to stay open
+until the hub program is manually stopped.

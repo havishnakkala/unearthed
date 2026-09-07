@@ -25,6 +25,15 @@ from robot_rig import *
 print("BOOT 3: robot_rig imported")  # TEMP diagnostic
 
 # robot_rig bundles robot_config into the assembled SPIKE program.
+print("BOOT 3v: software={} version={} owner={}".format(
+    RobotConfig.get("SoftwareName", "Robot Software"),
+    RobotConfig.get("SoftwareVersion", "dev"),
+    RobotConfig.get("SoftwareOwner", "Unknown")
+))
+print("BOOT 3c: {}".format(
+    RobotConfig.get("SoftwareCopyright", "Copyright notice not configured")
+))
+
 allowed_device_uuids = RobotConfig.get("AllowedHubDeviceUuids", [])
 allowed_hardware_ids = RobotConfig.get("AllowedHubHardwareIds", [])
 current_device_uuid = hub.device_uuid()

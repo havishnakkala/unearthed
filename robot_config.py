@@ -49,6 +49,12 @@
 # robot_config.py
 # =========================
 RobotConfig = {
+    # Software identity - edit these when making a release for the robot.
+    "SoftwareName": "BioGlow Robot",
+    "SoftwareVersion": "0.4.0-turns",
+    "SoftwareOwner": "Sivaram Nakkala",
+    "SoftwareCopyright": "Copyright (c) 2026 Sivaram Nakkala. All rights reserved.",
+
     # Optional hub allowlist.
     # Leave empty lists to allow any SPIKE Prime hub.
     # Fill these after printing hub.device_uuid() / hub.hardware_id() once on each approved hub.
@@ -81,6 +87,11 @@ RobotConfig = {
 
     # Hub button hold duration that counts as "run" instead of navigation.
     "LongPressMs": 600,
+
+    # Unit-test menu exits after this many milliseconds without button input.
+    # This lets Mission A finish so the normal hub inactivity power-off logic
+    # can work. Set to 0 to keep the unit-test menu open forever.
+    "UnitTestMenuIdleExitMs": 2 * 60 * 1000,
 
     # Arms
     "Arm1Port": "A",
