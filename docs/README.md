@@ -21,6 +21,18 @@
 - [SPIKE App Releases](https://education.lego.com/en-us/downloads/spike-app/software/)
 - [Unearthed Points Table](unearthed.md)
 
+# Project Notice
+
+Copyright (c) 2026 Sivaram Nakkala. All rights reserved.
+
+This robot software is for learning, testing, and FLL robot practice. Test
+results can change because of battery level, mat position, wheel grip,
+attachments, and sensor noise. Always test safely and do not assume one good
+run proves every future run will be perfect.
+
+LEGO, SPIKE Prime, and FIRST LEGO League names belong to their owners. This
+project is team-created software and is not an official LEGO or FIRST document.
+
 
 # Non waitable Motor Pair APIs
 

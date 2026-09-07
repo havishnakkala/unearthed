@@ -86,7 +86,7 @@ pivot_status = drive.status(pivot_id)
 | UsePrecisionPulse | True | Uses short correction pulses inside the precision band instead of continuous motor command. This reduces ping-pong around the target. |
 | PrecisionPulseOnMs / PrecisionPulseOffMs | 45 / 80 | Pulse timing for inner-band correction. Short on-time nudges the robot; off-time lets gyro and robot motion settle. |
 | PrecisionMinTurnCommandPercent / PrecisionMaxTurnCommandPercent | 1.2 / 2 | Minimum and maximum correction in the inner precision band. |
-| PrecisionNoImproveCycles | 0 | Optional old-style temporary hold after no improvement. Test04 leaves this disabled and uses stable-final finish instead. |
+| PrecisionNoImproveCycles | 0 | Optional old-style temporary hold after no improvement. The turn unit tests leave this disabled and use stable-final finish instead. |
 | PrecisionNoImproveFinishCycles | 2 | Finishes the action if precision-band error fails to improve for this many controller cycles and is within PrecisionNoImproveFinishDeg. |
 | PrecisionNoImproveFinishDeg | 1.0 | Maximum stable-final completion error. Keeps the robot from pulsing forever when it is physically stable just outside SettleDeg. |
 | PrecisionImproveMinDeg | 0.1 | Minimum error reduction counted as real improvement during precision correction. |
