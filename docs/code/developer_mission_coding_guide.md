@@ -126,6 +126,31 @@ Avoid when:
 | TurnSpin | Open space, precise angle |
 | TurnPivot | Tight spaces, near models |
 
+Turn actions report the final drive status after `await drive.wait(id)`.
+Check `drive.status(id)` when a mission needs to distinguish `Done` from
+`Timeout`, `Stalled`, `WrongDirection`, or `SensorInvalid`.
+
+For competition-accurate turns, prefer relative gyro targets and the precision
+settle behavior:
+
+```python
+await drive.wait(drive.post(
+    Action="TurnSpin",
+    TargetYaw="Add:90",
+    MaxSpeedPercent=22,
+    SettleDeg=0.6,
+    SettleMs=100,
+    PrecisionNoImproveFinishCycles=2,
+    PrecisionNoImproveFinishDeg=1.0
+))
+```
+
+TurnSpin is usually the best choice for fast accurate heading changes. Use
+TurnPivot when the mission needs one side of the robot to sweep around a fixed
+wheel. If a turn gets stuck a few degrees from target, tune
+`FineMinTurnCommandPercent`; if it bounces after crossing target, tune
+`OvershootMaxTurnCommandPercent` or `TurnKd`.
+
 ---
 
 ### Square-Up Actions

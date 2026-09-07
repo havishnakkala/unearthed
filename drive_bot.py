@@ -4,9 +4,16 @@
 import runloop
 import motor_pair
 import motor
+import math
 from hub import button
 
-from pid import *
+from math_utils import *
+# The single-file SPIKE assembler may preload PID but leave this nested import
+# in the generated program. Import only when this module is running standalone.
+try:
+    PID
+except NameError:
+    from pid import *
 from motion_profile import *
 
 class DriveBot:
@@ -59,6 +66,7 @@ class DriveBot:
         self._queue = []
         self._nextActionId = 1
         self._actionStatus = {}
+        self._terminalStatuses = ("Done", "Timeout", "Stalled", "WrongDirection", "SensorInvalid")
 
         # current action
         self._currentActionId = None
@@ -76,6 +84,9 @@ class DriveBot:
         self._stallLastRightDeg = 0.0
         self._lastStallCheckMs = nowMs()
         self._lastStallYawDeg = 0.0
+        self._turnSettleStartMs = None
+        self._turnLastAbsError = None
+        self._turnWrongDirectionStartMs = None
 
         self._tickSeconds = 0.02
 
@@ -98,7 +109,7 @@ class DriveBot:
 
 
     async def wait(self, actionId):
-        while self._actionStatus.get(actionId, None) != "Done":
+        while self._actionStatus.get(actionId, None) not in self._terminalStatuses:
             await runloop.sleep_ms(20)
 
 
@@ -106,12 +117,16 @@ class DriveBot:
         while True:
             allDone = True
             for status in self._actionStatus.values():
-                if status != "Done":
+                if status not in self._terminalStatuses:
                     allDone = False
                     break
             if allDone:
                 return
             await runloop.sleep_ms(20)
+
+
+    def status(self, actionId):
+        return self._actionStatus.get(actionId, None)
 
 
     async def task(self):
@@ -136,6 +151,17 @@ class DriveBot:
             int(rightSpeed * self.rightPolarity),
             acceleration=int(acceleration)
         )
+
+    def _moveSpinTurn(self, turnSpeed, acceleration):
+        # Positive turnSpeed means positive project yaw. Wheel polarity is
+        # still applied once, inside _moveTank().
+        self._moveTank(-turnSpeed, turnSpeed, acceleration)
+
+    def _movePivotTurn(self, turnSpeed, side, acceleration):
+        if side == "Left":
+            self._moveTank(0, turnSpeed, acceleration)
+        else:
+            self._moveTank(-turnSpeed, 0, acceleration)
 
 
     def _distanceDegAbsolute(self):
@@ -236,9 +262,13 @@ class DriveBot:
             return False
 
         stall = self._stateArgs.get("Stall", {})
+        graceMs = int(stall.get("GraceMs", 700))
+        if elapsedMs(self._stateStartMs) < graceMs:
+            return False
+
         checkEveryMs = int(stall.get("CheckEveryMs", 250))
-        minYawChangeDeg = float(stall.get("MinYawChangeDeg", 2))
-        minCommand = float(stall.get("MinCommandDegPerSec", 150))
+        minYawChangeDeg = float(stall.get("MinYawChangeDeg", 1))
+        minCommand = float(stall.get("MinCommandDegPerSec", 180))
 
         if abs(commandedTurnDegPerSec) < minCommand:
             return False
@@ -288,15 +318,15 @@ class DriveBot:
             self._stateArgs["_LastPrintMs"] = self._stateStartMs
             self.sensors.resetWheelEncoders()
 
-    def _finishAction(self):
+    def _finishAction(self, status="Done"):
         stopModeName = self._stateArgs.get("StopMode", "Brake") if self._stateArgs else "Brake"
         motor_pair.stop(self.pairId, stop=self._stopModeValue(stopModeName))
 
         if self._currentActionId is not None:
-            self._actionStatus[self._currentActionId] = "Done"
+            self._actionStatus[self._currentActionId] = status
 
         if self.printDebug:
-            log.debug("drv", "DRIVE DONE:", self._currentActionId, self._stateName)
+            log.debug("drv", "DRIVE DONE:", self._currentActionId, self._stateName, "status=", status)
 
         self._currentActionId = None
         self._stateName = "Idle"
@@ -363,6 +393,30 @@ class DriveBot:
         self._stateArgs["_TargetDistanceDeg"] = mmToMotorDeg(distanceMm, self.wheelDiameterMm)
         self._stateArgs["_TargetYawDeg"] = self._resolveYaw(self._stateArgs.get("TargetYaw", "Keep"))
 
+        obstacle = self._stateArgs.get("ObstacleStop", {})
+        if not isinstance(obstacle, dict):
+            obstacle = {}
+
+        obstacleRequested = bool(obstacle.get("Enable", False))
+        sensorAttached = bool(getattr(self.sensors, "frontDistanceAttached", False))
+        self._stateArgs["_ObstacleStopEnabled"] = (
+            obstacleRequested and distanceMm > 0 and sensorAttached
+        )
+        self._stateArgs["_ObstacleStopDistanceMm"] = max(
+            0.0, float(obstacle.get("StopDistanceMm", 100))
+        )
+        self._stateArgs["_ObstacleClosingSamples"] = max(
+            2, int(obstacle.get("ClosingSamples", 3))
+        )
+        self._stateArgs["_ObstacleClosingToleranceMm"] = max(
+            0.0, float(obstacle.get("ClosingToleranceMm", 5))
+        )
+        self._stateArgs["_ObstacleDistanceHistory"] = []
+        self._stateArgs["_ObstacleApproachConfirmed"] = False
+
+        if obstacleRequested and not self._stateArgs["_ObstacleStopEnabled"]:
+            log.warn("drv", "DriveGyro obstacle stop inactive: requires forward drive and attached sensor.")
+
         maxPercent = float(self._stateArgs.get("MaxSpeedPercent", 60))
         minPercent = float(self._stateArgs.get("MinSpeedPercent", 15))
         accel = float(self._stateArgs.get("AccelDegPerSec2", 600))
@@ -378,6 +432,58 @@ class DriveBot:
         self._yawPid = PID(kp=yawKp, ki=yawKi, kd=yawKd)
         self._speedProfile = TrapezoidProfile(maxSpeed, minSpeed, accel, decel)
         self._speedProfile.reset()
+
+
+    def _updateDriveGyroObstacleStop(self):
+        """
+        Return (stopNow, availableMotorDeg, distanceMm).
+
+        availableMotorDeg is None until a closing approach is confirmed.
+        Only fresh, valid front-distance samples participate.
+        """
+        if not self._stateArgs.get("_ObstacleStopEnabled", False):
+            return False, None, None
+
+        if not self.sensors.frontDistanceValid():
+            if not self._stateArgs["_ObstacleApproachConfirmed"]:
+                self._stateArgs["_ObstacleDistanceHistory"] = []
+            return False, None, None
+
+        distanceMm = float(self.sensors.frontDistanceMm())
+        stopDistanceMm = self._stateArgs["_ObstacleStopDistanceMm"]
+
+        # Safety boundary: do not command another forward tick when a valid
+        # reading is already at or inside the requested clearance.
+        if distanceMm <= stopDistanceMm:
+            return True, 0.0, distanceMm
+
+        history = self._stateArgs["_ObstacleDistanceHistory"]
+        history.append(distanceMm)
+
+        sampleCount = self._stateArgs["_ObstacleClosingSamples"]
+        if len(history) > sampleCount:
+            history.pop(0)
+
+        if not self._stateArgs["_ObstacleApproachConfirmed"] and len(history) == sampleCount:
+            toleranceMm = self._stateArgs["_ObstacleClosingToleranceMm"]
+            isClosing = True
+
+            for index in range(1, len(history)):
+                if history[index] > history[index - 1] + toleranceMm:
+                    isClosing = False
+                    break
+
+            netClosingMm = history[0] - history[-1]
+            if isClosing and netClosingMm > toleranceMm:
+                self._stateArgs["_ObstacleApproachConfirmed"] = True
+                log.warn("drv", "DriveGyro obstacle approach confirmed. distanceMm=", distanceMm)
+
+        if not self._stateArgs["_ObstacleApproachConfirmed"]:
+            return False, None, distanceMm
+
+        availableMm = max(0.0, distanceMm - stopDistanceMm)
+        availableMotorDeg = abs(mmToMotorDeg(availableMm, self.wheelDiameterMm))
+        return False, availableMotorDeg, distanceMm
 
 
     def _tickDriveGyroDistance(self):
@@ -396,11 +502,39 @@ class DriveBot:
             self._finishAction()
             return
 
-        baseSpeed = self._speedProfile.nextSpeed(remainingDeg, self._tickSeconds)
+        (stopForObstacle,
+         obstacleRemainingDeg,
+         obstacleDistanceMm) = self._updateDriveGyroObstacleStop()
+
+        if stopForObstacle:
+            log.warn("drv", "DriveGyro: obstacle stop. distanceMm=", obstacleDistanceMm,
+                     "stopDistanceMm=", self._stateArgs["_ObstacleStopDistanceMm"])
+            self._finishAction()
+            return
+
+        profileRemainingDeg = remainingDeg
+        if obstacleRemainingDeg is not None:
+            profileRemainingDeg = min(profileRemainingDeg, obstacleRemainingDeg)
+
+        baseSpeed = self._speedProfile.nextSpeed(profileRemainingDeg, self._tickSeconds)
+
+        if obstacleRemainingDeg is not None:
+            decel = max(1.0, float(self._stateArgs.get("DecelDegPerSec2", 600)))
+            obstacleSpeedCap = math.sqrt(2.0 * decel * obstacleRemainingDeg)
+
+            # The ordinary profile enforces MinSpeedPercent while distance
+            # remains. Obstacle stopping must be able to go below that floor.
+            baseSpeed = min(baseSpeed, obstacleSpeedCap)
+            self._speedProfile.currentSpeed = baseSpeed
 
         yawNow = self.sensors.yawDeg()
         yawError = targetDirection * wrapDeg(self._stateArgs["_TargetYawDeg"] - yawNow)
         steeringCorrection = self._yawPid.update(yawError)
+
+        if obstacleRemainingDeg is not None:
+            # Near the obstacle, keep both logical wheel commands forward.
+            # Their average remains the distance-derived base speed.
+            steeringCorrection = clamp(steeringCorrection, -baseSpeed, baseSpeed)
 
         # Sign matches TurnSpin's confirmed right>left=turn-right convention:
         # correcting a rightward drift needs left>right (turn left).
@@ -414,6 +548,9 @@ class DriveBot:
         log.debug("drv", "DriveGyro: traveledDeg=", traveledDeg, "remainingDeg=", remainingDeg, 
                   "yawError=", yawError, "yawNow=", yawNow)
         log.debug("drv", "DriveGyro: leftSpeed=", leftSpeed, "rightSpeed=", rightSpeed, "maxAllowed=", maxAllowed)
+        if obstacleRemainingDeg is not None:
+            log.debug("drv", "DriveGyro obstacle: distanceMm=", obstacleDistanceMm,
+                      "availableDeg=", obstacleRemainingDeg, "baseSpeed=", baseSpeed)
         
         self._moveTank(
             targetDirection * leftSpeed,
@@ -428,109 +565,390 @@ class DriveBot:
 
 
     # ---- Drive: TurnSpin ----
-    def _setupTurnSpin(self):
-        self._stateArgs["_TargetYawDeg"] = self._resolveYaw(self._stateArgs.get("TargetYaw", "Add:90"))
+    def _setupTurnCommon(self, defaultTargetYaw, defaultMaxSpeedPercent, defaultKp, defaultKd):
+        self._stateArgs["_TargetYawDeg"] = self._resolveYaw(self._stateArgs.get("TargetYaw", defaultTargetYaw))
 
-        maxPercent = float(self._stateArgs.get("MaxSpeedPercent", 55))
-        minPercent = float(self._stateArgs.get("MinSpeedPercent", 15))
+        maxPercent = float(self._stateArgs.get("MaxSpeedPercent", defaultMaxSpeedPercent))
+        minPercent = float(self._stateArgs.get("MinSpeedPercent", 0))
         accel = float(self._stateArgs.get("AccelDegPerSec2", 700))
         decel = float(self._stateArgs.get("DecelDegPerSec2", 700))
 
         maxSpeed = self._percentToDegPerSec(maxPercent)
         minSpeed = self._percentToDegPerSec(minPercent)
 
-        self._yawPid = PID(kp=1.6, ki=0.0, kd=0.05)
+        kp = float(self._stateArgs.get("TurnKp", defaultKp))
+        kd = float(self._stateArgs.get("TurnKd", defaultKd))
+
+        self._yawPid = PID(kp=kp, ki=0.0, kd=kd)
         self._speedProfile = TrapezoidProfile(maxSpeed, minSpeed, accel, decel)
         self._speedProfile.reset()
+        self._turnSettleStartMs = None
+        self._turnLastAbsError = None
+        self._turnLastYawError = None
+        self._turnHasOvershot = False
+        self._turnWrongDirectionStartMs = None
+        self._turnPrecisionPulseStartMs = None
+        self._turnPrecisionPulseActive = True
+        self._turnNearSettleStartMs = None
+        self._turnNearSettleLastError = None
+        self._turnPrecisionLastAbsError = None
+        self._turnPrecisionNoImproveCount = 0
+        self._turnPrecisionHoldStartMs = None
+        self._turnStableFinalLastAbsError = None
+        self._turnStableFinalNoImproveCount = 0
 
 
-    def _tickTurnSpin(self):
+    def _signOf(self, value):
+        if value > 0:
+            return 1
+        if value < 0:
+            return -1
+        return 0
+
+
+    def _updateTurnOvershoot(self, yawError, settleDeciDeg):
+        errorSign = self._signOf(yawError)
+        lastSign = self._signOf(self._turnLastYawError) if self._turnLastYawError is not None else 0
+
+        if errorSign != 0 and lastSign != 0 and errorSign != lastSign:
+            self._turnHasOvershot = True
+
+        if abs(yawError) > (settleDeciDeg * 3.0):
+            self._turnHasOvershot = False
+
+        self._turnLastYawError = yawError
+
+
+    def _applyTurnMinCommand(self, turnSpeed, speedCap, yawError, settleDeciDeg):
+        minPercent = float(self._stateArgs.get("MinTurnCommandPercent", 3))
+        minCommand = self._percentToDegPerSec(minPercent)
+        minCommandStartDeciDeg = float(self._stateArgs.get("MinTurnCommandStartDeg", 6)) * 10.0
+        if minCommand <= 0 or abs(yawError) <= settleDeciDeg:
+            return turnSpeed
+        if abs(yawError) < minCommandStartDeciDeg:
+            return turnSpeed
+        if abs(turnSpeed) <= 0 or abs(turnSpeed) >= minCommand:
+            return turnSpeed
+        if speedCap < minCommand:
+            return turnSpeed
+        return minCommand if turnSpeed > 0 else -minCommand
+
+
+    def _applyTurnFineCorrection(self, turnSpeed, speedCap, yawError, settleDeciDeg):
+        absError = abs(yawError)
+        if absError <= settleDeciDeg:
+            self._turnPrecisionPulseStartMs = None
+            self._turnPrecisionLastAbsError = None
+            self._turnPrecisionNoImproveCount = 0
+            self._turnPrecisionHoldStartMs = None
+            return 0
+
+        fineBandDeciDeg = float(self._stateArgs.get("FineCorrectionDeg", 6.0)) * 10.0
+        precisionBandDeciDeg = float(self._stateArgs.get("PrecisionCorrectionDeg", 2.0)) * 10.0
+        if absError > fineBandDeciDeg:
+            self._turnPrecisionPulseStartMs = None
+            self._turnPrecisionLastAbsError = None
+            self._turnPrecisionNoImproveCount = 0
+            self._turnPrecisionHoldStartMs = None
+            return turnSpeed
+
+        sign = self._signOf(yawError)
+        if sign == 0:
+            return 0
+
+        if absError <= precisionBandDeciDeg:
+            noImproveCycles = int(self._stateArgs.get("PrecisionNoImproveCycles", 2))
+            improveDeciDeg = float(self._stateArgs.get("PrecisionImproveMinDeg", 0.1)) * 10.0
+            holdMs = int(self._stateArgs.get("PrecisionNoImproveHoldMs", 120))
+
+            if self._turnPrecisionHoldStartMs is not None:
+                if elapsedMs(self._turnPrecisionHoldStartMs) < holdMs:
+                    return 0
+                self._turnPrecisionHoldStartMs = None
+                self._turnPrecisionLastAbsError = absError
+                self._turnPrecisionNoImproveCount = 0
+
+            if self._turnPrecisionLastAbsError is None:
+                self._turnPrecisionLastAbsError = absError
+                self._turnPrecisionNoImproveCount = 0
+            elif absError < (self._turnPrecisionLastAbsError - improveDeciDeg):
+                self._turnPrecisionLastAbsError = absError
+                self._turnPrecisionNoImproveCount = 0
+            else:
+                self._turnPrecisionNoImproveCount += 1
+                self._turnPrecisionLastAbsError = absError
+
+            if noImproveCycles > 0 and self._turnPrecisionNoImproveCount >= noImproveCycles:
+                self._turnPrecisionHoldStartMs = nowMs()
+                self._turnPrecisionPulseStartMs = None
+                self._turnPrecisionPulseActive = True
+                self._turnPrecisionNoImproveCount = 0
+                return 0
+
+            usePulse = bool(self._stateArgs.get("UsePrecisionPulse", True))
+            if usePulse:
+                onMs = int(self._stateArgs.get("PrecisionPulseOnMs", 45))
+                offMs = int(self._stateArgs.get("PrecisionPulseOffMs", 120))
+                if self._turnPrecisionPulseStartMs is None:
+                    self._turnPrecisionPulseStartMs = nowMs()
+                    self._turnPrecisionPulseActive = True
+
+                pulseAgeMs = elapsedMs(self._turnPrecisionPulseStartMs)
+                if self._turnPrecisionPulseActive and pulseAgeMs >= onMs:
+                    self._turnPrecisionPulseStartMs = nowMs()
+                    self._turnPrecisionPulseActive = False
+                    return 0
+                if not self._turnPrecisionPulseActive:
+                    if pulseAgeMs < offMs:
+                        return 0
+                    self._turnPrecisionPulseStartMs = nowMs()
+                    self._turnPrecisionPulseActive = True
+
+            minPercent = float(self._stateArgs.get("PrecisionMinTurnCommandPercent", 1.2))
+            maxPercent = float(self._stateArgs.get("PrecisionMaxTurnCommandPercent", 2.0))
+        else:
+            self._turnPrecisionPulseStartMs = None
+            self._turnPrecisionLastAbsError = None
+            self._turnPrecisionNoImproveCount = 0
+            self._turnPrecisionHoldStartMs = None
+            minPercent = float(self._stateArgs.get("FineMinTurnCommandPercent", 4.0))
+            maxPercent = float(self._stateArgs.get("FineMaxTurnCommandPercent", 5.0))
+
+        maxCommand = self._percentToDegPerSec(maxPercent)
+        if self._turnHasOvershot:
+            overshootMaxPercent = float(self._stateArgs.get("OvershootMaxTurnCommandPercent", maxPercent))
+            maxCommand = min(maxCommand, self._percentToDegPerSec(overshootMaxPercent))
+
+        effectiveMax = min(abs(speedCap), maxCommand)
+        if effectiveMax <= 0:
+            return turnSpeed
+
+        turnSpeed = clamp(turnSpeed, -effectiveMax, effectiveMax)
+
+        minCommand = min(self._percentToDegPerSec(minPercent), effectiveMax)
+        if abs(turnSpeed) < minCommand:
+            return sign * minCommand
+
+        return turnSpeed
+
+
+    def _turnYawValid(self, actionName):
+        if not self.sensors.yawValid():
+            log.warn("drv", actionName + ": yaw sensor invalid or stale.")
+            self._finishAction("SensorInvalid")
+            return False
+        return True
+
+
+    def _turnStableFinalDone(self, actionName, yawError, settleDeciDeg):
+        finishDeciDeg = float(self._stateArgs.get("PrecisionNoImproveFinishDeg", 0)) * 10.0
+        if finishDeciDeg <= settleDeciDeg:
+            return False
+
+        absError = abs(yawError)
+        if absError <= settleDeciDeg or absError > finishDeciDeg:
+            self._turnStableFinalLastAbsError = None
+            self._turnStableFinalNoImproveCount = 0
+            return False
+
+        improveDeciDeg = float(self._stateArgs.get("PrecisionImproveMinDeg", 0.1)) * 10.0
+        finishCycles = int(self._stateArgs.get("PrecisionNoImproveFinishCycles", 2))
+
+        if self._turnStableFinalLastAbsError is None:
+            self._turnStableFinalLastAbsError = absError
+            self._turnStableFinalNoImproveCount = 0
+            return False
+
+        if absError < (self._turnStableFinalLastAbsError - improveDeciDeg):
+            self._turnStableFinalLastAbsError = absError
+            self._turnStableFinalNoImproveCount = 0
+            return False
+
+        self._turnStableFinalLastAbsError = absError
+        self._turnStableFinalNoImproveCount += 1
+        if finishCycles <= 0 or self._turnStableFinalNoImproveCount < finishCycles:
+            return False
+
+        self._moveTank(0, 0, self._stateArgs.get("AccelDegPerSec2", 700))
+        log.warn("drv", actionName + ": stable-final done. yawError=", yawError,
+                 "settleDeciDeg=", settleDeciDeg,
+                 "finishDeciDeg=", finishDeciDeg,
+                 "noImproveCycles=", finishCycles)
+        self._finishAction("Done")
+        return True
+
+
+    def _turnSettled(self, actionName, yawError, settleDeciDeg):
+        settleMs = int(self._stateArgs.get("SettleMs", 80))
+        if abs(yawError) > settleDeciDeg:
+            self._turnSettleStartMs = None
+        else:
+            self._turnNearSettleStartMs = None
+            self._turnNearSettleLastError = None
+
+            if self._turnSettleStartMs is None:
+                self._turnSettleStartMs = nowMs()
+
+            if elapsedMs(self._turnSettleStartMs) < settleMs:
+                self._moveTank(0, 0, self._stateArgs.get("AccelDegPerSec2", 700))
+                return True
+
+            log.warn("drv", actionName + ": done. yawError=", yawError,
+                     "settleDeciDeg=", settleDeciDeg, "settleMs=", settleMs)
+            self._finishAction("Done")
+            return True
+
+        nearSettleDeciDeg = float(self._stateArgs.get("NearSettleDeg", 0)) * 10.0
+        if nearSettleDeciDeg <= settleDeciDeg or abs(yawError) > nearSettleDeciDeg:
+            self._turnNearSettleStartMs = None
+            self._turnNearSettleLastError = None
+            return False
+
+        nearSettleMs = int(self._stateArgs.get("NearSettleMs", 300))
+        nearMaxChangeDeciDeg = float(self._stateArgs.get("NearSettleMaxChangeDeg", 0.2)) * 10.0
+
+        if self._turnNearSettleStartMs is None:
+            self._turnNearSettleStartMs = nowMs()
+            self._turnNearSettleLastError = yawError
+
+        nearErrorChange = abs(yawError - self._turnNearSettleLastError)
+        if nearErrorChange > nearMaxChangeDeciDeg:
+            self._turnNearSettleStartMs = nowMs()
+            self._turnNearSettleLastError = yawError
+
+        if elapsedMs(self._turnNearSettleStartMs) < nearSettleMs:
+            self._moveTank(0, 0, self._stateArgs.get("AccelDegPerSec2", 700))
+            return True
+
+        log.warn("drv", actionName + ": near-settle done. yawError=", yawError,
+                 "settleDeciDeg=", settleDeciDeg,
+                 "nearSettleDeciDeg=", nearSettleDeciDeg,
+                 "nearSettleMs=", nearSettleMs)
+        self._finishAction("Done")
+        return True
+
+
+    def _turnWrongDirection(self, actionName, yawError, turnSpeed):
+        guard = self._stateArgs.get("WrongDirection", {})
+        if guard is False:
+            self._turnLastAbsError = abs(yawError)
+            self._turnWrongDirectionStartMs = None
+            return False
+        if not isinstance(guard, dict):
+            guard = {}
+
+        minCommand = float(guard.get("MinCommandDegPerSec", 150))
+        growthDeciDeg = float(guard.get("GrowthDeg", 3)) * 10.0
+        durationMs = int(guard.get("DurationMs", 220))
+        absError = abs(yawError)
+
+        if self._turnLastAbsError is None:
+            self._turnLastAbsError = absError
+            return False
+
+        growing = abs(turnSpeed) >= minCommand and absError > (self._turnLastAbsError + growthDeciDeg)
+        self._turnLastAbsError = absError
+
+        if not growing:
+            self._turnWrongDirectionStartMs = None
+            return False
+
+        if self._turnWrongDirectionStartMs is None:
+            self._turnWrongDirectionStartMs = nowMs()
+            return False
+
+        if elapsedMs(self._turnWrongDirectionStartMs) < durationMs:
+            return False
+
+        log.warn("drv", actionName + ": wrong direction detected. yawError=", yawError,
+                 "turnSpeed=", turnSpeed)
+        self._finishAction("WrongDirection")
+        return True
+
+
+    def _tickTurnCommon(self, actionName):
         timeoutMs = int(self._stateArgs.get("TimeoutMs", 2500))
-        settleDeg = float(self._stateArgs.get("SettleDeg", 2)) * 10.0
-        
+        settleDeciDeg = float(self._stateArgs.get("SettleDeg", 2)) * 10.0
+
         if elapsedMs(self._stateStartMs) > timeoutMs:
-            log.warn("drv", "TurnSpin: timeout. timeoutMs=", timeoutMs)
-            self._finishAction()
-            return
+            log.warn("drv", actionName + ": timeout. timeoutMs=", timeoutMs)
+            self._finishAction("Timeout")
+            return None
+
+        if not self._turnYawValid(actionName):
+            return None
 
         yawNow = self.sensors.yawDeg()
         yawError = wrapDeg(self._stateArgs["_TargetYawDeg"] - yawNow)
-        if abs(yawError) <= settleDeg:
-            log.warn("drv", "TurnSpin: done. yawError=", yawError, "settleDeciDeg=", settleDeg)
-            self._finishAction()
-            return
+        if self._turnSettled(actionName, yawError, settleDeciDeg):
+            return None
+        if self._turnStableFinalDone(actionName, yawError, settleDeciDeg):
+            return None
+        self._updateTurnOvershoot(yawError, settleDeciDeg)
 
         remaining = abs(yawError)
-        speedCap = self._speedProfile.nextSpeed(remaining, self._tickSeconds)
+        profileRemaining = remaining * float(self._stateArgs.get("TurnProfileRemainingScale", 0.1))
+        speedCap = self._speedProfile.nextSpeed(profileRemaining, self._tickSeconds)
         turnSpeed = self._yawPid.update(yawError)
         turnSpeed = clamp(turnSpeed, -speedCap, speedCap)
+        turnSpeed = self._applyTurnMinCommand(turnSpeed, speedCap, yawError, settleDeciDeg)
+        turnSpeed = self._applyTurnFineCorrection(turnSpeed, speedCap, yawError, settleDeciDeg)
 
-        log.info("drv", "TurnSpin: remaining=", remaining, "speedCap=", speedCap, 
+        if self._turnWrongDirection(actionName, yawError, turnSpeed):
+            return None
+
+        return yawNow, yawError, remaining, speedCap, turnSpeed
+
+
+    def _setupTurnSpin(self):
+        self._setupTurnCommon("Add:90", 25, 0.65, 0.02)
+
+
+    def _tickTurnSpin(self):
+        turnState = self._tickTurnCommon("TurnSpin")
+        if turnState is None:
+            return
+
+        yawNow, yawError, remaining, speedCap, turnSpeed = turnState
+
+        log.info("drv", "TurnSpin: remaining=", remaining, "speedCap=", speedCap,
                  "turnSpeed=", turnSpeed, "yawError=", yawError,
                  "_TargetYawDeg=", self._stateArgs["_TargetYawDeg"],
                  "yawNow=", yawNow)
-        self._moveTank(turnSpeed, -turnSpeed, self._stateArgs.get("AccelDegPerSec2", 700))
+        self._moveSpinTurn(turnSpeed, self._stateArgs.get("AccelDegPerSec2", 700))
 
         if self._stallCheckYaw(turnSpeed):
             log.warn("drv", "TurnSpin: stall detected, stopping.")
-            self._finishAction()
+            self._finishAction("Stalled")
 
 
     # ---- Drive: TurnPivot ----
     def _setupTurnPivot(self):
         self._stateArgs["Side"] = self._stateArgs.get("Side", "Left")
-        self._stateArgs["_TargetYawDeg"] = self._resolveYaw(self._stateArgs.get("TargetYaw", "Add:45"))
+        if self._stateArgs["Side"] not in ("Left", "Right"):
+            log.warn("drv", "TurnPivot: invalid Side, using Left. Side=", self._stateArgs["Side"])
+            self._stateArgs["Side"] = "Left"
 
-        maxPercent = float(self._stateArgs.get("MaxSpeedPercent", 55))
-        minPercent = float(self._stateArgs.get("MinSpeedPercent", 15))
-        accel = float(self._stateArgs.get("AccelDegPerSec2", 700))
-        decel = float(self._stateArgs.get("DecelDegPerSec2", 700))
-
-        maxSpeed = self._percentToDegPerSec(maxPercent)
-        minSpeed = self._percentToDegPerSec(minPercent)
-
-        self._yawPid = PID(kp=1.6, ki=0.0, kd=0.05)
-        self._speedProfile = TrapezoidProfile(maxSpeed, minSpeed, accel, decel)
-        self._speedProfile.reset()
+        self._setupTurnCommon("Add:45", 25, 0.65, 0.02)
 
 
     def _tickTurnPivot(self):
-        timeoutMs = int(self._stateArgs.get("TimeoutMs", 2500))
-        settleDeg = float(self._stateArgs.get("SettleDeg", 2)) * 10.0       # yaw is in deci degrees
-
-        if elapsedMs(self._stateStartMs) > timeoutMs:
-            log.warn("drv", "TurnPivot: timeout. timeoutMs=", timeoutMs)
-            self._finishAction()
+        turnState = self._tickTurnCommon("TurnPivot")
+        if turnState is None:
             return
 
-        yawNow = self.sensors.yawDeg()
-        yawError = wrapDeg(self._stateArgs["_TargetYawDeg"] - yawNow)
-        if abs(yawError) <= settleDeg:
-            log.warn("drv", "TurnPivot: done. yawError=", yawError, "settleDeciDeg=", settleDeg)
-            self._finishAction()
-            return
+        yawNow, yawError, remaining, speedCap, pivotSpeed = turnState
 
-        remaining = abs(yawError)
-        speedCap = self._speedProfile.nextSpeed(remaining, self._tickSeconds)
-        pivotSpeed = self._yawPid.update(yawError)
-        pivotSpeed = clamp(pivotSpeed, -speedCap, speedCap)
-
-        if self._stateArgs["Side"] == "Left":
-            leftSpeed = 0
-            rightSpeed = int(-pivotSpeed)
-        else:
-            leftSpeed = int(pivotSpeed)
-            rightSpeed = 0
-
-        log.info("drv", "TurnPivot: remaining=", remaining, "speedCap=", speedCap, 
+        log.info("drv", "TurnPivot: remaining=", remaining, "speedCap=", speedCap,
                  "pivotSpeed=", pivotSpeed, "yawError=", yawError,
                  "_TargetYawDeg=", self._stateArgs["_TargetYawDeg"],
                  "yawNow=", yawNow, "Side=", self._stateArgs["Side"])
-        self._moveTank(leftSpeed, rightSpeed, self._stateArgs.get("AccelDegPerSec2", 700))
+        self._movePivotTurn(pivotSpeed, self._stateArgs["Side"],
+                            self._stateArgs.get("AccelDegPerSec2", 700))
 
         if self._stallCheckYaw(pivotSpeed):
             log.warn("drv", "TurnPivot: stall detected, stopping.")
-            self._finishAction()
+            self._finishAction("Stalled")
 
 
     # ---- Drive: WallSquareUp ----

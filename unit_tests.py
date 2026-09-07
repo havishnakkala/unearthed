@@ -1,6 +1,13 @@
 import runloop
 from hub import button, light_matrix, sound
 
+# The single-file SPIKE assembler may preload RobotConfig but leave this nested
+# import in the generated program. Import only when running this module standalone.
+try:
+    RobotConfig
+except NameError:
+    from robot_config import RobotConfig
+
 # ------------------------------------------------------------
 # Small helper: wait for both actions (drive + arms)
 # ------------------------------------------------------------
@@ -13,11 +20,11 @@ async def WaitDriveAndArms(driveActionId, armsActionId):
 
 
 # ------------------------------------------------------------
-# TEST 01: Calibrate everything (easy first test)
+# UNIT TEST: Calibrate everything (easy first test)
 # ------------------------------------------------------------
-async def Test01_CalibrateAll():
+async def UnitTest_CalibrateAll():
     global rig, log    
-    log.debug("utest", "Running Test01_CalibrateAll")
+    log.debug("utest", "Running UnitTest_CalibrateAll")
     
     # 1) Drive calibration prints sensors
     d1 = rig.drive.post(
@@ -34,11 +41,11 @@ async def Test01_CalibrateAll():
 
 
 # ------------------------------------------------------------
-# TEST 02: Arms basic moves (MoveTo + MoveBy)
+# UNIT TEST: Arms basic moves (MoveTo + MoveBy)
 # ------------------------------------------------------------
-async def Test02_ArmsBasicMoves():
+async def UnitTest_ArmsBasicMoves():
     global rig, log    
-    log.debug("utest", "Running Test02_ArmsBasicMoves")
+    log.debug("utest", "Running UnitTest_ArmsBasicMoves")
 
     a0 = rig.arms.post(Action="ArmsCalibrateZero")
     await rig.arms.wait(a0)
@@ -81,11 +88,11 @@ async def Test02_ArmsBasicMoves():
 
 
 # ------------------------------------------------------------
-# TEST 03: Drive straight with gyro, slow then faster (profile + PID)
+# UNIT TEST: Drive straight with gyro, slow then faster (profile + PID)
 # ------------------------------------------------------------
-async def Test03_DriveStraightGyro():
+async def UnitTest_DriveStraightGyro():
     global rig, log    
-    log.debug("utest", "Running Test03_DriveStraightGyro")
+    log.debug("utest", "Running UnitTest_DriveStraightGyro")
 
     # Slow + careful
     d1 = rig.drive.post(
@@ -99,7 +106,13 @@ async def Test03_DriveStraightGyro():
         YawKp=1.2,
         YawKd=0.15,
         TimeoutMs=3000,
-        StopMode="Brake"
+        StopMode="Brake",
+        ObstacleStop={
+            "Enable": True,
+            "StopDistanceMm": 100,
+            "ClosingSamples": 3,
+            "ClosingToleranceMm": 5
+        }
     )
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
@@ -160,112 +173,142 @@ async def Test03_DriveStraightGyro():
 
 
 # ------------------------------------------------------------
-# TEST 04: Turns (Spin + Pivot)
+# UNIT TEST HELPERS: Turn actions
 # ------------------------------------------------------------
-async def Test04_Turns():
-    global rig, log    
-    log.debug("utest", "Running Test04_Turns")
-
-    # Spin 0 (ineffective when already at 0)
-    d1 = rig.drive.post(
-        Action="TurnSpin",
-        TargetYaw="Set:0",
-        MaxSpeedPercent=25,
-        MinSpeedPercent=0,
-        AccelDegPerSec2=800,
-        DecelDegPerSec2=800,
-        SettleDeg=0.4,
-        TimeoutMs=3000,
-        StopMode="Brake"
-    )
-    await rig.drive.wait(d1)
+async def _run_turn_case(label, **args):
+    global rig, log
+    log.warn("utest", "TURN CASE START:", label)
+    actionId = rig.drive.post(**args)
+    await rig.drive.wait(actionId)
+    log.warn("utest", "TURN CASE END:", label, "status=", rig.drive.status(actionId))
     await runloop.sleep_ms(300)
 
-    if True:
-        # Spin right 90
-        d1 = rig.drive.post(
-            Action="TurnSpin",
-            TargetYaw="Add:90",
-            MaxSpeedPercent=25,
-            MinSpeedPercent=0,
-            AccelDegPerSec2=800,
-            DecelDegPerSec2=800,
-            SettleDeg=0.4,
-            TimeoutMs=3000,
-            StopMode="Brake"
-        )
-        await rig.drive.wait(d1)
-        await runloop.sleep_ms(300)
-    
-        # Spin back left 90
-        d2 = rig.drive.post(
-            Action="TurnSpin",
-            TargetYaw="Add:-90",
-            MaxSpeedPercent=25,
-            TimeoutMs=3000,
-            StopMode="Brake"
-        )
-        await rig.drive.wait(d2)
-        await runloop.sleep_ms(300)
+
+def _turn_common_args():
+    return {
+        "MaxSpeedPercent": 22,
+        "MinSpeedPercent": 0,
+        "MinTurnCommandPercent": 3,
+        "MinTurnCommandStartDeg": 6,
+        "FineCorrectionDeg": 6,
+        "FineMinTurnCommandPercent": 4,
+        "FineMaxTurnCommandPercent": 5,
+        "PrecisionCorrectionDeg": 1,
+        "UsePrecisionPulse": True,
+        "PrecisionPulseOnMs": 45,
+        "PrecisionPulseOffMs": 80,
+        "PrecisionMinTurnCommandPercent": 1.2,
+        "PrecisionMaxTurnCommandPercent": 2,
+        "PrecisionNoImproveCycles": 0,
+        "PrecisionNoImproveFinishCycles": 2,
+        "PrecisionNoImproveFinishDeg": 1.0,
+        "PrecisionImproveMinDeg": 0.1,
+        "PrecisionNoImproveHoldMs": 120,
+        "OvershootMaxTurnCommandPercent": 3,
+        "AccelDegPerSec2": 500,
+        "DecelDegPerSec2": 1000,
+        "TurnKp": 0.75,
+        "TurnKd": 0.035,
+        "SettleDeg": 0.6,
+        "SettleMs": 100,
+        "NearSettleDeg": 0,
+        "NearSettleMs": 300,
+        "NearSettleMaxChangeDeg": 0.2,
+        "TimeoutMs": 4500,
+        "StopMode": "Brake",
+        "Stall": {"GraceMs": 900, "CheckEveryMs": 300,
+                  "MinYawChangeDeg": 1, "MinCommandDegPerSec": 180},
+        "WrongDirection": {"GrowthDeg": 4, "DurationMs": 260,
+                           "MinCommandDegPerSec": 180}
+    }
 
 
-    if True:
-        # Pivot right 90
-        d3 = rig.drive.post(
-            Action="TurnPivot",
-            Side="Right",
-            TargetYaw="Add:90",
-            MaxSpeedPercent=55,
-            TimeoutMs=3000,
-            StopMode="Brake"
-        )
-        await rig.drive.wait(d3)
-        await runloop.sleep_ms(300)
-        
-        # Pivot right -90
-        d4 = rig.drive.post(
-            Action="TurnPivot",
-            Side="Right",
-            TargetYaw="Add:-90",
-            MaxSpeedPercent=55,
-            TimeoutMs=3000,
-            StopMode="Brake"
-        )
-        await rig.drive.wait(d4)
-        await runloop.sleep_ms(300)
+async def UnitTest_TurnSpin():
+    global rig, log
+    log.debug("utest", "Running UnitTest_TurnSpin")
 
-    if True:
-        # Pivot left 90
-        d3 = rig.drive.post(
-            Action="TurnPivot",
-            Side="Left",
-            TargetYaw="Add:90",
-            MaxSpeedPercent=40,
-            TimeoutMs=3000,
-            StopMode="Brake"
-        )
-        await rig.drive.wait(d3)
-        await runloop.sleep_ms(300)
+    common = _turn_common_args()
 
-        # Pivot left -90
-        d4 = rig.drive.post(
-            Action="TurnPivot",
-            Side="Left",
-            TargetYaw="Add:-90",
-            MaxSpeedPercent=40,
-            TimeoutMs=3000,
-            StopMode="Brake"
-        )
-        await rig.drive.wait(d4)
-        await runloop.sleep_ms(300)
+    await _run_turn_case(
+        "Spin Add:+90",
+        Action="TurnSpin",
+        TargetYaw="Add:90",
+        **common
+    )
 
+    await _run_turn_case(
+        "Spin Add:-90",
+        Action="TurnSpin",
+        TargetYaw="Add:-90",
+        **common
+    )
+
+    await _run_turn_case(
+        "Spin Add:-90",
+        Action="TurnSpin",
+        TargetYaw="Add:-90",
+        **common
+    )
+
+    await _run_turn_case(
+        "Spin Add:+90",
+        Action="TurnSpin",
+        TargetYaw="Add:+90",
+        **common
+    )
+
+
+async def UnitTest_TurnPivot():
+    global rig, log
+    log.debug("utest", "Running UnitTest_TurnPivot")
+
+    common = _turn_common_args()
+    pivotCommon = dict(common)
+    pivotCommon["MaxSpeedPercent"] = 25
+    pivotCommon["TurnKp"] = 0.70
+    pivotCommon["TurnKd"] = 0.03
+    pivotCommon["TimeoutMs"] = 5500
+    pivotCommon["Stall"] = {"GraceMs": 1200, "CheckEveryMs": 350,
+                            "MinYawChangeDeg": 1, "MinCommandDegPerSec": 180}
+
+    await _run_turn_case(
+        "Pivot Right Add:+90",
+        Action="TurnPivot",
+        Side="Right",
+        TargetYaw="Add:90",
+        **pivotCommon
+    )
+
+    await _run_turn_case(
+        "Pivot Right Add:-90",
+        Action="TurnPivot",
+        Side="Right",
+        TargetYaw="Add:-90",
+        **pivotCommon
+    )
+
+    await _run_turn_case(
+        "Pivot Left Add:+90",
+        Action="TurnPivot",
+        Side="Left",
+        TargetYaw="Add:90",
+        **pivotCommon
+    )
+
+    await _run_turn_case(
+        "Pivot Left Add:-90",
+        Action="TurnPivot",
+        Side="Left",
+        TargetYaw="Add:-90",
+        **pivotCommon
+    )
 
 # ------------------------------------------------------------
-# TEST 05: Wall square up (requires a wall!)
+# UNIT TEST: Wall square up (requires a wall!)
 # ------------------------------------------------------------
-async def Test05_WallSquareUp():
+async def UnitTest_WallSquareUp():
     global rig, log    
-    log.debug("utest", "Running Test05_WallSquareUp")
+    log.debug("utest", "Running UnitTest_WallSquareUp")
     log.debug("utest", "Put robot facing a straight wall, then start.")
 
     d1 = rig.drive.post(
@@ -281,11 +324,11 @@ async def Test05_WallSquareUp():
 
 
 # ------------------------------------------------------------
-# TEST 06: Line square up dual sensors (requires a black or white line)
+# UNIT TEST: Line square up dual sensors (requires a black or white line)
 # ------------------------------------------------------------
-async def Test06_LineSquareUpDual():
+async def UnitTest_LineSquareUpDual():
     global rig, log    
-    log.debug("utest", "Running Test06_LineSquareUpDual")
+    log.debug("utest", "Running UnitTest_LineSquareUpDual")
     log.debug("utest", "Place robot before a BLACK line and start.")
 
     d1 = rig.drive.post(
@@ -301,11 +344,11 @@ async def Test06_LineSquareUpDual():
 
 
 # ------------------------------------------------------------
-# TEST 07: Join line with one sensor + follow for distance
+# UNIT TEST: Join line with one sensor + follow for distance
 # ------------------------------------------------------------
-async def Test07_JoinAndFollowLine():
+async def UnitTest_JoinAndFollowLine():
     global rig, log    
-    log.debug("utest", "Running Test07_JoinAndFollowLine")
+    log.debug("utest", "Running UnitTest_JoinAndFollowLine")
     log.debug("utest", "Place robot near a line edge (between black/white).")
 
     # Join line using left sensor
@@ -338,13 +381,13 @@ async def Test07_JoinAndFollowLine():
 
 
 # ------------------------------------------------------------
-# TEST 08: Stop on marker (Black -> White change on one sensor)
+# UNIT TEST: Stop on marker (Black -> White change on one sensor)
 # Best for your "black white black" end pattern:
 #   follow the line (edge) until the sensor hits white (middle stripe)
 # ------------------------------------------------------------
-async def Test08_StopOnWhiteMarker():
+async def UnitTest_StopOnWhiteMarker():
     global rig, log    
-    log.debug("utest", "Running Test08_StopOnWhiteMarker")
+    log.debug("utest", "Running UnitTest_StopOnWhiteMarker")
     log.debug("utest", "Start on black line, aim toward a white marker stripe.")
 
     d1 = rig.drive.post(
@@ -365,11 +408,11 @@ async def Test08_StopOnWhiteMarker():
 
 
 # ------------------------------------------------------------
-# TEST 09: Parallel test (drive + arms at the same time)
+# UNIT TEST: Parallel test (drive + arms at the same time)
 # ------------------------------------------------------------
-async def Test09_ParallelDriveAndArms():
+async def UnitTest_ParallelDriveAndArms():
     global rig, log    
-    log.debug("utest", "Running Test09_ParallelDriveAndArms")
+    log.debug("utest", "Running UnitTest_ParallelDriveAndArms")
 
     # Start with arms zero
     a0 = rig.arms.post(Action="ArmsCalibrateZero")
@@ -420,39 +463,42 @@ async def Test09_ParallelDriveAndArms():
 # Navigation (mirrors the menu pattern in port_scan.py):
 #   - Quick TAP of LEFT or RIGHT  -> move the highlighted selection
 #     left/right (wraps around at the ends).
-#   - LONG PRESS (hold >= LONG_PRESS_MS) of either button, OR pressing
-#     BOTH buttons together -> run the highlighted test, then return
+#   - LONG PRESS (hold >= LONG_PRESS_MS) of either button -> run the
+#     highlighted test, then return
 #     to the menu so another test can be picked.
-# The light matrix shows the 1-based index of the highlighted test and
+# The light matrix shows a lowercase letter for the highlighted test and
 # the logger prints its name, so no PC connection is needed to use it.
 # ------------------------------------------------------------
 
 # Hold duration (ms) that counts as "run" instead of a quick nav tap.
-LONG_PRESS_MS = 600
+LONG_PRESS_MS = RobotConfig.get("LongPressMs", 600)
 
 # Ordered (display name, coroutine) pairs shown/run by the menu below.
 # Add new tests here only - everything else (nav/run/error handling) is generic.
 TEST_ITEMS = [
-    ("01 CalibrateAll", Test01_CalibrateAll),
-    ("02 ArmsBasicMoves", Test02_ArmsBasicMoves),
-    ("03 DriveStraightGyro", Test03_DriveStraightGyro),
-    ("04 Turns", Test04_Turns),
-    ("05 WallSquareUp", Test05_WallSquareUp),
-    ("06 LineSquareUpDual", Test06_LineSquareUpDual),
-    ("07 JoinAndFollowLine", Test07_JoinAndFollowLine),
-    ("08 StopOnWhiteMarker", Test08_StopOnWhiteMarker),
-    ("09 ParallelDriveAndArms", Test09_ParallelDriveAndArms),
+    ("a. DriveStraightGyro", UnitTest_DriveStraightGyro),
+    ("b. TurnSpin", UnitTest_TurnSpin),
+    ("c. TurnPivot", UnitTest_TurnPivot),
+    ("d. WallSquareUp", UnitTest_WallSquareUp),
+    ("g. StopOnWhiteMarker", UnitTest_StopOnWhiteMarker),
+    ("j. ArmsBasicMoves", UnitTest_ArmsBasicMoves),
+    ("h. ParallelDriveAndArms", UnitTest_ParallelDriveAndArms),
+    ("e. LineSquareUpDual", UnitTest_LineSquareUpDual),
+    ("f. JoinAndFollowLine", UnitTest_JoinAndFollowLine),
+    ("i. CalibrateAll", UnitTest_CalibrateAll),
 ]
 
 
 async def _show_test_menu(index):
-    """Print the highlighted test and show its 1-based number on the
+    """Print the highlighted test and show its lowercase letter on the
     light matrix (visible feedback even without a connected console)."""
     global log
     name, _ = TEST_ITEMS[index]
-    log.warn("utest", "---- SELECT: {} ({}/{}) ----".format(name, index + 1, len(TEST_ITEMS)))
-    log.debug("utest", "Tap LEFT/RIGHT = change test. Hold either (or press BOTH) = run.")
-    light_matrix.write(str(index + 1))
+    testLetter = chr(ord('a') + index)
+    log.warn("utest", "---- SELECT: {} {} ({}/{}) ----".
+             format(testLetter, name, index + 1, len(TEST_ITEMS)))
+    log.debug("utest", "Tap LEFT/RIGHT = change test. Hold either = run.")
+    light_matrix.write(testLetter)
 
 
 async def _run_selected_test(index):
@@ -488,6 +534,10 @@ async def UnitTests():
         log.error("utest", "ERROR: missions.rig is not set. main.py must set it.")
         return
 
+    if len(TEST_ITEMS) > 26:
+        log.error("utest", "ERROR: lowercase test display supports at most 26 tests.")
+        return
+
     index = 0
     await _show_test_menu(index)
 
@@ -496,11 +546,10 @@ async def UnitTests():
         right = button.pressed(button.RIGHT)
 
         if left and right:
-            # Both already down together -> run immediately, no hold needed.
+            # A two-button chord is intentionally ignored to prevent an
+            # accidental selection.
             while button.pressed(button.LEFT) or button.pressed(button.RIGHT):
                 await runloop.sleep_ms(20)
-            sound.beep(700, 100, 90)
-            await _run_selected_test(index)
             await _show_test_menu(index)
 
         elif left or right:
@@ -521,7 +570,11 @@ async def UnitTests():
                     longPress = True
                     break
 
-            if bothPressed or longPress:
+            if bothPressed:
+                while button.pressed(button.LEFT) or button.pressed(button.RIGHT):
+                    await runloop.sleep_ms(20)
+                await _show_test_menu(index)
+            elif longPress:
                 sound.beep(700, 100, 90)
                 while button.pressed(button.LEFT) or button.pressed(button.RIGHT):
                     await runloop.sleep_ms(20)

@@ -48,6 +48,7 @@ def run_mission():
     global mission_index
     if not MISSIONS:
         return
+    resolve_mission_index()
     queue_mission(MISSIONS[mission_index][0])
 
 
@@ -55,27 +56,38 @@ def resolve_mission_index():
     global mission_index
     global default_mission
 
-    # Only auto-resolve if mission_index is unset
-    if mission_index == -1:
-        log.warn("msnmgr", "invalid mission index, resolve default_mission {}".format(default_mission))
-        if isinstance(default_mission, str) and len(default_mission) == 1:
-            m = default_mission.upper()
-            if 'A' <= m <= 'Z':
-                log.info("msnmgr", "Acceptable default mission")
-                mission_index = (ord(m) - ord('A')) % len(MISSIONS)
-                return
+    if mission_index != -1:
+        return
+
+    log.warn("msnmgr", "invalid mission index, resolve default_mission {}".format(default_mission))
+    if isinstance(default_mission, str) and len(default_mission) == 1:
+        m = default_mission.upper()
+        if 'A' <= m <= 'Z':
+            log.info("msnmgr", "Acceptable default mission")
+            mission_index = (ord(m) - ord('A')) % len(MISSIONS)
+            return
     
-    log.debug("msnmgr", f"Valid mission_index {mission_index}, incrementing")
-    mission_index = (mission_index + 1) % len(MISSIONS)
-    return
+    # Invalid defaults fall back to the first registered mission.
+    mission_index = 0
+
+
+def navigate_mission(direction):
+    """Move backward/forward through missions without running one."""
+    global mission_index
+
+    if not MISSIONS or pending_messages or mission_state["active"]:
+        return False
+
+    resolve_mission_index()
+    mission_index = (mission_index + int(direction)) % len(MISSIONS)
+    return True
 
 
 def get_mission_number():
     """
-    Get next mission letter in round-robin order.
+    Get the currently selected mission display character.
     """
     global mission_index
-    global missions_separator
 
     if not MISSIONS:
         log.error("msnmgr", "No missions registered")
@@ -85,10 +97,6 @@ def get_mission_number():
     log.warn("msnmgr", "Current Mission {}".format(MISSIONS[mission_index][0]))
     mission_name = MISSIONS[mission_index][0]
     mission_letter = mission_name.split('_')[-1]
-    
-    if missions_separator == mission_letter:
-        return "*"
-    
     return mission_letter
 
 

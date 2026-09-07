@@ -7,6 +7,12 @@ import time
 import sys
 import distance_sensor
 
+# The single-file SPIKE assembler may preload RobotConfig but leave this nested
+# import in the generated program. Import only when running this module standalone.
+try:
+    RobotConfig
+except NameError:
+    from robot_config import RobotConfig
 from unit_tests import * 
 from missions import *
 
@@ -91,16 +97,27 @@ async def on_timer():
     timer_pixel = (timer_pixel + 1) % 25    # Wrap 0-24
 
 
-async def on_left_press():
-    note_activity()
-    log.warn("hub", "left_key_press")
-    light_matrix.write(get_mission_number())
+LONG_PRESS_MS = RobotConfig.get("LongPressMs", 600)
 
 
-async def on_right_press():
+async def on_mission_button_release(direction, heldMs):
     note_activity()
-    log.warn("hub", "right_key_press")
-    run_mission()
+
+    # Mission A's unit-test menu owns the buttons while it is active.
+    if pending_messages or mission_state["active"]:
+        return
+
+    if heldMs >= LONG_PRESS_MS:
+        log.warn("hub", "long {} press: run mission".format(direction))
+        run_mission()
+        sound.beep(700, 100, 90)
+        return
+
+    step = -1 if direction == "LEFT" else 1
+    log.warn("hub", "short {} press: navigate mission".format(direction))
+    if navigate_mission(step):
+        light_matrix.write(get_mission_number())
+        sound.beep(600, 60, 60)
 
 
 def battery_percent_from_mv(mv: int) -> int:
@@ -173,6 +190,9 @@ async def hub_events_task():
     last_gesture = motion_sensor.gesture()
     last_left_button = False
     last_right_button = False
+    left_press_start_ms = None
+    right_press_start_ms = None
+    buttons_chorded = False
 
     # Stop Timer Event
     TIMER_PERIOD_MS = 10000
@@ -223,16 +243,34 @@ async def hub_events_task():
             hub.power_off()
             last_activity_ms = now
 
-        # --------- Detect rising edge on LEFT ----------
+        # --------- Track LEFT/RIGHT press duration ----------
         now_left_button = button.pressed(button.LEFT)
-        if not now_left_button and last_left_button:
-            await on_left_press()
-        last_left_button = now_left_button
-
-        # --------- Detect rising edge on RIGHT ----------
         now_right_button = button.pressed(button.RIGHT)
+
+        if now_left_button and not last_left_button:
+            left_press_start_ms = now
+        if now_right_button and not last_right_button:
+            right_press_start_ms = now
+
+        if now_left_button and now_right_button:
+            buttons_chorded = True
+
+        if not now_left_button and last_left_button:
+            if not buttons_chorded and left_press_start_ms is not None:
+                heldMs = time.ticks_diff(now, left_press_start_ms)
+                await on_mission_button_release("LEFT", heldMs)
+            left_press_start_ms = None
+
         if not now_right_button and last_right_button:
-            await on_right_press()
+            if not buttons_chorded and right_press_start_ms is not None:
+                heldMs = time.ticks_diff(now, right_press_start_ms)
+                await on_mission_button_release("RIGHT", heldMs)
+            right_press_start_ms = None
+
+        if not now_left_button and not now_right_button:
+            buttons_chorded = False
+
+        last_left_button = now_left_button
         last_right_button = now_right_button
 
         await runloop.sleep_ms(20)
