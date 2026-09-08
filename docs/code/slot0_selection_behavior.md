@@ -1,71 +1,58 @@
-# Slot-0 Mission and Unit-Test Selection
+# Slot-0 Selection
 
-Slot 0 uses two nested, case-distinguished menus.
+Slot `A` opens the robot's unit-test menu.
+
+There are two menus:
+
+- uppercase mission menu
+- lowercase unit-test menu
 
 ## Mission Menu
 
-- Missions display as uppercase letters: `A`, `B`, `C`, and so on.
-- A short LEFT press selects the previous mission.
-- A short RIGHT press selects the next mission.
-- A long press of either LEFT or RIGHT runs the displayed mission.
-- Navigation wraps at both ends.
-- A two-button press is ignored to prevent accidental execution.
+| Button action | What happens |
+| --- | --- |
+| short LEFT | previous mission |
+| short RIGHT | next mission |
+| long LEFT or RIGHT | run the displayed mission |
+| both buttons | ignored, to avoid accidents |
 
-Mission `A` opens the unit-test menu. While a mission is queued or active, the
-outer mission selector ignores button releases so unit-test navigation cannot
-change the selected mission.
+Mission letters are uppercase: `A`, `B`, `C`, and so on.
 
 ## Unit-Test Menu
 
-- Tests display as lowercase letters in `TEST_ITEMS` order: `a`, `b`, `c`, and
-  so on.
-- A short LEFT press selects the previous test.
-- A short RIGHT press selects the next test.
-- A long press of either LEFT or RIGHT runs the displayed test.
-- Navigation wraps at both ends.
-- A two-button press is ignored.
-- If nobody presses a button for `RobotConfig["UnitTestMenuIdleExitMs"]`, the
-  unit-test menu exits so Mission A can finish and the normal hub inactivity
-  power-off can work.
+| Button action | What happens |
+| --- | --- |
+| short LEFT | previous test |
+| short RIGHT | next test |
+| long LEFT or RIGHT | run the displayed test |
+| both buttons | ignored, to avoid accidents |
 
-The current unit-test priority order is:
+Test letters are lowercase: `a`, `b`, `c`, and so on.
+
+The current test list is in [Unit Test Guide](unit_tests_guide.md).
+
+## Short Press vs Long Press
+
+The setting is in `robot_config.py`:
 
 ```python
-("a. DriveStraightGyro", UnitTest_DriveStraightGyro)
-("b. TurnSpin", UnitTest_TurnSpin)
-("c. TurnPivot", UnitTest_TurnPivot)
-("d. WallSquareUp", UnitTest_WallSquareUp)
-("g. StopOnWhiteMarker", UnitTest_StopOnWhiteMarker)
-("j. ArmsBasicMoves", UnitTest_ArmsBasicMoves)
-("h. ParallelDriveAndArms", UnitTest_ParallelDriveAndArms)
-("e. LineSquareUpDual", UnitTest_LineSquareUpDual)
-("f. JoinAndFollowLine", UnitTest_JoinAndFollowLine)
-("i. CalibrateAll", UnitTest_CalibrateAll)
+"LongPressMs": 600
 ```
 
-The light matrix shows the current menu position letter, while the logger prints
-the full registry label.
-
-## Press Classification
-
-Both menus use `RobotConfig["LongPressMs"]`, currently set to `600` ms:
+That means:
 
 ```text
-held for less than 600 ms  -> navigate
-held for at least 600 ms   -> run displayed item
+less than 600 ms  -> move through the menu
+600 ms or longer  -> run the selected item
 ```
 
-An action is committed only once per press. A long press does not also perform
-its short-press navigation action.
+## Idle Exit
 
-## Idle Exit and Power
-
-The hub will not enter low-power mode while the unit-test menu is running
-forever. To avoid that, `UnitTests()` returns after the configured idle time:
+The unit-test menu does not stay open forever. If nobody presses a button for
+the configured time, it exits so the hub can return to normal idle behavior.
 
 ```python
 "UnitTestMenuIdleExitMs": 2 * 60 * 1000
 ```
 
-Set this to `0` only when you intentionally want the unit-test menu to stay open
-until the hub program is manually stopped.
+That means 2 minutes.

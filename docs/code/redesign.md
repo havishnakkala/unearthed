@@ -1,18 +1,14 @@
-## New Architecture
+# Redesign Notes
 
--   FULL PROJECT (Two Parallel FSMs)
-    - DriveBot  -> wheels + gyro + line
-    - ArmBot    -> left arm + right arm (stall + timeout)
+The current design summary now lives in [Robot Code Architecture](architecture_design.md).
 
-robot_config.py
-    - Captures Robot Port Mapping and other configurations
+Short version:
 
-math_utils.py
-    - Math utilities
+- `DriveBot` controls wheel actions.
+- `ArmBot` controls arm actions.
+- `SensorHub` keeps sensor readings fresh.
+- `robot_config.py` stores ports, tuning values, and software identity.
+- `missions.py` and `unit_tests.py` show how students use the robot APIs.
 
-pid.py
-    - PID Controller used by Driver FSM
-
-motion_profile.py
-    - Trapezoid Profile
-
+Keep this file only for future redesign ideas that are not ready for the main
+architecture page yet.
