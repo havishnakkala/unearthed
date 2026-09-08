@@ -89,220 +89,185 @@ async def UnitTest_ArmsBasicMoves():
 
 
 # ------------------------------------------------------------
-# UNIT TEST: Drive straight with gyro, slow then faster (profile + PID)
+# UNIT TEST: Drive straight with gyro, compact forward/reverse check
 # ------------------------------------------------------------
 async def UnitTest_DriveStraightGyro():
     global rig, log    
     log.debug("utest", "Running UnitTest_DriveStraightGyro")
 
-    # Slow + careful
+    # Forward gyro drive with obstacle stop
     d1 = rig.drive.post(
         Action="DriveGyroDistance",
         DistanceMm=1000,
         TargetYaw="Keep",
-        MaxSpeedPercent=80,
-        MinSpeedPercent=40,
-        AccelDegPerSec2=500,
-        DecelDegPerSec2=500,
+        MaxSpeedPercent=60,
+        MinSpeedPercent=20,
+        AccelDegPerSec2=700,
+        DecelDegPerSec2=900,
         YawKp=1.2,
         YawKd=0.15,
-        TimeoutMs=3000,
+        TimeoutMs=7000,
         StopMode="Brake",
         ObstacleStop={
             "Enable": True,
             "StopDistanceMm": 100,
             "ClosingSamples": 3,
             "ClosingToleranceMm": 5
-        }
+        },
+        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
     )
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
-    return
 
-    # Slow + careful
-    d1 = rig.drive.post(
+    # Reverse gyro drive
+    d2 = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=-500,
+        DistanceMm=-1000,
         TargetYaw="Keep",
         MaxSpeedPercent=40,
-        MinSpeedPercent=10,
-        AccelDegPerSec2=500,
-        DecelDegPerSec2=500,
+        MinSpeedPercent=15,
+        AccelDegPerSec2=600,
+        DecelDegPerSec2=800,
         YawKp=1.2,
         YawKd=0.15,
-        TimeoutMs=3000,
-        StopMode="Brake"
-    )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(300)
-    return
-
-    # Faster run
-    d2 = rig.drive.post(
-        Action="DriveGyroDistance",
-        DistanceMm=500,
-        TargetYaw="Keep",
-        MaxSpeedPercent=70,
-        MinSpeedPercent=40,
-        AccelDegPerSec2=900,
-        DecelDegPerSec2=900,
-        YawKp=1.2,
-        YawKd=0.15,
-        TimeoutMs=3000,
+        TimeoutMs=7000,
         StopMode="Brake",
-        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 150}
-    )
-    await rig.drive.wait(d2)
-    await runloop.sleep_ms(300)
-
-    d2 = rig.drive.post(
-        Action="DriveGyroDistance",
-        DistanceMm=-500,
-        TargetYaw="Keep",
-        MaxSpeedPercent=65,
-        MinSpeedPercent=18,
-        AccelDegPerSec2=900,
-        DecelDegPerSec2=900,
-        YawKp=1.2,
-        YawKd=0.15,
-        TimeoutMs=3000,
-        StopMode="Brake",
-        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 150}
+        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
     )
     await rig.drive.wait(d2)
     await runloop.sleep_ms(300)
 
 
 # ------------------------------------------------------------
-# UNIT TEST HELPERS: Turn actions
+# UNIT TEST: Spin turns
 # ------------------------------------------------------------
-async def _run_turn_case(label, **args):
-    global rig, log
-    log.warn("utest", "TURN CASE START:", label)
-    actionId = rig.drive.post(**args)
-    await rig.drive.wait(actionId)
-    log.warn("utest", "TURN CASE END:", label, "status=", rig.drive.status(actionId))
-    await runloop.sleep_ms(300)
-
-
-def _turn_common_args():
-    return {
-        "MaxSpeedPercent": 22,
-        "MinSpeedPercent": 0,
-        "MinTurnCommandPercent": 3,
-        "MinTurnCommandStartDeg": 6,
-        "FineCorrectionDeg": 6,
-        "FineMinTurnCommandPercent": 4,
-        "FineMaxTurnCommandPercent": 5,
-        "PrecisionCorrectionDeg": 1,
-        "UsePrecisionPulse": True,
-        "PrecisionPulseOnMs": 45,
-        "PrecisionPulseOffMs": 80,
-        "PrecisionMinTurnCommandPercent": 1.2,
-        "PrecisionMaxTurnCommandPercent": 2,
-        "PrecisionNoImproveCycles": 0,
-        "PrecisionNoImproveFinishCycles": 2,
-        "PrecisionNoImproveFinishDeg": 1.0,
-        "PrecisionImproveMinDeg": 0.1,
-        "PrecisionNoImproveHoldMs": 120,
-        "OvershootMaxTurnCommandPercent": 3,
-        "AccelDegPerSec2": 500,
-        "DecelDegPerSec2": 1000,
-        "TurnKp": 0.75,
-        "TurnKd": 0.035,
-        "SettleDeg": 0.6,
-        "SettleMs": 100,
-        "NearSettleDeg": 0,
-        "NearSettleMs": 300,
-        "NearSettleMaxChangeDeg": 0.2,
-        "TimeoutMs": 4500,
-        "StopMode": "Brake",
-        "Stall": {"GraceMs": 900, "CheckEveryMs": 300,
-                  "MinYawChangeDeg": 1, "MinCommandDegPerSec": 180},
-        "WrongDirection": {"GrowthDeg": 4, "DurationMs": 260,
-                           "MinCommandDegPerSec": 180}
-    }
-
-
 async def UnitTest_TurnSpin():
     global rig, log
     log.debug("utest", "Running UnitTest_TurnSpin")
 
-    common = _turn_common_args()
-
-    await _run_turn_case(
-        "Spin Add:+90",
+    d1 = rig.drive.post(
         Action="TurnSpin",
         TargetYaw="Add:90",
-        **common
+        MaxSpeedPercent=22,
+        MinSpeedPercent=0,
+        SettleDeg=0.6,
+        SettleMs=100,
+        TimeoutMs=4500,
+        StopMode="Brake"
     )
+    await rig.drive.wait(d1)
+    await runloop.sleep_ms(300)
 
-    await _run_turn_case(
-        "Spin Add:-90",
+    d2 = rig.drive.post(
         Action="TurnSpin",
         TargetYaw="Add:-90",
-        **common
+        MaxSpeedPercent=22,
+        MinSpeedPercent=0,
+        SettleDeg=0.6,
+        SettleMs=100,
+        TimeoutMs=4500,
+        StopMode="Brake"
     )
+    await rig.drive.wait(d2)
+    await runloop.sleep_ms(300)
 
-    await _run_turn_case(
-        "Spin Add:-90",
+    d3 = rig.drive.post(
         Action="TurnSpin",
         TargetYaw="Add:-90",
-        **common
+        MaxSpeedPercent=22,
+        MinSpeedPercent=0,
+        SettleDeg=0.6,
+        SettleMs=100,
+        TimeoutMs=4500,
+        StopMode="Brake"
     )
+    await rig.drive.wait(d3)
+    await runloop.sleep_ms(300)
 
-    await _run_turn_case(
-        "Spin Add:+90",
+    d4 = rig.drive.post(
         Action="TurnSpin",
         TargetYaw="Add:+90",
-        **common
+        MaxSpeedPercent=22,
+        MinSpeedPercent=0,
+        SettleDeg=0.6,
+        SettleMs=100,
+        TimeoutMs=4500,
+        StopMode="Brake"
     )
+    await rig.drive.wait(d4)
+    await runloop.sleep_ms(300)
 
 
+# ------------------------------------------------------------
+# UNIT TEST: Pivot turns
+# ------------------------------------------------------------
 async def UnitTest_TurnPivot():
     global rig, log
     log.debug("utest", "Running UnitTest_TurnPivot")
 
-    common = _turn_common_args()
-    pivotCommon = dict(common)
-    pivotCommon["MaxSpeedPercent"] = 25
-    pivotCommon["TurnKp"] = 0.70
-    pivotCommon["TurnKd"] = 0.03
-    pivotCommon["TimeoutMs"] = 5500
-    pivotCommon["Stall"] = {"GraceMs": 1200, "CheckEveryMs": 350,
-                            "MinYawChangeDeg": 1, "MinCommandDegPerSec": 180}
-
-    await _run_turn_case(
-        "Pivot Right Add:+90",
+    d1 = rig.drive.post(
         Action="TurnPivot",
         Side="Right",
         TargetYaw="Add:90",
-        **pivotCommon
+        MaxSpeedPercent=25,
+        MinSpeedPercent=0,
+        TurnKp=0.70,
+        TurnKd=0.03,
+        SettleDeg=0.6,
+        SettleMs=100,
+        TimeoutMs=5500,
+        StopMode="Brake"
     )
+    await rig.drive.wait(d1)
+    await runloop.sleep_ms(300)
 
-    await _run_turn_case(
-        "Pivot Right Add:-90",
+    d2 = rig.drive.post(
         Action="TurnPivot",
         Side="Right",
         TargetYaw="Add:-90",
-        **pivotCommon
+        MaxSpeedPercent=25,
+        MinSpeedPercent=0,
+        TurnKp=0.70,
+        TurnKd=0.03,
+        SettleDeg=0.6,
+        SettleMs=100,
+        TimeoutMs=5500,
+        StopMode="Brake"
     )
+    await rig.drive.wait(d2)
+    await runloop.sleep_ms(300)
 
-    await _run_turn_case(
-        "Pivot Left Add:+90",
+    d3 = rig.drive.post(
         Action="TurnPivot",
         Side="Left",
         TargetYaw="Add:90",
-        **pivotCommon
+        MaxSpeedPercent=25,
+        MinSpeedPercent=0,
+        TurnKp=0.70,
+        TurnKd=0.03,
+        SettleDeg=0.6,
+        SettleMs=100,
+        TimeoutMs=5500,
+        StopMode="Brake"
     )
+    await rig.drive.wait(d3)
+    await runloop.sleep_ms(300)
 
-    await _run_turn_case(
-        "Pivot Left Add:-90",
+    d4 = rig.drive.post(
         Action="TurnPivot",
         Side="Left",
         TargetYaw="Add:-90",
-        **pivotCommon
+        MaxSpeedPercent=25,
+        MinSpeedPercent=0,
+        TurnKp=0.70,
+        TurnKd=0.03,
+        SettleDeg=0.6,
+        SettleMs=100,
+        TimeoutMs=5500,
+        StopMode="Brake"
     )
+    await rig.drive.wait(d4)
+    await runloop.sleep_ms(300)
 
 # ------------------------------------------------------------
 # UNIT TEST: Wall square up (requires a wall!)

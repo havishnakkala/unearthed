@@ -488,14 +488,16 @@ class DriveBot:
 
     def _tickDriveGyroDistance(self):
         timeoutMs = int(self._stateArgs.get("TimeoutMs", 4000))
-        if elapsedMs(self._stateStartMs) > timeoutMs:
-            log.warn("drv", "DriveGyro: timeout. timeoutMs=", timeoutMs)
-            self._finishAction()
-            return
-
         traveledDeg = self._distanceDegAbsolute()
         targetDirection = 1.0 if self._stateArgs["_TargetDistanceDeg"] >= 0 else -1.0
         remainingDeg = max(0.0, abs(self._stateArgs["_TargetDistanceDeg"]) - traveledDeg)
+
+        if elapsedMs(self._stateStartMs) > timeoutMs:
+            log.warn("drv", "DriveGyro: timeout. timeoutMs=", timeoutMs,
+                     "traveledDeg=", traveledDeg, "remainingDeg=", remainingDeg,
+                     "yawNow=", self.sensors.yawDeg())
+            self._finishAction("Timeout")
+            return
 
         if remainingDeg <= 2.0:
             log.warn("drv", "DriveGyro: done. traveledDeg=", traveledDeg, "remainingDeg=", remainingDeg)
@@ -561,7 +563,7 @@ class DriveBot:
         avgCommand = (abs(leftSpeed) + abs(rightSpeed)) / 2.0
         if self._stallCheckDistance(avgCommand):
             log.warn("drv", "DriveGyro: stall detected, stopping.")
-            self._finishAction()
+            self._finishAction("Stalled")
 
 
     # ---- Drive: TurnSpin ----

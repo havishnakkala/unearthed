@@ -40,18 +40,41 @@ We have tested `a`, `b`, and `c` so far. We will test the others as we go.
 
 This test checks if the robot can drive straight.
 
+The test is kept short on purpose:
+
+- drive forward `1000 mm`
+- drive backward `1000 mm`
+
+The forward drive also shows how to add `ObstacleStop`. If the front distance
+sensor sees an object getting closer, the robot slows down and stops before it
+hits the object.
+
+Each drive example uses the same simple pattern:
+
+```python
+d1 = rig.drive.post(Action="DriveGyroDistance", ...)
+await rig.drive.wait(d1)
+await runloop.sleep_ms(300)
+```
+
+The drive code itself prints useful `done`, `Timeout`, or `Stalled` messages.
+
 Good signs:
 
 - The robot moves forward smoothly.
 - It does not curve too much.
 - It stops near the expected place.
-- The log finishes normally.
+- The log says `DriveGyro: done`.
 
 If it looks bad:
 
 - Check that the wheels are tight.
 - Check that the robot starts straight.
 - Check that the floor is not slippery.
+- If the log says `Timeout`, the timeout was reached before the wheel distance
+  target was reached.
+- If the log says `Stalled`, the robot was commanded to move but the wheels did
+  not make enough progress.
 
 ### `b. TurnSpin`
 

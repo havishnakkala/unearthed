@@ -39,6 +39,9 @@ action_id = drive.post(
 await drive.wait(action_id)
 ```
 
+The `a. DriveStraightGyro` unit test includes this `ObstacleStop` block on its
+forward drive example, so the team can see the basic API shape in a real test.
+
 | Setting | Suggested default | Meaning |
 | --- | ---: | --- |
 | `Enable` | `False` | Enables sensor stopping for this action. |
@@ -290,10 +293,10 @@ testing and a safety margin are therefore required.
 7. An object suddenly inside `StopDistanceMm` causes an immediate brake.
 8. When the encoder endpoint is nearer, normal encoder completion wins.
 
-## Included Physical Validation
+## Physical Validation
 
-`UnitTest_DriveStraightGyro` enables the feature on its active 1000 mm forward
-run with:
+`UnitTest_DriveStraightGyro` enables this feature on its forward `1000 mm`
+drive with:
 
 ```python
 ObstacleStop={
