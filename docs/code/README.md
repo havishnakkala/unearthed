@@ -15,11 +15,11 @@ DriveBot, ArmBot, and SensorHub do the hard robot work.
 | --- | --- |
 | Running the test menu | [Unit Test Guide](unit_tests_guide.md) |
 | Writing mission code | [Mission Coding Guide](mission_coding_guide.md) |
-| Driving straight with the gyro | [DriveGyroDistance](drive_gyro_distance_behavior.md) |
-| Spin and pivot turns | [Turn Behavior](turn_behavior.md) |
-| Distance-sensor obstacle stopping | [Distance-Sensor Smooth Stop](distance_sensor_smooth_stop.md) |
+| Driving straight with the gyro | [DriveGyroDistance](drive_gyro_distance.md) |
+| Spin and pivot turns | [Turn Behavior](turns.md) |
+| Distance-sensor obstacle stopping | [Distance-Sensor Smooth Stop](distance_sensor.md) |
 | Sensors | [SensorHub](SensorHub.md) |
-| Mission and unit-test button menus | [Slot-0 Selection](slot0_selection_behavior.md) |
+| Mission and unit-test button menus | [Slot-0 Selection](slot0_selection.md) |
 | How the whole robot code fits together | [Architecture](architecture_design.md) |
 
 ## The Main Coding Pattern
