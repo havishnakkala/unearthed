@@ -1,81 +1,72 @@
 # SensorHub
 
-`SensorHub` (in [sensors.py](sensors.py)) is the robot's single source of sensor
-truth. It periodically samples every onboard/attached sensor in the background and
-caches the latest reading, so `DriveBot`, `ArmBot`, and mission code never talk to
-hardware directly - they always read the **latest cached sample** plus a
-**validity flag**.
+`SensorHub` is the robot's sensor helper.
 
-## Requirements
+Instead of every part of the code talking directly to hardware, `SensorHub`
+keeps the latest sensor readings ready to use.
 
-1. **Sensors covered**: accelerometer (raw x/y/z), gyro yaw, left light
-   (color reflection), right light (color reflection), front distance.
-2. **Periodic sampling**: all sensors are sampled together on a background
-   `task()` loop, at a compile-time configurable interval
-   (`SensorHub.DEFAULT_SAMPLE_INTERVAL_MS = 20`, override via
-   `SampleIntervalMs=` at construction or `RobotConfig["SensorSampleIntervalMs"]`).
-   The interval is fixed for the run once `RobotRig.FromConfig()` builds the hub -
-   it is not meant to change mid-match.
-3. **Optional attachment**: light sensors and the front distance sensor may or
-   may not be physically present, decided at mission start via `RobotConfig`
-   (`None` = not attached, a port letter = attached). The accelerometer and gyro
-   are built into the hub and are always attached.
-4. **Validity**: every reading carries a `valid` flag, true only when the last
-   sample succeeded and is not older than `StaleMs` (default 100 ms). Attachment
-   and validity are independent:
-   - `xAttached` -> configured with a port at mission start.
-   - `xValid()` -> attached AND the last read succeeded AND it isn't stale.
-5. **Initialization at mission start**: `RobotRig.FromConfig(RobotConfig)` builds
-   `SensorHub` once, at slot start, from port letters in `RobotConfig` - the same
-   place `DriveBot`/`ArmBot` get their ports from.
-6. **No blocking hardware calls from algorithms**: `DriveBot`/`ArmBot` ticks read
-   `sensors.yawDeg()`, `sensors.leftLight()`, etc. - plain cached-value reads,
-   never a hardware round-trip - so control loop timing is unaffected by sensor
-   I/O latency or a missing/faulted sensor.
+## Why It Exists
 
-## API
+Robots need fresh sensor data. But sensor reads can be slow or sometimes fail.
 
-| Method | Returns | Notes |
-|---|---|---|
-| `yawDeg()` | float degrees | 0.0 if stale/invalid |
-| `yawValid()` | bool | |
-| `accelMilliG()` | `(x, y, z)` tuple, milli-G | raw/unfiltered by default (`AccelRawUnfiltered=True`); `(0,0,0)` if stale/invalid |
-| `accelXMilliG()` / `accelYMilliG()` / `accelZMilliG()` | int | convenience accessors |
-| `accelValid()` | bool | |
-| `leftLight()` / `rightLight()` | int (0-100) or `None` | `None` if not attached or stale/invalid |
-| `leftLightValid()` / `rightLightValid()` | bool | false if not attached |
-| `frontDistanceMm(fallback=9999)` | int mm | `fallback` if not attached or stale/invalid |
-| `frontDistanceValid()` | bool | false if not attached |
-| `leftWheelDeg()` / `rightWheelDeg()` / `resetWheelEncoders()` | int / None | read straight from hardware (cheap, always attached, no caching benefit) |
-| `leftLightAttached` / `rightLightAttached` / `frontDistanceAttached` / `gyroAttached` / `accelAttached` | bool | set once at construction from `RobotConfig` |
+`SensorHub` solves this by:
 
-## Use cases
+- reading sensors in the background
+- saving the latest values
+- marking values as valid or not valid
+- letting drive, arms, and missions read the same trusted place
 
-- **Line following / squaring (`DriveBot`)**: reads `leftLight()`/`rightLight()`
-  every tick to detect a black line crossing, with no per-call hardware latency.
-- **Gyro-corrected driving (`DriveBot`)**: reads `yawDeg()` every tick for PID
-  steering correction.
-- **Obstacle-aware missions (future)**: mission code can check
-  `rig.sensors.frontDistanceAttached` to decide whether an obstacle-avoidance
-  branch applies to this season's build, and `frontDistanceValid()` /
-  `frontDistanceMm()` to react to a real-time reading (e.g. stop/slow before a
-  wall or opposing robot).
-- **Impact / collision detection (future)**: `accelMilliG()` gives raw 3-axis
-  data so an algorithm can watch for a spike on any axis (e.g. hitting a mission
-  model unexpectedly, or the robot being bumped) without needing its own polling
-  loop - it just reads the latest sample already being collected.
-- **Fall-back / defensive missions**: since every reading has a `*Valid()`
-  companion, a mission can be written once and safely run on a robot build
-  where a given sensor isn't installed (checks `*Attached` at start, treats
-  `*Valid()` as false, and skips or substitutes logic accordingly) instead of
-  crashing on `None`/missing hardware.
+## Sensors It Handles
 
-## Wiring
+| Sensor | Used for |
+| --- | --- |
+| Gyro yaw | Driving straight and turning accurately. |
+| Wheel encoders | Measuring drive distance. |
+| Left and right color sensors | Lines and markers. |
+| Front distance sensor | Obstacle-stop. |
+| Accelerometer | Future bump or movement checks. |
 
-- `RobotConfig`: `FrontDistanceSensorPort` (port letter or `None`),
-  `SensorSampleIntervalMs` (defaults to `SensorHub.DEFAULT_SAMPLE_INTERVAL_MS`).
-- `RobotRig.FromConfig()`: builds `SensorHub` from those keys and passes it to
-  both `DriveBot` and `ArmBot` as `Sensors=`.
-- `main.py`: `rig.sensors.task()` is registered in `runloop.run(...)` alongside
-  `rig.drive.task()`, `rig.arms.task()`, and `log.task()` - it must stay there
-  for background sampling to run at all.
+## Common Reads
+
+| Code | Meaning |
+| --- | --- |
+| `rig.sensors.yawDeg()` | Current yaw angle. |
+| `rig.sensors.yawValid()` | Is the yaw reading fresh? |
+| `rig.sensors.leftLight()` | Left color sensor reflection. |
+| `rig.sensors.rightLight()` | Right color sensor reflection. |
+| `rig.sensors.frontDistanceMm()` | Front distance in millimeters. |
+| `rig.sensors.frontDistanceValid()` | Is the distance reading fresh? |
+| `rig.sensors.leftWheelDeg()` | Left wheel encoder degrees. |
+| `rig.sensors.rightWheelDeg()` | Right wheel encoder degrees. |
+| `rig.sensors.resetWheelEncoders()` | Reset wheel distance to zero. |
+
+## Valid vs Attached
+
+Attached means the sensor is configured on the robot.
+
+Valid means the sensor has a fresh reading right now.
+
+Example:
+
+```python
+if rig.sensors.frontDistanceValid():
+    distance = rig.sensors.frontDistanceMm()
+```
+
+That check keeps the robot from trusting missing or old sensor data.
+
+## Configuration
+
+Sensor ports are set in `robot_config.py`. The sample interval is also there:
+
+```python
+"SensorSampleIntervalMs": 20
+```
+
+That means the robot tries to refresh sensor values about every 20 ms.
+
+## Remember
+
+Mission code should usually ask `DriveBot` and `ArmBot` to do actions. Read
+sensors directly only when the mission truly needs a decision, like “is an
+object close enough?”
