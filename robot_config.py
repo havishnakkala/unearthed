@@ -51,7 +51,7 @@
 RobotConfig = {
     # Software identity - edit these when making a release for the robot.
     "SoftwareName": "BioGlow Robot",
-    "SoftwareVersion": "0.4.0-turns",
+    "SoftwareVersion": "0.4.1-drive-logs",
     "SoftwareOwner": "Sivaram Nakkala",
     "SoftwareCopyright": "Copyright (c) 2026 Sivaram Nakkala. All rights reserved.",
 
