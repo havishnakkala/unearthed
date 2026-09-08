@@ -14,7 +14,7 @@ DriveBot, ArmBot, and SensorHub do the hard robot work.
 | If you want to learn about... | Read this |
 | --- | --- |
 | Running the test menu | [Unit Test Guide](unit_tests_guide.md) |
-| Writing mission code | [Mission Coding Guide](developer_mission_coding_guide.md) |
+| Writing mission code | [Mission Coding Guide](mission_coding_guide.md) |
 | Driving straight with the gyro | [DriveGyroDistance](drive_gyro_distance_behavior.md) |
 | Spin and pivot turns | [Turn Behavior](turn_behavior.md) |
 | Distance-sensor obstacle stopping | [Distance-Sensor Smooth Stop](distance_sensor_smooth_stop.md) |
