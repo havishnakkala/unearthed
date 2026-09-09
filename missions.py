@@ -75,3 +75,48 @@ async def mission_D():
 async def mission_E():
     print("Mission E")
     return
+
+
+# ------------------------------------------------------------
+# Mission: F
+# FLL Missions: To be assigned
+# Contributors: Downingtown Area Robotics Team #17423
+# ------------------------------------------------------------
+@register
+async def mission_F():
+    print("Mission F")
+    return
+
+
+# ------------------------------------------------------------
+# Mission: G
+# FLL Missions: To be assigned
+# Contributors: Downingtown Area Robotics Team #17423
+# ------------------------------------------------------------
+@register
+async def mission_G():
+    print("Mission G")
+    return
+
+
+# ------------------------------------------------------------
+# Mission: H
+# FLL Missions: To be assigned
+# Contributors: Downingtown Area Robotics Team #17423
+# ------------------------------------------------------------
+@register
+async def mission_H():
+    print("Mission H")
+    return
+
+
+# ------------------------------------------------------------
+# Mission: I
+# FLL Missions: To be assigned
+# Contributors: Downingtown Area Robotics Team #17423
+# ------------------------------------------------------------
+@register
+async def mission_I():
+    print("Mission I")
+    return
+# ------------------------------------------------------------
