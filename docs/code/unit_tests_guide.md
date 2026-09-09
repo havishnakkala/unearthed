@@ -65,8 +65,8 @@ Watch for:
 - `Stalled`: the robot was told to move, but the wheels did not make enough
   progress.
 
-More detail: [DriveGyroDistance](drive_gyro_distance_behavior.md) and
-[Distance-Sensor Smooth Stop](distance_sensor_smooth_stop.md).
+More detail: [DriveGyroDistance](drive_gyro_distance.md) and
+[Distance-Sensor Smooth Stop](distance_sensor.md).
 
 ## `b. TurnSpin`
 
@@ -78,7 +78,7 @@ Good signs:
 - It does not wobble much at the end.
 - The final angle is close to the target.
 
-More detail: [Turn Behavior](turn_behavior.md).
+More detail: [Turn Behavior](turns.md).
 
 ## `c. TurnPivot`
 
@@ -90,7 +90,7 @@ Good signs:
 - The robot turns smoothly.
 - The final angle is close to the target.
 
-More detail: [Turn Behavior](turn_behavior.md).
+More detail: [Turn Behavior](turns.md).
 
 ## Test Notes Template
 

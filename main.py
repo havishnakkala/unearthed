@@ -21,6 +21,7 @@ print("BOOT 2: logger constructed")  # TEMP diagnostic
 from math_utils import *
 from pid import *
 from motion_profile import *
+from credits import *
 from robot_rig import *
 print("BOOT 3: robot_rig imported")  # TEMP diagnostic
 
@@ -30,9 +31,7 @@ print("BOOT 3v: software={} version={} owner={}".format(
     RobotConfig.get("SoftwareVersion", "dev"),
     RobotConfig.get("SoftwareOwner", "Unknown")
 ))
-print("BOOT 3c: {}".format(
-    RobotConfig.get("SoftwareCopyright", "Copyright notice not configured")
-))
+print("BOOT 3t: Team: {}".format(Credits.get("Team", "Unknown")))
 
 allowed_device_uuids = RobotConfig.get("AllowedHubDeviceUuids", [])
 allowed_hardware_ids = RobotConfig.get("AllowedHubHardwareIds", [])
