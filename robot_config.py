@@ -53,8 +53,7 @@ RobotConfig = {
     "SoftwareName": "RobotPlatform",
     "SoftwareVersion": "0.4.1-drive-logs",
 
-    # Optional hub allowlist.
-    # Fill these after printing hub.device_uuid() / hub.hardware_id() once on each approved hub.
+    # Hub allowlist.
     "AllowedHubDeviceUuids": ["03970000-4D00-1E00-0E51-333136383836"],
     "AllowedHubHardwareIds": ["E"],
 
