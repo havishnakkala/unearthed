@@ -54,7 +54,6 @@ RobotConfig = {
     "SoftwareVersion": "0.4.1-drive-logs",
 
     # Optional hub allowlist.
-    # Leave empty lists to allow any SPIKE Prime hub.
     # Fill these after printing hub.device_uuid() / hub.hardware_id() once on each approved hub.
     "AllowedHubDeviceUuids": ["03970000-4D00-1E00-0E51-333136383836"],
     "AllowedHubHardwareIds": ["E"],
