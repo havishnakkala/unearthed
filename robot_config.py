@@ -50,10 +50,8 @@
 # =========================
 RobotConfig = {
     # Software identity - edit these when making a release for the robot.
-    "SoftwareName": "BioGlow Robot",
+    "SoftwareName": "RobotPlatform",
     "SoftwareVersion": "0.4.1-drive-logs",
-    "SoftwareOwner": "Sivaram Nakkala",
-    "SoftwareCopyright": "Copyright (c) 2026 Sivaram Nakkala. All rights reserved.",
 
     # Optional hub allowlist.
     # Leave empty lists to allow any SPIKE Prime hub.

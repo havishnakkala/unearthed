@@ -38,7 +38,7 @@ await runloop.sleep_ms(300)
 | `YawKp`, `YawKd` | How strongly the robot corrects heading drift. |
 | `TimeoutMs` | Safety time limit. |
 | `StopMode` | How the wheels stop at the end. `Brake` is usually best. |
-| `ObstacleStop` | Optional front-distance-sensor stop. See [Distance-Sensor Smooth Stop](distance_sensor_smooth_stop.md). |
+| `ObstacleStop` | Optional front-distance-sensor stop. See [Distance-Sensor Smooth Stop](distance_sensor.md). |
 
 ## What Happens Inside
 

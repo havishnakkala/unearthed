@@ -152,6 +152,6 @@ easier to test and fix.
 
 Related pages:
 
-- [DriveGyroDistance](drive_gyro_distance_behavior.md)
-- [Turn Behavior](turn_behavior.md)
+- [DriveGyroDistance](drive_gyro_distance.md)
+- [Turn Behavior](turns.md)
 - [Unit Test Guide](unit_tests_guide.md)
