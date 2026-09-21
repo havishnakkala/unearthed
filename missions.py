@@ -87,7 +87,7 @@ async def mission_B():
     # 1. Forward gyro drive with obstacle stop
     d1 = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=600,
+        DistanceMm=400,
         TargetYaw="Keep",
         MaxSpeedPercent=100,
         MinSpeedPercent=20,
@@ -107,6 +107,8 @@ async def mission_B():
     )
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
+
+
 
     d1 = rig.drive.post(
         Action="TurnSpin",
@@ -121,9 +123,10 @@ async def mission_B():
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
 
+
     d1 = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=600,
+        DistanceMm=300,
         TargetYaw="Keep",
         MaxSpeedPercent=100,
         MinSpeedPercent=20,
@@ -143,6 +146,7 @@ async def mission_B():
     )
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
+
 
     d1 = rig.drive.post(
         Action="TurnSpin",
@@ -160,7 +164,7 @@ async def mission_B():
 
     d1 = rig.drive.post(
         Action="TurnSpin",
-        TargetYaw="Add:30",
+        TargetYaw="Add:60",
         MaxSpeedPercent=22,
         MinSpeedPercent=0,
         SettleDeg=0.6,
@@ -174,7 +178,7 @@ async def mission_B():
     # Reverse gyro drive
     d1 = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=-600,
+        DistanceMm=-700,
         TargetYaw="Keep",
         MaxSpeedPercent=100,
         MinSpeedPercent=20,
@@ -188,40 +192,8 @@ async def mission_B():
     )
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
-
-    # turn right 40
-    d1 = rig.drive.post(
-        Action="TurnSpin",
-        TargetYaw="Add:40",
-        MaxSpeedPercent=22,
-        MinSpeedPercent=0,
-        SettleDeg=0.6,
-        SettleMs=100,
-        TimeoutMs=4500,
-        StopMode="Brake"
-    )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(300)
-
-    # Reverse gyro drive
-    d1 = rig.drive.post(
-        Action="DriveGyroDistance",
-        DistanceMm=-600,
-        TargetYaw="Keep",
-        MaxSpeedPercent=100,
-        MinSpeedPercent=20,
-        AccelDegPerSec2=800,
-        DecelDegPerSec2=800,
-        YawKp=1.2,
-        YawKd=0.15,
-        TimeoutMs=5000,
-        StopMode="Brake",
-        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
-    )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(300)
-
     return
+
 
 
 # ------------------------------------------------------------
