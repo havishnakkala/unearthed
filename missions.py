@@ -87,9 +87,9 @@ async def mission_B():
     # 1. Forward gyro drive with obstacle stop
     d1 = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=400,
+        DistanceMm=850,
         TargetYaw="Keep",
-        MaxSpeedPercent=100,
+        MaxSpeedPercent=70,
         MinSpeedPercent=20,
         AccelDegPerSec2=900,
         DecelDegPerSec2=900,
@@ -108,41 +108,20 @@ async def mission_B():
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
 
-
-
-    d1 = rig.drive.post(
-        Action="TurnSpin",
-        TargetYaw="Add:-40",
-        MaxSpeedPercent=22,
-        MinSpeedPercent=0,
-        SettleDeg=0.6,
-        SettleMs=100,
-        TimeoutMs=4500,
-        StopMode="Brake"
-    )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(300)
-
-
+ # Reverse gyro drive
     d1 = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=300,
+        DistanceMm=-35,
         TargetYaw="Keep",
         MaxSpeedPercent=100,
         MinSpeedPercent=20,
-        AccelDegPerSec2=900,
-        DecelDegPerSec2=900,
+        AccelDegPerSec2=800,
+        DecelDegPerSec2=800,
         YawKp=1.2,
         YawKd=0.15,
         TimeoutMs=5000,
         StopMode="Brake",
-        ObstacleStop={
-            "Enable": True,
-            "StopDistanceMm": 100,
-            "ClosingSamples": 3,
-            "ClosingToleranceMm": 5
-        },
-        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
+        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
     )
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
@@ -161,6 +140,7 @@ async def mission_B():
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
 
+    return
 
     d1 = rig.drive.post(
         Action="TurnSpin",
