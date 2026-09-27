@@ -100,13 +100,13 @@ async def UnitTest_DriveStraightGyro():
         Action="DriveGyroDistance",
         DistanceMm=1000,
         TargetYaw="Keep",
-        MaxSpeedPercent=80,
+        MaxSpeedPercent=100,
         MinSpeedPercent=20,
-        AccelDegPerSec2=700,
+        AccelDegPerSec2=900,
         DecelDegPerSec2=900,
         YawKp=1.2,
         YawKd=0.15,
-        TimeoutMs=7000,
+        TimeoutMs=5000,
         StopMode="Brake",
         ObstacleStop={
             "Enable": True,
@@ -119,18 +119,26 @@ async def UnitTest_DriveStraightGyro():
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
 
+
+# ------------------------------------------------------------
+# UNIT TEST: Drive Reverse with gyro, compact forward/reverse check
+# ------------------------------------------------------------
+async def UnitTest_DriveReverseGyro():
+    global rig, log    
+    log.debug("utest", "Running UnitTest_DriveReverseGyro")
+
     # Reverse gyro drive
     d2 = rig.drive.post(
         Action="DriveGyroDistance",
         DistanceMm=-1000,
         TargetYaw="Keep",
-        MaxSpeedPercent=80,
+        MaxSpeedPercent=100,
         MinSpeedPercent=20,
-        AccelDegPerSec2=700,
-        DecelDegPerSec2=900,
+        AccelDegPerSec2=800,
+        DecelDegPerSec2=800,
         YawKp=1.2,
         YawKd=0.15,
-        TimeoutMs=7000,
+        TimeoutMs=5000,
         StopMode="Brake",
         Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
     )
@@ -443,15 +451,16 @@ LONG_PRESS_MS = RobotConfig.get("LongPressMs", 600)
 # Add new tests here only - everything else (nav/run/error handling) is generic.
 TEST_ITEMS = [
     ("a. DriveStraightGyro", UnitTest_DriveStraightGyro),
-    ("b. TurnSpin", UnitTest_TurnSpin),
-    ("c. TurnPivot", UnitTest_TurnPivot),
-    ("d. WallSquareUp", UnitTest_WallSquareUp),
-    ("j. ArmsBasicMoves", UnitTest_ArmsBasicMoves),
+    ("b. DriveReverseGyro", UnitTest_DriveReverseGyro),
+    ("c. TurnSpin", UnitTest_TurnSpin),
+    ("d. TurnPivot", UnitTest_TurnPivot),
+    ("e. WallSquareUp", UnitTest_WallSquareUp),
+    ("f. StopOnWhiteMarker", UnitTest_StopOnWhiteMarker),
+    ("g. ArmsBasicMoves", UnitTest_ArmsBasicMoves),
     ("h. ParallelDriveAndArms", UnitTest_ParallelDriveAndArms),
-    ("g. StopOnWhiteMarker", UnitTest_StopOnWhiteMarker),
-    ("e. LineSquareUpDual", UnitTest_LineSquareUpDual),
-    ("f. JoinAndFollowLine", UnitTest_JoinAndFollowLine),
-    ("i. CalibrateAll", UnitTest_CalibrateAll),
+    ("i. LineSquareUpDual", UnitTest_LineSquareUpDual),
+    ("j. JoinAndFollowLine", UnitTest_JoinAndFollowLine),
+    ("k. CalibrateAll", UnitTest_CalibrateAll),
 ]
 
 
