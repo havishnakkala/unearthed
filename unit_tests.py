@@ -100,13 +100,13 @@ async def UnitTest_DriveStraightGyro():
         Action="DriveGyroDistance",
         DistanceMm=1000,
         TargetYaw="Keep",
-        MaxSpeedPercent=100,
+        MaxSpeedPercent=80,
         MinSpeedPercent=20,
-        AccelDegPerSec2=900,
+        AccelDegPerSec2=700,
         DecelDegPerSec2=900,
         YawKp=1.2,
         YawKd=0.15,
-        TimeoutMs=5000,
+        TimeoutMs=7000,
         StopMode="Brake",
         ObstacleStop={
             "Enable": True,
@@ -118,7 +118,6 @@ async def UnitTest_DriveStraightGyro():
     )
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
-
 
 # ------------------------------------------------------------
 # UNIT TEST: Drive Reverse with gyro, compact forward/reverse check
@@ -132,13 +131,13 @@ async def UnitTest_DriveReverseGyro():
         Action="DriveGyroDistance",
         DistanceMm=-1000,
         TargetYaw="Keep",
-        MaxSpeedPercent=100,
+        MaxSpeedPercent=80,
         MinSpeedPercent=20,
-        AccelDegPerSec2=800,
-        DecelDegPerSec2=800,
+        AccelDegPerSec2=700,
+        DecelDegPerSec2=900,
         YawKp=1.2,
         YawKd=0.15,
-        TimeoutMs=5000,
+        TimeoutMs=7000,
         StopMode="Brake",
         Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
     )
