@@ -51,7 +51,6 @@ from hub import light_matrix
 #      Compost hatch fully opened to the mat: 10
 #      Dock's greatest ecological need completed: +10 (one bonus maximum)
 
-
 # ------------------------------------------------------------
 # Mission: A
 # FLL Missions: Bot movements demonstration 
@@ -202,6 +201,191 @@ async def mission_B():
 @register
 async def mission_C():
     print("Mission C")
+    global rig, log    
+    log.debug("utest", "Running UnitTest_DriveStraightGyro")
+
+    # Goal : Reaching Roots
+    # 1. forward  
+    # 2. arms position
+    # 3. rotate arm to flip roots
+    # 4. backup
+    # 5. position the angle to pick up leaves 
+    # 6. forward
+    # 7. rotate arm to pick up leaves
+    # 8. back up a bit, rotate arm to deposit leaves
+    # 9. positoin and leave the leaves
+    # 10. back up to the base
+
+    a0 = rig.arms.post(Action="ArmsCalibrateZero")
+    await rig.arms.wait(a0)
+
+    # 1. forward  
+    # 2. arms position
+    # d1 = rig.drive.post(
+    #     Action="DriveGyroDistance", DistanceMm=600,
+    #     TargetYaw="Keep", MaxSpeedPercent=100, MinSpeedPercent=20,  AccelDegPerSec2=900, DecelDegPerSec2=900, 
+    #     YawKp=1.2,  YawKd=0.15,  TimeoutMs=5000, StopMode="Brake",
+    #     ObstacleStop={ "Enable": True,  "StopDistanceMm": 100, "ClosingSamples": 3, "ClosingToleranceMm": 5 },
+    #     Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
+    # )
+    a1 = rig.arms.post(
+        Action="ArmsSpinTo", PrimaryTargetDeg=-90, SecondaryTargetDeg=90, MaxSpeedPercent=40, AccelDegPerSec2=900,
+        TimeoutMs=3000,  StopMode="Hold"
+    )
+    await rig.arms.wait(a1)
+    # await rig.drive.wait(d1)
+    await runloop.sleep_ms(300)
+    # Both moved by 90 degrees counterclockwise when viewed from the agreed reference side.
+
+    a0 = rig.arms.post(Action="ArmsCalibrateZero")
+    await rig.arms.wait(a0)
+    a1 = rig.arms.post(
+        Action="ArmsSpinTo", PrimaryTargetDeg=-90, SecondaryTargetDeg=90, MaxSpeedPercent=40, AccelDegPerSec2=900,
+        TimeoutMs=3000,  StopMode="Hold"
+    )
+    await rig.arms.wait(a1)
+    # Both arms moved by another 90 degrees.
+
+    a1 = rig.arms.post(
+        Action="ArmsSpinTo", PrimaryTargetDeg=-225, SecondaryTargetDeg=270, MaxSpeedPercent=40, AccelDegPerSec2=900,
+        TimeoutMs=3000,  StopMode="Hold"
+    )
+    await rig.arms.wait(a1)
+
+    return
+
+    # 3. rotate arm to flip roots
+    a1 = rig.arms.post(
+        Action="ArmsSpinTo", PrimaryTargetDeg=-360, SecondaryTargetDeg=60, MaxSpeedPercent=80, AccelDegPerSec2=900,
+        TimeoutMs=3000,  StopMode="Hold"
+    )
+    await rig.arms.wait(a1)
+    await runloop.sleep_ms(300)
+    return
+
+    # 4. backup
+    # 5. position the angle to pick up leaves 
+    # 6. forward
+    # 7. rotate arm to pick up leaves
+    a1 = rig.arms.post(
+        Action="ArmsSpinTo", PrimaryTargetDeg=-360, SecondaryTargetDeg=180, MaxSpeedPercent=80, AccelDegPerSec2=900,
+        TimeoutMs=3000,  StopMode="Hold"
+    )
+    await rig.arms.wait(a1)
+    await runloop.sleep_ms(300)
+    return
+    # 8. back up a bit, rotate arm to deposit leaves
+    # 9. positoin and leave the leaves
+    # 10. back up to the base
+
+    # 1. Forward gyro drive with obstacle stop
+    d1 = rig.drive.post(
+        Action="DriveGyroDistance",
+        DistanceMm=400,
+        TargetYaw="Keep",
+        MaxSpeedPercent=100,
+        MinSpeedPercent=20,
+        AccelDegPerSec2=900,
+        DecelDegPerSec2=900,
+        YawKp=1.2,
+        YawKd=0.15,
+        TimeoutMs=5000,
+        StopMode="Brake",
+        ObstacleStop={
+            "Enable": True,
+            "StopDistanceMm": 100,
+            "ClosingSamples": 3,
+            "ClosingToleranceMm": 5
+        },
+        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
+    )
+    await rig.drive.wait(d1)
+    await runloop.sleep_ms(300)
+
+
+
+    d1 = rig.drive.post(
+        Action="TurnSpin",
+        TargetYaw="Add:-40",
+        MaxSpeedPercent=22,
+        MinSpeedPercent=0,
+        SettleDeg=0.6,
+        SettleMs=100,
+        TimeoutMs=4500,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(d1)
+    await runloop.sleep_ms(300)
+
+
+    d1 = rig.drive.post(
+        Action="DriveGyroDistance",
+        DistanceMm=300,
+        TargetYaw="Keep",
+        MaxSpeedPercent=100,
+        MinSpeedPercent=20,
+        AccelDegPerSec2=900,
+        DecelDegPerSec2=900,
+        YawKp=1.2,
+        YawKd=0.15,
+        TimeoutMs=5000,
+        StopMode="Brake",
+        ObstacleStop={
+            "Enable": True,
+            "StopDistanceMm": 100,
+            "ClosingSamples": 3,
+            "ClosingToleranceMm": 5
+        },
+        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
+    )
+    await rig.drive.wait(d1)
+    await runloop.sleep_ms(300)
+
+
+    d1 = rig.drive.post(
+        Action="TurnSpin",
+        TargetYaw="Add:-30",
+        MaxSpeedPercent=22,
+        MinSpeedPercent=0,
+        SettleDeg=0.6,
+        SettleMs=100,
+        TimeoutMs=4500,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(d1)
+    await runloop.sleep_ms(300)
+
+
+    d1 = rig.drive.post(
+        Action="TurnSpin",
+        TargetYaw="Add:60",
+        MaxSpeedPercent=22,
+        MinSpeedPercent=0,
+        SettleDeg=0.6,
+        SettleMs=100,
+        TimeoutMs=4500,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(d1)
+    await runloop.sleep_ms(300)
+
+    # Reverse gyro drive
+    d1 = rig.drive.post(
+        Action="DriveGyroDistance",
+        DistanceMm=-700,
+        TargetYaw="Keep",
+        MaxSpeedPercent=100,
+        MinSpeedPercent=20,
+        AccelDegPerSec2=800,
+        DecelDegPerSec2=800,
+        YawKp=1.2,
+        YawKd=0.15,
+        TimeoutMs=5000,
+        StopMode="Brake",
+        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
+    )
+    await rig.drive.wait(d1)
+    await runloop.sleep_ms(300)
     return
 
 # ------------------------------------------------------------

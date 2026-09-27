@@ -59,9 +59,9 @@ around the other side.
 
 ```python
 a1 = rig.arms.post(
-    Action="ArmsMoveTo",
-    LeftArmDeg=90,
-    RightArmDeg=0,
+    Action="ArmsSpinTo",
+    PrimaryTargetDeg=90,
+    SecondaryTargetDeg=0,
     TimeoutMs=3000,
     StopMode="Hold"
 )
@@ -75,7 +75,7 @@ Drive and arms can move at the same time because they are different systems.
 
 ```python
 d1 = rig.drive.post(Action="DriveGyroDistance", DistanceMm=400)
-a1 = rig.arms.post(Action="ArmsMoveTo", LeftArmDeg=90)
+a1 = rig.arms.post(Action="ArmsSpinTo", PrimaryTargetDeg=90, SecondaryTargetDeg=0)
 
 await rig.drive.wait(d1)
 await rig.arms.wait(a1)
@@ -99,7 +99,7 @@ Example:
 d1 = rig.drive.post(Action="LineSquareUpDual", LineColor="Black")
 await rig.drive.wait(d1)
 
-a1 = rig.arms.post(Action="ArmsMoveTo", LeftArmDeg=45)
+a1 = rig.arms.post(Action="ArmsSpinTo", PrimaryTargetDeg=45, SecondaryTargetDeg=0)
 await rig.arms.wait(a1)
 
 d2 = rig.drive.post(Action="DriveGyroDistance", DistanceMm=-80)

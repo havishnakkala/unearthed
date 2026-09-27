@@ -23,8 +23,8 @@
 #
 # Arm actions:
 #   - ArmsCalibrateZero (set "0 degrees" for both arms)
-#   - ArmsMoveTo (move both arms to target angles, gear ratio, stall + timeout)
-#   - ArmsMoveBy (move both arms by delta angles, gear ratio, stall + timeout)
+#   - ArmsSpinTo (move both arms to target angles, gear ratio, stall + timeout)
+#   - ArmsSpinBy (move both arms by delta angles, gear ratio, stall + timeout)
 #   - ArmsStop
 #
 # NOTE ABOUT STALL DETECTION
@@ -89,13 +89,16 @@ RobotConfig = {
     # can work. Set to 0 to keep the unit-test menu open forever.
     "UnitTestMenuIdleExitMs": 2 * 60 * 1000,
 
-    # Arms
-    "Arm1Port": "A",
-    "Arm1MotorType": "Medium",  # often Medium motors used for arms
-    "Arm1GearRatio": 2.0,       # motorDeg = armDeg * ArmGearRatio
-    "Arm2Port": "C",
-    "Arm2MotorType": "Medium",   # often Medium motors used for arms    
-    "Arm2GearRatio": 4.0,        # motorDeg = armDeg * ArmGearRatio
+    # Arms. These are stable hardware identities, not physical locations.
+    # Current build mapping: Primary = fore arm (A); Secondary = aft arm (C).
+    # Ratios are theoretical motor-degrees / attachment-output-degrees.
+    # A mission may override them with practical measured ratios per action.
+    "PrimaryArmPort": "A",
+    "PrimaryArmMotorType": "Medium",
+    "PrimaryArmGearRatio": 1.8,       # 20T -> 12T, then 12T -> 36T
+    "SecondaryArmPort": "C",
+    "SecondaryArmMotorType": "Medium",
+    "SecondaryArmGearRatio": 5.0 / 3.0,  # 12T -> 20T, then 12T -> 36T
 
     # Line thresholds (calibrate on your mat!)
     "BlackThreshold": 25,
