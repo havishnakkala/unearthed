@@ -48,8 +48,8 @@ class RobotRig:
         rightColorPort = portFromLetter(config["RightColorSensorPort"])
         frontDistancePort = portFromLetter(config.get("FrontDistanceSensorPort", None))
 
-        Arm1Port = portFromLetter(config["Arm1Port"])
-        Arm2Port = portFromLetter(config["Arm2Port"])
+        primaryArmPort = portFromLetter(config["PrimaryArmPort"])
+        secondaryArmPort = portFromLetter(config["SecondaryArmPort"])
 
         # ---- Pair wheel motors (PAIR_1) ----
         motor_pair.pair(motor_pair.PAIR_1, leftWheelPort, rightWheelPort)
@@ -77,12 +77,12 @@ class RobotRig:
 
         # ---- Create ArmBot ----
         arms = ArmBot(
-            Arm1Port=Arm1Port,
-            Arm1MotorType=config["Arm1MotorType"],
-            Arm1GearRatio=config.get("Arm1GearRatio", 1.0),
-            Arm2Port=Arm2Port,
-            Arm2MotorType=config["Arm2MotorType"],
-            Arm2GearRatio=config.get("Arm2GearRatio", 1.0),
+            PrimaryArmPort=primaryArmPort,
+            PrimaryArmMotorType=config["PrimaryArmMotorType"],
+            PrimaryArmGearRatio=config.get("PrimaryArmGearRatio", 1.0),
+            SecondaryArmPort=secondaryArmPort,
+            SecondaryArmMotorType=config["SecondaryArmMotorType"],
+            SecondaryArmGearRatio=config.get("SecondaryArmGearRatio", 1.0),
             PrintDebug=config.get("PrintDebug", False)
         )
 

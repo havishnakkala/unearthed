@@ -53,9 +53,9 @@ async def UnitTest_ArmsBasicMoves():
 
     # Move both arms up
     a1 = rig.arms.post(
-        Action="ArmsMoveTo",
-        LeftArmDeg=90,
-        RightArmDeg=90,
+        Action="ArmsSpinTo",
+        PrimaryTargetDeg=90,
+        SecondaryTargetDeg=90,
         MaxSpeedPercent=50,
         AccelDegPerSec2=800,
         TimeoutMs=3000,
@@ -66,9 +66,9 @@ async def UnitTest_ArmsBasicMoves():
 
     # Move down a little (relative move)
     a2 = rig.arms.post(
-        Action="ArmsMoveBy",
-        LeftByDeg=-30,
-        RightByDeg=-30,
+        Action="ArmsSpinBy",
+        PrimaryByDeg=-30,
+        SecondaryByDeg=-30,
         MaxSpeedPercent=40,
         AccelDegPerSec2=800,
         TimeoutMs=2500,
@@ -78,9 +78,9 @@ async def UnitTest_ArmsBasicMoves():
 
     # Return to zero
     a3 = rig.arms.post(
-        Action="ArmsMoveTo",
-        LeftArmDeg=0,
-        RightArmDeg=0,
+        Action="ArmsSpinTo",
+        PrimaryTargetDeg=0,
+        SecondaryTargetDeg=0,
         MaxSpeedPercent=45,
         TimeoutMs=3000,
         StopMode="Hold"
@@ -408,9 +408,9 @@ async def UnitTest_ParallelDriveAndArms():
     )
 
     armsId = rig.arms.post(
-        Action="ArmsMoveTo",
-        LeftArmDeg=75,
-        RightArmDeg=75,
+        Action="ArmsSpinTo",
+        PrimaryTargetDeg=75,
+        SecondaryTargetDeg=75,
         MaxSpeedPercent=55,
         AccelDegPerSec2=900,
         TimeoutMs=3000,
@@ -421,9 +421,9 @@ async def UnitTest_ParallelDriveAndArms():
 
     # Lower arms after drive
     armsDownId = rig.arms.post(
-        Action="ArmsMoveTo",
-        LeftArmDeg=0,
-        RightArmDeg=0,
+        Action="ArmsSpinTo",
+        PrimaryTargetDeg=0,
+        SecondaryTargetDeg=0,
         MaxSpeedPercent=45,
         TimeoutMs=3000,
         StopMode="Hold"
