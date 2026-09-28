@@ -182,12 +182,12 @@ class ArmBot:
         sStart = self._stateArgs["_SecondaryStartMotorDeg"]
         pTarget = self._stateArgs["_PrimaryTargetMotorDeg"]
         sTarget = self._stateArgs["_SecondaryTargetMotorDeg"]
-        print("ARMS PLAN:", self._stateName,
-              "P input=", self._stateArgs["_PrimaryInputDeg"], "ratio=", pRatio,
-              "motor", pStart, "->", pTarget, "output", pStart / pRatio, "->", pTarget / pRatio)
-        print("ARMS PLAN:", self._stateName,
-              "S input=", self._stateArgs["_SecondaryInputDeg"], "ratio=", sRatio,
-              "motor", sStart, "->", sTarget, "output", sStart / sRatio, "->", sTarget / sRatio)
+        print("ARMS PLAN {} P: input={} ratio={} motor={}->{} output={}->{}".format(
+            self._stateName, self._stateArgs["_PrimaryInputDeg"], pRatio,
+            pStart, pTarget, pStart / pRatio, pTarget / pRatio))
+        print("ARMS PLAN {} S: input={} ratio={} motor={}->{} output={}->{}".format(
+            self._stateName, self._stateArgs["_SecondaryInputDeg"], sRatio,
+            sStart, sTarget, sStart / sRatio, sTarget / sRatio))
 
     def _logSpinResult(self, result):
         if not self.printDebug or self._stateArgs is None:
@@ -200,12 +200,10 @@ class ArmBot:
         sNow = self._motorPos(self.secondaryArmPort)
         pTarget = self._stateArgs["_PrimaryTargetMotorDeg"]
         sTarget = self._stateArgs["_SecondaryTargetMotorDeg"]
-        print("ARMS RESULT:", result,
-              "P motor=", pNow, "target=", pTarget, "error=", pTarget - pNow,
-              "output=", pNow / pRatio, "target=", pTarget / pRatio)
-        print("ARMS RESULT:", result,
-              "S motor=", sNow, "target=", sTarget, "error=", sTarget - sNow,
-              "output=", sNow / sRatio, "target=", sTarget / sRatio)
+        print("ARMS RESULT {} P: motor={} target={} error={} output={} target={}".format(
+            result, pNow, pTarget, pTarget - pNow, pNow / pRatio, pTarget / pRatio))
+        print("ARMS RESULT {} S: motor={} target={} error={} output={} target={}".format(
+            result, sNow, sTarget, sTarget - sNow, sNow / sRatio, sTarget / sRatio))
 
     def _setupSpinTo(self):
         primaryTargetDeg = float(self._stateArgs.get("PrimaryTargetDeg", 0))
