@@ -228,29 +228,30 @@ async def mission_C():
     #     ObstacleStop={ "Enable": True,  "StopDistanceMm": 100, "ClosingSamples": 3, "ClosingToleranceMm": 5 },
     #     Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
     # )
-    a1 = rig.arms.post(
-        Action="ArmsSpinTo", PrimaryTargetDeg=-90, SecondaryTargetDeg=90, MaxSpeedPercent=40, AccelDegPerSec2=900,
-        TimeoutMs=3000,  StopMode="Hold"
-    )
-    await rig.arms.wait(a1)
+    # a1 = rig.arms.post(
+    #     Action="ArmsSpinTo", PrimaryTargetDeg=-90, SecondaryTargetDeg=90, MaxSpeedPercent=40, AccelDegPerSec2=900,
+    #     TimeoutMs=3000,  StopMode="Hold"
+    # )
+    # await rig.arms.wait(a1)
     # await rig.drive.wait(d1)
-    await runloop.sleep_ms(300)
+    # await runloop.sleep_ms(300)
     # Both moved by 90 degrees counterclockwise when viewed from the agreed reference side.
 
-    a0 = rig.arms.post(Action="ArmsCalibrateZero")
-    await rig.arms.wait(a0)
-    a1 = rig.arms.post(
-        Action="ArmsSpinTo", PrimaryTargetDeg=-90, SecondaryTargetDeg=90, MaxSpeedPercent=40, AccelDegPerSec2=900,
-        TimeoutMs=3000,  StopMode="Hold"
-    )
-    await rig.arms.wait(a1)
-    # Both arms moved by another 90 degrees.
-
-    a1 = rig.arms.post(
-        Action="ArmsSpinTo", PrimaryTargetDeg=-225, SecondaryTargetDeg=270, MaxSpeedPercent=40, AccelDegPerSec2=900,
-        TimeoutMs=3000,  StopMode="Hold"
-    )
-    await rig.arms.wait(a1)
+    for _ in range(12):  # 12 × 90° = 3 requested output rotations
+        a1 = rig.arms.post(
+            Action="ArmsSpinBy",
+            PrimaryByDeg=-90,
+            SecondaryByDeg=90,
+            PrimaryGearRatio=1.8,
+            SecondaryGearRatio=5.0,
+            MaxSpeedPercent=40,
+            AccelDegPerSec2=900,
+            SettleMotorDeg=1,
+            TimeoutMs=3000,
+            StopMode="Hold"
+        )
+        await rig.arms.wait(a1)
+        print("Arm test result:", rig.arms.status(a1))
 
     return
 
