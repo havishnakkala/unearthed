@@ -86,9 +86,9 @@ async def mission_B():
     # 1. Forward gyro drive with obstacle stop
     d1 = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=400,
+        DistanceMm=850,
         TargetYaw="Keep",
-        MaxSpeedPercent=100,
+        MaxSpeedPercent=70,
         MinSpeedPercent=20,
         AccelDegPerSec2=900,
         DecelDegPerSec2=900,
@@ -111,7 +111,7 @@ async def mission_B():
 
     d1 = rig.drive.post(
         Action="TurnSpin",
-        TargetYaw="Add:-40",
+        TargetYaw="Add:-30",
         MaxSpeedPercent=22,
         MinSpeedPercent=0,
         SettleDeg=0.6,
@@ -122,12 +122,11 @@ async def mission_B():
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
 
-
     d1 = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=300,
+        DistanceMm=30,
         TargetYaw="Keep",
-        MaxSpeedPercent=100,
+        MaxSpeedPercent=70,
         MinSpeedPercent=20,
         AccelDegPerSec2=900,
         DecelDegPerSec2=900,
@@ -145,7 +144,6 @@ async def mission_B():
     )
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
-
 
     d1 = rig.drive.post(
         Action="TurnSpin",
@@ -163,7 +161,7 @@ async def mission_B():
 
     d1 = rig.drive.post(
         Action="TurnSpin",
-        TargetYaw="Add:60",
+        TargetYaw="Add:360",
         MaxSpeedPercent=22,
         MinSpeedPercent=0,
         SettleDeg=0.6,
