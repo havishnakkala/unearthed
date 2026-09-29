@@ -275,6 +275,11 @@ async def mission_C():
 @register
 async def mission_D():
     print("Mission D")
+    global rig, log    
+
+    # 0. Calibrate arms to zero degress
+    a0 = rig.arms.post(Action="ArmsCalibrateZero")
+    await rig.arms.wait(a0)
 
     # 1. Forward gyro drive with obstacle stop
     d1 = rig.drive.post(
@@ -373,6 +378,11 @@ async def mission_D():
 @register
 async def mission_E():
     print("Mission E")
+    global rig, log    
+
+    # 0. Calibrate arms to zero degress
+    a0 = rig.arms.post(Action="ArmsCalibrateZero")
+    await rig.arms.wait(a0)
 
     # 1. Forward drive towards the exploding seeds, position the arms
     # 2. Line up the bot
@@ -390,6 +400,12 @@ async def mission_E():
 @register
 async def mission_F():
     print("Mission F")
+    global rig, log    
+
+    # 0. Calibrate arms to zero degress
+    a0 = rig.arms.post(Action="ArmsCalibrateZero")
+    await rig.arms.wait(a0)
+
     return
 
 
@@ -401,6 +417,12 @@ async def mission_F():
 @register
 async def mission_G():
     print("Mission G")
+    global rig, log    
+
+    # 0. Calibrate arms to zero degress
+    a0 = rig.arms.post(Action="ArmsCalibrateZero")
+    await rig.arms.wait(a0)
+
     return
 
 
@@ -412,8 +434,13 @@ async def mission_G():
 @register
 async def mission_H():
     print("Mission H")
-    return
+    global rig, log    
 
+    # 0. Calibrate arms to zero degress
+    a0 = rig.arms.post(Action="ArmsCalibrateZero")
+    await rig.arms.wait(a0)
+
+    return
 
 # ------------------------------------------------------------
 # Mission: I
@@ -423,5 +450,11 @@ async def mission_H():
 @register
 async def mission_I():
     print("Mission I")
+    global rig, log    
+
+    # 0. Calibrate arms to zero degress
+    a0 = rig.arms.post(Action="ArmsCalibrateZero")
+    await rig.arms.wait(a0)
+
     return
 # ------------------------------------------------------------
