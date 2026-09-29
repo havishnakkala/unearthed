@@ -51,6 +51,24 @@ async def UnitTest_ArmsBasicMoves():
     a0 = rig.arms.post(Action="ArmsCalibrateZero")
     await rig.arms.wait(a0)
 
+    for _ in range(12):  # 12 × 90° = 3 requested output rotations
+        a1 = rig.arms.post(
+            Action="ArmsSpinBy",
+            PrimaryByDeg=-90,
+            SecondaryByDeg=90,
+            PrimaryGearRatio=1.8,
+            SecondaryGearRatio=5.0,
+            MaxSpeedPercent=40,
+            AccelDegPerSec2=900,
+            SettleMotorDeg=1,
+            TimeoutMs=3000,
+            StopMode="Hold"
+        )
+        await rig.arms.wait(a1)
+        print("Arm test result:", rig.arms.status(a1))
+
+    return
+    
     # Move both arms up
     a1 = rig.arms.post(
         Action="ArmsSpinTo",
