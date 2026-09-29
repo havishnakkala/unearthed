@@ -36,7 +36,9 @@ await runloop.sleep_ms(300)
 | `AccelDegPerSec2` | How gently the robot speeds up. |
 | `DecelDegPerSec2` | How strongly the robot slows down. |
 | `YawKp`, `YawKd` | How strongly the robot corrects heading drift. |
-| `TimeoutMs` | Safety time limit. |
+| `TimeoutMs` | No-progress safety timeout; it resets whenever the wheel encoders advance. |
+| `TimeoutProgressDeg` | Encoder movement that refreshes the timeout; default is `5` motor degrees. |
+| `MaxDurationMs` | Optional hard limit for the whole action; `0` (default) disables it. |
 | `StopMode` | How the wheels stop at the end. `Brake` is usually best. |
 | `ObstacleStop` | Optional front-distance-sensor stop. See [Distance-Sensor Smooth Stop](distance_sensor.md). |
 
@@ -47,15 +49,16 @@ await runloop.sleep_ms(300)
 3. Every control tick, it checks wheel distance and yaw.
 4. It chooses a safe speed using acceleration and deceleration.
 5. It nudges the left and right wheel speeds to stay straight.
-6. It stops when the distance is reached, a timeout happens, or a stall is
-   detected.
+6. It stops when the distance is reached, the wheels stop progressing for too
+   long, an optional hard duration expires, or a stall is detected.
 
 ## Log Messages
 
 | Message | Meaning |
 | --- | --- |
 | `DriveGyro: done` | The distance target was reached. |
-| `DriveGyro: timeout` | The action took too long and stopped for safety. |
+| `DriveGyro: no-progress timeout` | The wheels stopped making meaningful encoder progress for `TimeoutMs`. |
+| `DriveGyro: maximum duration reached` | The optional hard `MaxDurationMs` limit expired. |
 | `DriveGyro: stall detected` | The wheels were commanded, but did not move enough. |
 
 After `await rig.drive.wait(d1)`, mission code can check:
@@ -72,7 +75,8 @@ Possible statuses include `Done`, `Timeout`, and `Stalled`.
 - If the robot snakes left and right, lower `YawKp` a little.
 - If the robot drifts and does not correct enough, raise `YawKp` a little.
 - If it overshoots the distance, lower speed or increase `DecelDegPerSec2`.
-- Give long drives a timeout that is comfortably longer than the normal run.
+- Set `TimeoutMs` for how long the robot may be stuck. Use `MaxDurationMs`
+  only when you also want a hard upper bound on the entire trip.
 
 ## Remember
 
