@@ -150,7 +150,6 @@ async def mission_B():
 async def mission_C():
     print("Mission C")
     global rig, log    
-    log.debug("utest", "Running UnitTest_DriveStraightGyro")
 
     # 0. Calibrate arms to zero degress
     a0 = rig.arms.post(Action="ArmsCalibrateZero")
@@ -368,12 +367,18 @@ async def mission_D():
     
 # ------------------------------------------------------------
 # Mission: E
-# FLL Missions: To be assigned
+# FLL Missions: Exploding Seeds
 # Contributors: Downingtown Area Robotics Team #17423
 # ------------------------------------------------------------
 @register
 async def mission_E():
     print("Mission E")
+
+    # 1. Forward drive towards the exploding seeds, position the arms
+    # 2. Line up the bot
+    # 3. Life the arm and collect the seed
+    # 4. Back up to home base
+
     return
 
 
