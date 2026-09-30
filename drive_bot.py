@@ -392,6 +392,10 @@ class DriveBot:
         self.sensors.resetWheelEncoders()
         self._stateArgs["_TargetDistanceDeg"] = mmToMotorDeg(distanceMm, self.wheelDiameterMm)
         self._stateArgs["_TargetYawDeg"] = self._resolveYaw(self._stateArgs.get("TargetYaw", "Keep"))
+        # TimeoutMs is a no-progress watchdog for distance driving. It is
+        # refreshed only after meaningful forward/reverse encoder progress.
+        self._stateArgs["_LastProgressDeg"] = 0.0
+        self._stateArgs["_LastProgressMs"] = self._stateStartMs
 
         obstacle = self._stateArgs.get("ObstacleStop", {})
         if not isinstance(obstacle, dict):
@@ -492,10 +496,22 @@ class DriveBot:
         targetDirection = 1.0 if self._stateArgs["_TargetDistanceDeg"] >= 0 else -1.0
         remainingDeg = max(0.0, abs(self._stateArgs["_TargetDistanceDeg"]) - traveledDeg)
 
-        if elapsedMs(self._stateStartMs) > timeoutMs:
-            log.warn("drv", "DriveGyro: timeout. timeoutMs=", timeoutMs,
+        progressStepDeg = float(self._stateArgs.get("TimeoutProgressDeg", 5))
+        if traveledDeg >= self._stateArgs["_LastProgressDeg"] + progressStepDeg:
+            self._stateArgs["_LastProgressDeg"] = traveledDeg
+            self._stateArgs["_LastProgressMs"] = nowMs()
+
+        if timeoutMs > 0 and elapsedMs(self._stateArgs["_LastProgressMs"]) > timeoutMs:
+            log.warn("drv", "DriveGyro: no-progress timeout. timeoutMs=", timeoutMs,
                      "traveledDeg=", traveledDeg, "remainingDeg=", remainingDeg,
                      "yawNow=", self.sensors.yawDeg())
+            self._finishAction("Timeout")
+            return
+
+        maxDurationMs = int(self._stateArgs.get("MaxDurationMs", 0))
+        if maxDurationMs > 0 and elapsedMs(self._stateStartMs) > maxDurationMs:
+            log.warn("drv", "DriveGyro: maximum duration reached. maxDurationMs=", maxDurationMs,
+                     "traveledDeg=", traveledDeg, "remainingDeg=", remainingDeg)
             self._finishAction("Timeout")
             return
 

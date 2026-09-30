@@ -49,7 +49,7 @@ That makes the robot less mysterious and easier to fix.
 ## Safety and Ownership
 
 Copyright (c) All rights reserved. This code is for learning, testing, and FLL robot practice. It is not a promise
-that the robot will behave exactly the same way every time. CREDITS:  Sivaram Nakkala
+that the robot will behave exactly the same way every time. CREDITS:  Sivaram Nakkala (Platform), Students & Teams (Missions)
 
 Always test safely. Keep hands, hair, strings, and loose parts away from moving
 wheels and arms.
