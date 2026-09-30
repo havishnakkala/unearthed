@@ -70,7 +70,6 @@ async def mission_A():
 @register
 async def mission_B():
     global rig, log    
-    log.debug("utest", "Running UnitTest_DriveStraightGyro")
 
     # Goal 
     # 1. forward 10cm 
@@ -93,6 +92,7 @@ async def mission_B():
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
 
+
     # turn left 30 degrees
     d1 = rig.drive.post(
         Action="TurnSpin",  TargetYaw="Add:-30",
@@ -100,6 +100,7 @@ async def mission_B():
     )
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
+
 
     # drive forward 30mm
     d1 = rig.drive.post(
@@ -112,6 +113,7 @@ async def mission_B():
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
 
+
     # turn left 30 degrees
     d1 = rig.drive.post(
         Action="TurnSpin", TargetYaw="Add:-30",
@@ -120,6 +122,7 @@ async def mission_B():
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
 
+
     # turn full 360 degrees
     d1 = rig.drive.post(
         Action="TurnSpin", TargetYaw="Add:360",
@@ -127,6 +130,7 @@ async def mission_B():
     )
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
+
 
     # Reverse gyro drive
     d1 = rig.drive.post(
@@ -155,6 +159,7 @@ async def mission_C():
     a0 = rig.arms.post(Action="ArmsCalibrateZero")
     await rig.arms.wait(a0)
 
+
     # 1. Move forward from base, position the arms
     d1 = rig.drive.post(
         Action="DriveGyroDistance", DistanceMm=900,
@@ -171,6 +176,7 @@ async def mission_C():
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
 
+
     # 2. rotate arm to flip roots
     a1 = rig.arms.post(
         Action="ArmsSpinBy", PrimaryByDeg=-360, SecondaryByDeg=0, PrimaryGearRatio=1.8, SecondaryGearRatio=5.0,
@@ -178,6 +184,7 @@ async def mission_C():
     )
     await rig.arms.wait(a1)
     await runloop.sleep_ms(300)
+
 
     # 3. Back up a bit
     d1 = rig.drive.post(
@@ -190,6 +197,7 @@ async def mission_C():
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
 
+
     # 4. Turn towards lucky leaves
     d1 = rig.drive.post(
         Action="TurnSpin", TargetYaw="Add:-45", MaxSpeedPercent=40, MinSpeedPercent=0,
@@ -198,6 +206,7 @@ async def mission_C():
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
 
+
     # 5. Rotate arm to position for picking up lucky leaves
     a1 = rig.arms.post(
         Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=-90, PrimaryGearRatio=1.8, SecondaryGearRatio=5.0,
@@ -205,6 +214,7 @@ async def mission_C():
     )
     await rig.arms.wait(a1)
     await runloop.sleep_ms(300)
+
 
     # 6. Go close to the lucky leaves
     d1 = rig.drive.post(
@@ -217,6 +227,7 @@ async def mission_C():
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
 
+
     # 7. Rotate arm to pick up lucky leaves
     a1 = rig.arms.post(
         Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=40, PrimaryGearRatio=1.8, SecondaryGearRatio=5.0,
@@ -224,6 +235,7 @@ async def mission_C():
     )
     await rig.arms.wait(a1)
     await runloop.sleep_ms(300)
+
 
     # 8. Back up a bit to drop leaves
     d1 = rig.drive.post(
@@ -241,6 +253,7 @@ async def mission_C():
     await rig.arms.wait(a1)
     await runloop.sleep_ms(300)
 
+
     # 9. Turn to head home
     d1 = rig.drive.post(
         Action="TurnSpin", TargetYaw="Add:50", MaxSpeedPercent=40, MinSpeedPercent=0,
@@ -248,6 +261,7 @@ async def mission_C():
     )
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
+
 
     # 10. Reverse drive towards the home base
     d1 = rig.drive.post(
@@ -266,6 +280,7 @@ async def mission_C():
     await runloop.sleep_ms(300)
 
     return
+
 
 # ------------------------------------------------------------
 # Mission: D
