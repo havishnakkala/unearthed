@@ -390,15 +390,102 @@ async def mission_C():
 
 # ------------------------------------------------------------
 # Mission: D
-# FLL Missions: To be assigned
+# FLL Missions: Exploding Seeds
 # Contributors: Downingtown Area Robotics Team #17423
 # ------------------------------------------------------------
 @register
 async def mission_D():
     print("Mission D")
+
+    # 1. Forward gyro drive with obstacle stop
+    d1 = rig.drive.post(
+        Action="DriveGyroDistance", 
+        DistanceMm=50,
+        TargetYaw="Keep",
+        MaxSpeedPercent=100,
+        MinSpeedPercent=20,
+        AccelDegPerSec2=900,
+        DecelDegPerSec2=900,
+        YawKp=1.2,
+        YawKd=0.15,
+        TimeoutMs=5000,
+        StopMode="Brake",
+        ObstacleStop={
+            "Enable": True,
+            "StopDistanceMm": 100,
+            "ClosingSamples": 3,
+            "ClosingToleranceMm": 5
+        },
+        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
+    )
+    await rig.drive.wait(d1)
+    await runloop.sleep_ms(300)
+
+    # 2. Turn 45 degrees to the right
+    d1 = rig.drive.post(
+        Action="TurnSpin",
+        TargetYaw="Add:45",
+        MaxSpeedPercent=22,
+        MinSpeedPercent=0,
+        SettleDeg=0.6,
+        SettleMs=100,
+        TimeoutMs=4500,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(d1)
+    await runloop.sleep_ms(300)
+
+    # 3. Forward gyro drive with obstacle stop
+    d1 = rig.drive.post(
+        Action="DriveGyroDistance",
+        DistanceMm=260,
+        TargetYaw="Keep",
+        MaxSpeedPercent=50,
+        MinSpeedPercent=20,
+        AccelDegPerSec2=900,
+        DecelDegPerSec2=900,
+        YawKp=1.2,
+        YawKd=0.15,
+        TimeoutMs=5000,
+        StopMode="Brake",
+        ObstacleStop={
+            "Enable": True,
+            "StopDistanceMm": 100,
+            "ClosingSamples": 3,
+            "ClosingToleranceMm": 5
+        },
+        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
+    )
+    await rig.drive.wait(d1)
+    await runloop.sleep_ms(300)
+
+
+    a1 = rig.arms.post(
+        Action="ArmsSpinTo", PrimaryTargetDeg=-150, SecondaryTargetDeg=0, MaxSpeedPercent=80, AccelDegPerSec2=900,
+        TimeoutMs=3000,  StopMode="Hold"
+    )
+    await rig.arms.wait(a1)
+    await runloop.sleep_ms(300)
+
+    # Reverse gyro drive
+    d1 = rig.drive.post(
+        Action="DriveGyroDistance",
+        DistanceMm=-300,
+        TargetYaw="Keep",
+        MaxSpeedPercent=100,
+        MinSpeedPercent=20,
+        AccelDegPerSec2=800,
+        DecelDegPerSec2=800,
+        YawKp=1.2,
+        YawKd=0.15,
+        TimeoutMs=5000,
+        StopMode="Brake",
+        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
+    )
+    await rig.drive.wait(d1)
+    await runloop.sleep_ms(300)
     return
-
-
+    
 # ------------------------------------------------------------
 # Mission: E
 # FLL Missions: To be assigned
