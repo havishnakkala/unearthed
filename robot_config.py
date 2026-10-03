@@ -54,7 +54,7 @@ RobotConfig = {
     "SoftwareVersion": "0.4.1-drive-logs",
 
     # Hub allowlist.
-    "AllowedHubDeviceUuids": ["03970000-4D00-1E00-0E51-333136383836"],
+    "AllowedHubDeviceUuids": ["03970000-4D00-1E00-0E51-333136383836", "03970000-2000-3000-0551-333037343632"],
     "AllowedHubHardwareIds": ["E"],
 
     # Wheels
