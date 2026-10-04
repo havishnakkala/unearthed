@@ -198,12 +198,13 @@ async def hub_events_task():
     TIMER_PERIOD_MS = 10000
     last_timer_ms = time.ticks_ms()
     last_activity_ms = last_timer_ms
-
-    log.warn("hub", "sys.version: {}".format(sys.version))
-    log.warn("hub", "battery_voltage: {} mV -> {}%, battery_temperature: {} C".
-          format(hub.battery_voltage(), battery_percent_from_mv(hub.battery_voltage()), hub.battery_temperature()))
-    log.warn("hub", "battery_current: {} mA, usb_charge_current: {} mA".
-          format(hub.battery_current(), hub.usb_charge_current()))
+    
+    print("Hub: sys.version: {}".format(sys.version))
+    print("Hub: battery_voltage: {} mV -> {}%, battery_temperature: {} C".
+        format(hub.battery_voltage(), battery_percent_from_mv(hub.battery_voltage()), hub.battery_temperature()))
+    print("Hub: battery_current: {} mA, usb_charge_current: {} mA".
+        format(hub.battery_current(), hub.usb_charge_current()))
+    
     update_charge_indicator()
     # print("{}".format(distance_sensor.__dict__))
     # print("")

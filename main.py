@@ -23,10 +23,16 @@ from pid import *
 from motion_profile import *
 from credits import *
 from robot_rig import *
-print("BOOT 3: robot_rig imported")  # TEMP diagnostic
+from micropython import *
+from gc import *
+
+print("BOOT 3: robot_rig import")  # TEMP diagnostic
+print("BOOT 3: MEMORY")
+print("{}".format(mem_info()))
+
 
 # robot_rig bundles robot_config into the assembled SPIKE program.
-print("BOOT 3v: software={} version={} owner={}".format(
+print("\nBOOT 3v: software={} version={} owner={}".format(
     RobotConfig.get("SoftwareName", "Robot Software"),
     RobotConfig.get("SoftwareVersion", "dev"),
     RobotConfig.get("SoftwareOwner", "Unknown")
@@ -61,7 +67,7 @@ except Exception as exc:
     import sys
     sys.print_exception(exc)
     raise
-print("BOOT 4: RobotRig.FromConfig done")  # TEMP diagnostic
+print("\nBOOT 4: RobotRig.FromConfig done")  # TEMP diagnostic
 
 # Setup Hub Manager
 from hub_mgr import *
