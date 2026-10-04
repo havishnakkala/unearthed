@@ -2,7 +2,7 @@
 print("BOOT 1: main.py started")  # TEMP diagnostic - bypasses async Logger entirely
 import hub
 
-default_mission = 'D'    # can be 'A', 'B', ... or -1 for auto
+default_mission = 'A'    # can be 'A', 'B', ... or -1 for auto
 
 ###
 # 
