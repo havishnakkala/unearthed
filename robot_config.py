@@ -51,7 +51,7 @@
 RobotConfig = {
     # Software identity - edit these when making a release for the robot.
     "SoftwareName": "RobotPlatform",
-    "SoftwareVersion": "0.4.1-drive-logs",
+    "SoftwareVersion": "0.4.2-line-lineup",
 
     # Hub allowlist.
     "AllowedHubDeviceUuids": ["03970000-4D00-1E00-0E51-333136383836", "03970000-2000-3000-0551-333037343632"],

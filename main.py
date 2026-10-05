@@ -31,12 +31,11 @@ print("BOOT 031 MEMORY alloc={} free={}".format(gc.mem_alloc(), gc.mem_free()))
 
 
 # robot_rig bundles robot_config into the assembled SPIKE program.
-print("BOOT 040 SOFTWARE name={} version={} owner={}".format(
+print("BOOT 040 SOFTWARE name={} version={}".format(
     RobotConfig.get("SoftwareName", "Robot Software"),
-    RobotConfig.get("SoftwareVersion", "dev"),
-    RobotConfig.get("SoftwareOwner", "Unknown")
+    RobotConfig.get("SoftwareVersion", "dev")
 ))
-print("BOOT 041 TEAM {}".format(Credits.get("Team", "Unknown")))
+print("BOOT 041 TEAM {}".format(Credits.get("Team", "DAR#17423 AuraTurtles")))
 
 print("BOOT 042 CONFIG wheels={}/{} polarity={}/{} rightYawSign={} arms={}/{} colors={}/{} distance={}".format(
     RobotConfig.get("LeftWheelPort"), RobotConfig.get("RightWheelPort"),
