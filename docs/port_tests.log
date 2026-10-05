@@ -1,0 +1,256 @@
+== AVAILABLE TESTS ==
+0 : Hub Info
+1 : Rescan Ports
+2 : Button Orientation
+3 : Yaw Calib
+4 : Wheel Test
+5 : Arm Mapping
+6 : Light Sides
+7 : Light Calib
+8 : Distance
+9 : Drive Calib
+10 : Turn Calib
+11 : Summary
+12 : Run All
+== END AVAILABLE TESTS ==
+
+== TEST 0: HUB INFO ==
+Hub device UUID: 03970000-4D00-1E00-0E51-333136383836
+Hub hardware ID: E
+sys.version: 3.4.0; MicroPython v1.20.0-1742.gf212bbe83 on 2025-03-27
+sys.platform: SPIKE
+sys.byteorder: little
+sys.implementation: (name='micropython', version=(1, 24, 0, ''), _machine='SPIKE Prime with STM32F413', _mpy=7942)
+MicroPython implementation name: micropython
+MicroPython implementation version: (1, 24, 0, '')
+Board/MCU: SPIKE Prime with STM32F413
+MPY ABI: 7942
+OS uname: (sysname='SPIKE', nodename='SPIKE', release='1.24.0', version='v1.20.0-1742.gf212bbe83 on 2025-03-27', machine='SPIKE Prime with STM32F413')
+Filesystem size: 0 bytes
+Filesystem free: 0 bytes
+Machine unique ID: 4D001E000E51333136383836
+CPU frequency: not exposed
+Reset cause: 0
+Reset cause name: unknown
+Uptime: 1282355 ms
+Heap allocated: 39216 bytes
+Heap free: 174608 bytes
+LEGO firmware version: host RPC only (see VS Code Connected status)
+Hub RPC protocol version: host RPC only (see VS Code Connected status)
+Hub-side build versions: use sys.version and OS uname above
+MAC/Bluetooth address: not exposed by hub API
+== END HUB INFO ==
+
+== BATTERY ==
+Voltage: 8365 mV (~ 100 %)
+Battery current: 136 mA
+Battery temperature: 336 C
+USB charge current: 222 mA
+Charging: YES
+Est. remaining charge: 2100 mAh (of ~ 2100 mAh full - rough estimate)
+== END BATTERY ==
+
+== DEVICE SCAN ==
+Port A : Motor Medium Motor id 48
+Port B : Motor Large Motor id 49
+Port C : Motor Medium Motor id 48
+Port D : Color/Light
+Port E : Color/Light
+Port F : Motor Large Motor id 49
+== SCAN DONE ==
+
+---- MENU: Hub Info ( test 0 of 12 ) ----
+Tap LEFT/RIGHT = change.
+Hold either button = run.
+---- MENU: Run All ( test 12 of 12 ) ----
+Tap LEFT/RIGHT = change.
+Hold either button = run.
+
+==== RUN: Run All ====
+== TEST 0: HUB INFO ==
+Hub device UUID: 03970000-4D00-1E00-0E51-333136383836
+Hub hardware ID: E
+sys.version: 3.4.0; MicroPython v1.20.0-1742.gf212bbe83 on 2025-03-27
+sys.platform: SPIKE
+sys.byteorder: little
+sys.implementation: (name='micropython', version=(1, 24, 0, ''), _machine='SPIKE Prime with STM32F413', _mpy=7942)
+MicroPython implementation name: micropython
+MicroPython implementation version: (1, 24, 0, '')
+Board/MCU: SPIKE Prime with STM32F413
+MPY ABI: 7942
+OS uname: (sysname='SPIKE', nodename='SPIKE', release='1.24.0', version='v1.20.0-1742.gf212bbe83 on 2025-03-27', machine='SPIKE Prime with STM32F413')
+Filesystem size: 0 bytes
+Filesystem free: 0 bytes
+Machine unique ID: 4D001E000E51333136383836
+CPU frequency: not exposed
+Reset cause: 0
+Reset cause name: unknown
+Uptime: 1290197 ms
+Heap allocated: 50496 bytes
+Heap free: 163328 bytes
+LEGO firmware version: host RPC only (see VS Code Connected status)
+Hub RPC protocol version: host RPC only (see VS Code Connected status)
+Hub-side build versions: use sys.version and OS uname above
+MAC/Bluetooth address: not exposed by hub API
+== END HUB INFO ==
+
+== DEVICE SCAN ==
+Port A : Motor Medium Motor id 48
+Port B : Motor Large Motor id 49
+Port C : Motor Medium Motor id 48
+Port D : Color/Light
+Port E : Color/Light
+Port F : Motor Large Motor id 49
+== SCAN DONE ==
+
+== BUTTON ORIENTATION TEST ==
+Hold the hub so its display is upright/readable.
+A cell will light on one edge of the display.
+Press the physical button nearest the LIT LEFT edge.
+Press the physical button nearest the LIT RIGHT edge.
+Physical LEFT reported API LEFT
+Physical RIGHT reported API RIGHT
+Button mapping saved for all following tests.
+== END BUTTON ORIENTATION ==
+
+== YAW CHECK ==
+By hand, turn robot's front toward its own RIGHT.
+Don't turn yet. Press LEFT/RIGHT to start.
+Turn RIGHT now. Press LEFT/RIGHT when done.
+Put it back down.
+Yaw delta: 47.8 deg
+Right turn -> yaw up
+Sign = 1 (file has -1 )
+== END YAW CHECK ==
+
+== WHEEL TEST ==
+Keep robot free on ground.
+Spin port A ...
+Port A : ARM
+Spin port B ...
+Port B : WHEEL -32.9 deg
+Spin port C ...
+Port C : ARM
+Spin port F ...
+Port F : WHEEL -35.9 deg
+== WHEEL SIDE MAPPING ==
+Watch which physical wheel moves.
+Watch port B now.
+Tap LEFT/RIGHT for the wheel that moved.
+Hold either button = jog again.
+Watch port B now.
+Tap LEFT/RIGHT for the wheel that moved.
+Hold either button = jog again.
+Port B = LEFT
+Watch port F now.
+Tap LEFT/RIGHT for the wheel that moved.
+Hold either button = jog again.
+Port F = RIGHT
+== WHEEL SIDES ==
+LEFT  = 'B'
+RIGHT = 'F'
+Forward command signs: {'F': 1, 'B': -1}
+== END WHEEL SIDES ==
+
+== WHEEL TEST DONE ==
+
+== STRAIGHT DRIVE CHECK ==
+Using corrected signs.
+Yaw delta: -0.2999954 deg
+OK: straight after fix.
+Apply fix in DriveBot.
+Which way did it move?
+Tap LEFT=FORWARD, RIGHT=BACK.
+Hold either button = drive again.
+Repeating straight drive check.
+Yaw delta: -5.7 deg
+OK: straight after fix.
+Apply fix in DriveBot.
+Which way did it move?
+Tap LEFT=FORWARD, RIGHT=BACK.
+Hold either button = drive again.
+Confirmed forward - signs kept.
+== END STRAIGHT CHECK ==
+
+== ARM MAPPING TEST ==
+Each arm motor will jog briefly at low speed.
+Keep hands and loose parts clear.
+Watch port A now.
+Which configured arm moved?
+Tap LEFT = PRIMARY, RIGHT = SECONDARY
+Hold either button = jog again
+Jogging port A again.
+Watch port A now.
+Which configured arm moved?
+Tap LEFT = PRIMARY, RIGHT = SECONDARY
+Hold either button = jog again
+Port A = PRIMARY
+Watch port C now.
+Which configured arm moved?
+Tap LEFT = PRIMARY, RIGHT = SECONDARY
+Hold either button = jog again
+Port C = SECONDARY
+== ARM MAPPING RESULT ==
+Primary arm port: 'A'
+Secondary arm port: 'C'
+"PrimaryArmPort": "A",
+"SecondaryArmPort": "C",
+== END ARM MAPPING ==
+
+== LIGHT SENSOR TEST ==
+Keep BOTH sensors uncovered. Press LEFT or RIGHT for baseline.
+Baseline: {'E': 16, 'D': 17}
+Cover the LEFT sensor now, then press LEFT or RIGHT.
+Covered (LEFT): {'E': 15, 'D': 41}
+Uncover it. Cover the RIGHT sensor, then press a button.
+Covered (RIGHT): {'E': 47, 'D': 10}
+You can uncover it now.
+Change on cover: LEFT= {'E': 1, 'D': 24}  RIGHT= {'E': 31, 'D': 7}
+== LIGHT SENSOR SIDES ==
+LEFT  = 'D'
+RIGHT = 'E'
+== END LIGHT SIDES ==
+
+No distance sensor found.
+
+== SUMMARY ==
+Yaw sign: 1 (calibrated)
+Physical buttons: LEFT=API LEFT RIGHT=API RIGHT
+Port A Motor -> ARM Medium id 48
+Port B Motor -> WHEEL Large id 49
+Port C Motor -> ARM Medium id 48
+Port D Color/Light
+Port E Color/Light
+Port F Motor -> WHEEL Large id 49
+--
+LEFT wheel  = 'B'
+RIGHT wheel = 'F'
+Port B needs inverted cmd.
+Primary arm = 'A'
+Secondary arm = 'C'
+Polarity: OK -5.7 deg
+LEFT sensor  = 'D'
+RIGHT sensor = 'E'
+Distance sensor: not found.
+== END SUMMARY ==
+
+==== BACK TO MENU ====
+== AVAILABLE TESTS ==
+0 : Hub Info
+1 : Rescan Ports
+2 : Button Orientation
+3 : Yaw Calib
+4 : Wheel Test
+5 : Arm Mapping
+6 : Light Sides
+7 : Light Calib
+8 : Distance
+9 : Drive Calib
+10 : Turn Calib
+11 : Summary
+12 : Run All
+== END AVAILABLE TESTS ==
+
+---- MENU: Run All ( test 12 of 12 ) ----
+Tap LEFT/RIGHT = change.
+Hold either button = run.

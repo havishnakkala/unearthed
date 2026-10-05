@@ -11,6 +11,7 @@
 import runloop
 from hub import port as hub_port, light_matrix, sound, motion_sensor, button
 import hub
+import sys
 import motor
 import color_sensor
 import distance_sensor
@@ -18,6 +19,134 @@ import device
 
 _PORTS = [("A", hub_port.A), ("B", hub_port.B), ("C", hub_port.C),
           ("D", hub_port.D), ("E", hub_port.E), ("F", hub_port.F)]
+
+# Physical-perspective button mapping. Test 2 updates these if the hub API's
+# LEFT/RIGHT names do not match the user's view of the upright display.
+_PHYSICAL_LEFT_BUTTON = button.LEFT
+_PHYSICAL_RIGHT_BUTTON = button.RIGHT
+
+
+def _hex_id(value):
+    """Format bytes-like hardware identifiers without requiring binascii."""
+    try:
+        return "".join("{:02X}".format(byte) for byte in value)
+    except Exception:
+        return repr(value)
+
+
+def _optional_call(module, name):
+    """Return (available, value) for a zero-argument firmware API."""
+    try:
+        fn = getattr(module, name)
+    except Exception:
+        return False, None
+    try:
+        return True, fn() if callable(fn) else fn
+    except Exception as exc:
+        return True, "FAILED: " + repr(exc)
+
+
+async def _print_hub_info(state=None):
+    """Test 0: print every stable hub/runtime identifier exposed by firmware."""
+    print("== TEST 0: HUB INFO ==")
+
+    available, value = _optional_call(hub, "device_uuid")
+    print("Hub device UUID:", value if available else "not exposed")
+    available, value = _optional_call(hub, "hardware_id")
+    print("Hub hardware ID:", value if available else "not exposed")
+
+    print("sys.version:", sys.version)
+    print("sys.platform:", getattr(sys, "platform", "not exposed"))
+    print("sys.byteorder:", getattr(sys, "byteorder", "not exposed"))
+    implementation = getattr(sys, "implementation", None)
+    print("sys.implementation:", implementation if implementation is not None else "not exposed")
+    if implementation is not None:
+        print("MicroPython implementation name:", getattr(implementation, "name", "unknown"))
+        print("MicroPython implementation version:", getattr(implementation, "version", "unknown"))
+        print("Board/MCU:", getattr(implementation, "_machine", "not exposed"))
+        print("MPY ABI:", getattr(implementation, "_mpy", "not exposed"))
+
+    try:
+        import os
+        uname = getattr(os, "uname", None)
+        print("OS uname:", uname() if uname else "not exposed")
+        statvfs = getattr(os, "statvfs", None)
+        if statvfs:
+            fs = statvfs("/")
+            block_size = fs[0]
+            print("Filesystem size:", block_size * fs[2], "bytes")
+            print("Filesystem free:", block_size * fs[3], "bytes")
+        else:
+            print("Filesystem capacity: not exposed")
+    except Exception as exc:
+        print("OS uname: unavailable", repr(exc))
+
+    try:
+        import machine
+        unique_id = getattr(machine, "unique_id", None)
+        if unique_id:
+            print("Machine unique ID:", _hex_id(unique_id()))
+        else:
+            print("Machine unique ID: not exposed")
+        available, value = _optional_call(machine, "freq")
+        print("CPU frequency:", value if available else "not exposed")
+        available, reset_cause = _optional_call(machine, "reset_cause")
+        print("Reset cause:", reset_cause if available else "not exposed")
+        if available and isinstance(reset_cause, int):
+            reset_name = "unknown"
+            for name in ("PWRON_RESET", "HARD_RESET", "WDT_RESET",
+                         "DEEPSLEEP_RESET", "SOFT_RESET", "BROWN_OUT_RESET"):
+                if getattr(machine, name, None) == reset_cause:
+                    reset_name = name
+                    break
+            print("Reset cause name:", reset_name)
+    except Exception as exc:
+        print("Machine unique ID: unavailable", repr(exc))
+
+    try:
+        import time
+        ticks_ms = getattr(time, "ticks_ms", None)
+        if ticks_ms:
+            print("Uptime:", ticks_ms(), "ms")
+        else:
+            print("Uptime: not exposed")
+    except Exception as exc:
+        print("Uptime: unavailable", repr(exc))
+
+    try:
+        import gc
+        print("Heap allocated:", gc.mem_alloc(), "bytes")
+        print("Heap free:", gc.mem_free(), "bytes")
+    except Exception as exc:
+        print("Heap information: unavailable", repr(exc))
+
+    # API names vary across LEGO firmware releases. Probe known read-only
+    # names and report absence instead of assuming they exist.
+    version_found = False
+    for name in ("firmware_version", "os_version", "version"):
+        available, value = _optional_call(hub, name)
+        if available:
+            print("hub." + name + ":", value)
+            version_found = True
+    if not version_found:
+        print("LEGO firmware version: host RPC only (see VS Code Connected status)")
+        print("Hub RPC protocol version: host RPC only (see VS Code Connected status)")
+        print("Hub-side build versions: use sys.version and OS uname above")
+
+    # SPIKE application firmware normally does not expose Bluetooth/Wi-Fi
+    # MAC addresses to user programs.
+    mac_found = False
+    for name in ("bluetooth_address", "mac_address", "mac"):
+        available, value = _optional_call(hub, name)
+        if available:
+            print("hub." + name + ":", _hex_id(value) if not isinstance(value, str) else value)
+            mac_found = True
+    if not mac_found:
+        print("MAC/Bluetooth address: not exposed by hub API")
+
+    print("== END HUB INFO ==")
+    print("")
+    await runloop.sleep_ms(100)
 
 # LEGO Motor Device Type ids (from the SPIKE Prime protocol enums docs).
 MOTOR_TYPE_BY_ID = {
@@ -30,12 +159,9 @@ MOTOR_TYPE_BY_ID = {
 # wheel, so yaw changes; an arm motor doesn't touch the ground and yaw stays flat.
 WHEEL_YAW_THRESHOLD_DEG = 3.0
 
-# Sign of the yaw delta produced when the LEFT wheel alone spins forward.
-# Best-guess default based on sensors.py's yaw inversion (CCW-positive
-# "standard" convention): spinning the left wheel forward pivots the nose
-# toward the robot's right (clockwise) -> yaw DEcreases. If the printed
-# Left/Right labels come out swapped on your robot, flip this to +1.
-FORWARD_SPIN_LEFT_WHEEL_YAW_SIGN = -1
+# Sign of the yaw delta produced by manually turning the robot right.
+# Used only when yaw calibration is skipped or inconclusive.
+RIGHT_TURN_YAW_SIGN = -1
 
 
 def _readYawDeg():
@@ -57,6 +183,16 @@ async def _wait_for_button_press():
 async def _wait_for_button_choice():
     """Waits for LEFT or RIGHT to be pressed, then released, and reports
     WHICH one was pressed - used for a 2-way question (not just "continue")."""
+    while not (button.pressed(button.LEFT) or button.pressed(button.RIGHT)):
+        await runloop.sleep_ms(20)
+    choice = "LEFT" if button.pressed(_PHYSICAL_LEFT_BUTTON) else "RIGHT"
+    while button.pressed(button.LEFT) or button.pressed(button.RIGHT):
+        await runloop.sleep_ms(20)
+    return choice
+
+
+async def _wait_for_api_button_choice():
+    """Return the raw firmware button name, ignoring physical calibration."""
     while not (button.pressed(button.LEFT) or button.pressed(button.RIGHT)):
         await runloop.sleep_ms(20)
     choice = "LEFT" if button.pressed(button.LEFT) else "RIGHT"
@@ -104,7 +240,7 @@ async def _calibrate_yaw_orientation():
     print("Right turn -> yaw",
           "down" if yawDelta < 0 else "up")
     print("Sign =", derivedSign,
-          "(file has", FORWARD_SPIN_LEFT_WHEEL_YAW_SIGN, ")")
+            "(file has", RIGHT_TURN_YAW_SIGN, ")")
     print("== END YAW CHECK ==")
     print("")
     return derivedSign
@@ -179,7 +315,53 @@ async def _identify_types():
     return results, motor_info
 
 
-async def _wiggle_motors(results, forwardSpinLeftWheelYawSign):
+def _show_button_reference(x, fallback):
+    """Light one display-edge cell; fall back to a letter on older firmware."""
+    try:
+        light_matrix.clear()
+        light_matrix.set_pixel(x, 2, 100)
+    except Exception:
+        light_matrix.write(fallback)
+
+
+async def _identify_button_orientation(state):
+    """Test 2: map API button constants to the user's physical perspective."""
+    global _PHYSICAL_LEFT_BUTTON, _PHYSICAL_RIGHT_BUTTON
+
+    print("== BUTTON ORIENTATION TEST ==")
+    print("Hold the hub so its display is upright/readable.")
+    print("A cell will light on one edge of the display.")
+
+    _show_button_reference(0, "L")
+    print("Press the physical button nearest the LIT LEFT edge.")
+    left_api = await _wait_for_api_button_choice()
+    sound.beep(550, 80, 70)
+
+    _show_button_reference(4, "R")
+    print("Press the physical button nearest the LIT RIGHT edge.")
+    right_api = await _wait_for_api_button_choice()
+    sound.beep(750, 80, 70)
+    try:
+        light_matrix.clear()
+    except Exception:
+        pass
+
+    print("Physical LEFT reported API", left_api)
+    print("Physical RIGHT reported API", right_api)
+    if left_api == right_api:
+        print("INVALID: both sides reported the same button. Retry test 2.")
+        return
+
+    _PHYSICAL_LEFT_BUTTON = button.LEFT if left_api == "LEFT" else button.RIGHT
+    _PHYSICAL_RIGHT_BUTTON = button.LEFT if right_api == "LEFT" else button.RIGHT
+    state["physicalLeftApi"] = left_api
+    state["physicalRightApi"] = right_api
+    print("Button mapping saved for all following tests.")
+    print("== END BUTTON ORIENTATION ==")
+    print("")
+
+
+async def _wiggle_motors(results, rightTurnYawSign):
     """Pulses each detected motor, one at a time, with its port letter on
     the display, so you can visually match port -> physical motor. Also
     measures the hub's yaw change during each spin: a wheel motor pivots the
@@ -235,7 +417,7 @@ async def _wiggle_motors(results, forwardSpinLeftWheelYawSign):
         await runloop.sleep_ms(400)
 
     leftLetter, rightLetter, wheelSigns = await _resolve_left_right(
-        wheel_candidates, portMap, forwardSpinLeftWheelYawSign)
+        wheel_candidates, portMap, rightTurnYawSign)
     print("== WHEEL TEST DONE ==")
     print("")
     return leftLetter, rightLetter, motor_kinds, wheelSigns
@@ -261,63 +443,82 @@ async def _retest_inverted_yaw(letter, portMap):
     return yawAfter - yawBefore
 
 
-async def _resolve_left_right(wheel_candidates, portMap, forwardSpinLeftWheelYawSign):
-    """Returns (leftLetter, rightLetter, wheelSigns). wheelSigns maps each
-    wheel letter to the command sign (+1/-1) needed for it to behave like a
-    normal wheel that opposes its partner. Same-signed yaw deltas mean one
-    wheel is mechanically reversed - this retests it with an inverted
-    command to confirm and correct for that instead of just giving up.
-    forwardSpinLeftWheelYawSign should come from _calibrate_yaw_orientation()
-    (falls back to the FORWARD_SPIN_LEFT_WHEEL_YAW_SIGN constant if that
-    calibration was inconclusive)."""
+async def _resolve_left_right(wheel_candidates, portMap, rightTurnYawSign):
+    """Visually map wheel sides, then derive each wheel's forward sign."""
     if len(wheel_candidates) != 2:
         print("Expected 2 wheels, found",
               len(wheel_candidates))
         return None, None, {}
 
-    (letterA, deltaA), (letterB, deltaB) = wheel_candidates
-    signA, signB = 1, 1
+    print("== WHEEL SIDE MAPPING ==")
+    print("Watch which physical wheel moves.")
+    side_by_letter = {}
+    delta_by_letter = {}
+    for letter, yaw_delta in wheel_candidates:
+        delta_by_letter[letter] = yaw_delta
+        while True:
+            print("Watch port", letter, "now.")
+            light_matrix.write(letter)
+            try:
+                motor.run(portMap[letter], 250)
+                await runloop.sleep_ms(300)
+            finally:
+                motor.stop(portMap[letter])
+            print("Tap LEFT/RIGHT for the wheel that moved.")
+            print("Hold either button = jog again.")
 
-    if not ((deltaA > 0 and deltaB < 0) or (deltaB > 0 and deltaA < 0)):
-        print("Same yaw sign - port", letterB)
-        print("may be reversed. Retesting...")
-        try:
-            motor.stop(portMap[letterA], stop=motor.HOLD)
-        except Exception:
-            pass
-        deltaB_inv = await _retest_inverted_yaw(letterB, portMap)
-        await runloop.sleep_ms(100)  # pace prints - avoid BLE desync
-        if deltaB_inv is not None and ((deltaA > 0 and deltaB_inv < 0) or (deltaA < 0 and deltaB_inv > 0)):
-            print("Confirmed: port", letterB, "reversed.")
-            print("Now opposes port", letterA, "OK.")
-            deltaB = deltaB_inv
-            signB = -1
-        else:
-            print("Still can't confirm sides.")
-            print("Retry the wheel test.")
-            return None, None, {}
+            while True:
+                left_pressed = button.pressed(_PHYSICAL_LEFT_BUTTON)
+                right_pressed = button.pressed(_PHYSICAL_RIGHT_BUTTON)
+                if left_pressed or right_pressed:
+                    pressed_button = (_PHYSICAL_LEFT_BUTTON if left_pressed
+                                      else _PHYSICAL_RIGHT_BUTTON)
+                    held_ms = 0
+                    while button.pressed(pressed_button):
+                        await runloop.sleep_ms(20)
+                        held_ms += 20
+                        if held_ms >= LONG_PRESS_MS:
+                            break
+                    if held_ms >= LONG_PRESS_MS:
+                        side = "RETRY"
+                    elif pressed_button == _PHYSICAL_LEFT_BUTTON:
+                        side = "LEFT"
+                    else:
+                        side = "RIGHT"
+                    break
+                await runloop.sleep_ms(20)
+            while button.pressed(button.LEFT) or button.pressed(button.RIGHT):
+                await runloop.sleep_ms(20)
 
-    if deltaA > 0 and deltaB < 0:
-        positiveLetter, negativeLetter = letterA, letterB
-    else:
-        positiveLetter, negativeLetter = letterB, letterA
+            if side == "RETRY":
+                continue
+            if side in side_by_letter.values():
+                print(side, "is already assigned. Try again.")
+                continue
+            side_by_letter[letter] = side
+            print("Port", letter, "=", side)
+            break
 
-    if forwardSpinLeftWheelYawSign > 0:
-        leftLetter, rightLetter = positiveLetter, negativeLetter
-    else:
-        leftLetter, rightLetter = negativeLetter, positiveLetter
+    leftLetter = None
+    rightLetter = None
+    for letter, side in side_by_letter.items():
+        if side == "LEFT":
+            leftLetter = letter
+        elif side == "RIGHT":
+            rightLetter = letter
 
-    wheelSigns = {letterA: signA, letterB: signB}
+    # A forward-moving left wheel turns the robot right when run alone;
+    # a forward-moving right wheel turns it left. Compare each raw-positive
+    # yaw measurement with the calibrated right-turn sign to derive polarity.
+    leftSign = 1 if delta_by_letter[leftLetter] * rightTurnYawSign > 0 else -1
+    rightSign = -1 if delta_by_letter[rightLetter] * rightTurnYawSign > 0 else 1
+    wheelSigns = {leftLetter: leftSign, rightLetter: rightSign}
 
     print("== WHEEL SIDES ==")
     print("LEFT  =", repr(leftLetter))
     print("RIGHT =", repr(rightLetter))
     await runloop.sleep_ms(100)
-    if signA == -1 or signB == -1:
-        reversedLetter = letterA if signA == -1 else letterB
-        print("Port", reversedLetter, "needs an inverted command (reversed).")
-        await runloop.sleep_ms(100)
-    print("If backwards, yaw sign or calibration may be wrong.")
+    print("Forward command signs:", wheelSigns)
     print("== END WHEEL SIDES ==")
     print("")
     return leftLetter, rightLetter, wheelSigns
@@ -352,31 +553,40 @@ async def _check_forward_polarity(leftLetter, rightLetter, wheelSigns=None):
     print("== STRAIGHT DRIVE CHECK ==")
     if leftSign != 1 or rightSign != 1:
         print("Using corrected signs.")
-    light_matrix.write("FW")
-    sound.beep(700, 100, 80)
-    yawBefore = _readYawDeg()
-    try:
-        motor.run(leftP, 300 * leftSign)
-        motor.run(rightP, 300 * rightSign)
-        await runloop.sleep_ms(600)
-    except Exception as exc:
-        print("Check FAILED:", repr(exc))
-    finally:
-        motor.stop(leftP)
-        motor.stop(rightP)
-    await runloop.sleep_ms(300)
-    yawAfter = _readYawDeg()
-
     yawDelta = None
-    if yawBefore is not None and yawAfter is not None:
-        yawDelta = yawAfter - yawBefore
+    while True:
+        light_matrix.write("FW")
+        sound.beep(700, 100, 80)
+        yawBefore = _readYawDeg()
+        try:
+            motor.run(leftP, 300 * leftSign)
+            motor.run(rightP, 300 * rightSign)
+            await runloop.sleep_ms(600)
+        except Exception as exc:
+            print("Check FAILED:", repr(exc))
+        finally:
+            motor.stop(leftP)
+            motor.stop(rightP)
+        await runloop.sleep_ms(300)
+        yawAfter = _readYawDeg()
 
-    print("Yaw delta:", yawDelta, "deg")
-    await runloop.sleep_ms(100)  # pace prints - avoid BLE desync
-    if yawDelta is None:
-        print("Yaw read failed.")
-        verdict = "UNKNOWN"
-    elif abs(yawDelta) <= STRAIGHT_YAW_THRESHOLD_DEG:
+        yawDelta = None
+        if yawBefore is not None and yawAfter is not None:
+            yawDelta = yawAfter - yawBefore
+
+        print("Yaw delta:", yawDelta, "deg")
+        await runloop.sleep_ms(100)  # pace prints - avoid BLE desync
+        if yawDelta is None:
+            print("Yaw read failed.")
+            verdict = "UNKNOWN"
+            break
+        if abs(yawDelta) > STRAIGHT_YAW_THRESHOLD_DEG:
+            print("MISMATCH: not straight.")
+            print("Port", leftLetter, "or", rightLetter,
+                  "is likely reversed. Fix gearing or invert in DriveBot.")
+            verdict = "MISMATCH"
+            break
+
         if leftSign != 1 or rightSign != 1:
             print("OK: straight after fix.")
             print("Apply fix in DriveBot.")
@@ -387,8 +597,34 @@ async def _check_forward_polarity(leftLetter, rightLetter, wheelSigns=None):
         # Straight != forward. Only a human watching can say which way it
         # actually went, so ask - and flip both signs if it was backward.
         print("Which way did it move?")
-        print("Press LEFT=FORWARD, RIGHT=BACK.")
-        choice = await _wait_for_button_choice()
+        print("Tap LEFT=FORWARD, RIGHT=BACK.")
+        print("Hold either button = drive again.")
+        while True:
+            left_pressed = button.pressed(_PHYSICAL_LEFT_BUTTON)
+            right_pressed = button.pressed(_PHYSICAL_RIGHT_BUTTON)
+            if left_pressed or right_pressed:
+                pressed_button = (_PHYSICAL_LEFT_BUTTON if left_pressed
+                                  else _PHYSICAL_RIGHT_BUTTON)
+                held_ms = 0
+                while button.pressed(pressed_button):
+                    await runloop.sleep_ms(20)
+                    held_ms += 20
+                    if held_ms >= LONG_PRESS_MS:
+                        break
+                if held_ms >= LONG_PRESS_MS:
+                    choice = "RETRY"
+                elif pressed_button == _PHYSICAL_LEFT_BUTTON:
+                    choice = "LEFT"
+                else:
+                    choice = "RIGHT"
+                break
+            await runloop.sleep_ms(20)
+        while button.pressed(button.LEFT) or button.pressed(button.RIGHT):
+            await runloop.sleep_ms(20)
+
+        if choice == "RETRY":
+            print("Repeating straight drive check.")
+            continue
         if choice == "RIGHT":
             leftSign, rightSign = -leftSign, -rightSign
             wheelSigns = {leftLetter: leftSign, rightLetter: rightSign}
@@ -396,14 +632,107 @@ async def _check_forward_polarity(leftLetter, rightLetter, wheelSigns=None):
             print("LEFT sign =", leftSign, " RIGHT sign =", rightSign)
         else:
             print("Confirmed forward - signs kept.")
-    else:
-        print("MISMATCH: not straight.")
-        print("Port", leftLetter, "or", rightLetter, "is likely reversed. Fix gearing or invert in DriveBot.")
-        verdict = "MISMATCH"
+        break
     await runloop.sleep_ms(100)
     print("== END STRAIGHT CHECK ==")
     print("")
     return verdict, yawDelta, wheelSigns
+
+
+async def _identify_arm_roles(state):
+    """Jog each non-wheel motor and let the user map it by observation."""
+    motor_kinds = state.get("motor_kinds") or {}
+    arm_letters = [letter for letter, info in motor_kinds.items()
+                   if info[0] == "ARM"]
+    if not arm_letters:
+        print("No arm candidates known.")
+        print("Run Wheel Test first with the robot on the floor.")
+        return
+    if len(arm_letters) != 2:
+        print("Expected 2 arm motors, found", len(arm_letters), arm_letters)
+        print("Check wiring or rerun Wheel Test.")
+        return
+
+    print("== ARM MAPPING TEST ==")
+    print("Each arm motor will jog briefly at low speed.")
+    print("Keep hands and loose parts clear.")
+    port_map = dict(_PORTS)
+    assignments = {}
+
+    for letter in arm_letters:
+        while True:
+            print("Watch port", letter, "now.")
+            light_matrix.write(letter)
+            sound.beep(550, 80, 70)
+            try:
+                motor.run(port_map[letter], 180)
+                await runloop.sleep_ms(300)
+                motor.run(port_map[letter], -180)
+                await runloop.sleep_ms(300)
+            except Exception as exc:
+                print("Port", letter, "jog FAILED:", repr(exc))
+                break
+            finally:
+                try:
+                    motor.stop(port_map[letter])
+                except Exception:
+                    pass
+
+            await runloop.sleep_ms(200)
+            print("Which configured arm moved?")
+            print("Tap LEFT = PRIMARY, RIGHT = SECONDARY")
+            print("Hold either button = jog again")
+
+            while True:
+                left = button.pressed(_PHYSICAL_LEFT_BUTTON)
+                right = button.pressed(_PHYSICAL_RIGHT_BUTTON)
+                if left or right:
+                    pressed_button = _PHYSICAL_LEFT_BUTTON if left else _PHYSICAL_RIGHT_BUTTON
+                    held_ms = 0
+                    while button.pressed(pressed_button):
+                        await runloop.sleep_ms(20)
+                        held_ms += 20
+                        if held_ms >= LONG_PRESS_MS:
+                            break
+                    if held_ms >= LONG_PRESS_MS:
+                        choice = "RETRY"
+                    elif pressed_button == _PHYSICAL_LEFT_BUTTON:
+                        choice = "PRIMARY"
+                    else:
+                        choice = "SECONDARY"
+                    break
+                await runloop.sleep_ms(20)
+            while button.pressed(button.LEFT) or button.pressed(button.RIGHT):
+                await runloop.sleep_ms(20)
+
+            if choice == "RETRY":
+                print("Jogging port", letter, "again.")
+                continue
+            if choice in assignments.values():
+                print(choice, "is already assigned. Try again.")
+                continue
+            assignments[letter] = choice
+            print("Port", letter, "=", choice)
+            break
+
+    primary = None
+    secondary = None
+    for letter, role in assignments.items():
+        if role == "PRIMARY":
+            primary = letter
+        elif role == "SECONDARY":
+            secondary = letter
+    state["primaryArm"] = primary
+    state["secondaryArm"] = secondary
+
+    print("== ARM MAPPING RESULT ==")
+    print("Primary arm port:", repr(primary))
+    print("Secondary arm port:", repr(secondary))
+    if primary and secondary:
+        print('"PrimaryArmPort": "' + primary + '",')
+        print('"SecondaryArmPort": "' + secondary + '",')
+    print("== END ARM MAPPING ==")
+    print("")
 
 
 # A covered sensor's reflection change must be at least this much (works
@@ -723,6 +1052,11 @@ async def _print_battery_info():
     except Exception:
         pass
 
+    try:
+        print("Battery temperature:", hub.battery_temperature(), "C")
+    except Exception:
+        print("Battery temperature: not exposed")
+
     charging = False
     try:
         usbCurrent = hub.usb_charge_current()
@@ -871,7 +1205,7 @@ async def _turn_calibration(state):
 
     yawSignForRightTurn = state.get("calibratedYawSign")
     if yawSignForRightTurn is None:
-        yawSignForRightTurn = FORWARD_SPIN_LEFT_WHEEL_YAW_SIGN
+        yawSignForRightTurn = RIGHT_TURN_YAW_SIGN
 
     portMap = dict(_PORTS)
     leftP, rightP = portMap[leftLetter], portMap[rightLetter]
@@ -926,9 +1260,11 @@ async def _turn_calibration(state):
 def _new_state():
     return {
         "results": {}, "motor_info": {},
+        "physicalLeftApi": None, "physicalRightApi": None,
         "calibratedYawSign": None, "yawSign": None,
         "leftWheel": None, "rightWheel": None,
         "motor_kinds": {}, "wheelSigns": {},
+        "primaryArm": None, "secondaryArm": None,
         "polarityVerdict": None, "polarityYawDelta": None,
         "leftLight": None, "rightLight": None,
         "distancePort": None,
@@ -949,6 +1285,15 @@ async def _print_summary(state):
     else:
         print("Yaw sign: not yet checked.")
     await runloop.sleep_ms(100)  # pace prints - avoid BLE desync
+
+    physical_left_api = state.get("physicalLeftApi")
+    physical_right_api = state.get("physicalRightApi")
+    if physical_left_api and physical_right_api:
+        print("Physical buttons: LEFT=API", physical_left_api,
+              "RIGHT=API", physical_right_api)
+    else:
+        print("Physical buttons: not calibrated (run test 2).")
+    await runloop.sleep_ms(100)
 
     if not results:
         print("No port scan yet - run Rescan Ports.")
@@ -979,6 +1324,12 @@ async def _print_summary(state):
                 await runloop.sleep_ms(100)
     else:
         print("Wheels: not determined.")
+    await runloop.sleep_ms(100)
+
+    primary_arm = state.get("primaryArm")
+    secondary_arm = state.get("secondaryArm")
+    print("Primary arm =", repr(primary_arm) if primary_arm else "not determined")
+    print("Secondary arm =", repr(secondary_arm) if secondary_arm else "not determined")
     await runloop.sleep_ms(100)
 
     polarityVerdict = state.get("polarityVerdict")
@@ -1020,13 +1371,17 @@ async def _menu_yaw(state):
     state["calibratedYawSign"] = await _calibrate_yaw_orientation()
 
 
+async def _menu_buttons(state):
+    await _identify_button_orientation(state)
+
+
 async def _menu_wheels(state):
     if not state.get("results"):
         print("Run Rescan Ports first.")
         return
     yawSign = state.get("calibratedYawSign")
     if yawSign is None:
-        yawSign = FORWARD_SPIN_LEFT_WHEEL_YAW_SIGN
+        yawSign = RIGHT_TURN_YAW_SIGN
     state["yawSign"] = yawSign
     lw, rw, mk, ws = await _wiggle_motors(state["results"], yawSign)
     state["leftWheel"], state["rightWheel"] = lw, rw
@@ -1043,6 +1398,10 @@ async def _menu_light(state):
     state["leftLight"], state["rightLight"] = l, r
 
 
+async def _menu_arms(state):
+    await _identify_arm_roles(state)
+
+
 async def _menu_distance(state):
     if not state.get("results"):
         print("Run Rescan Ports first.")
@@ -1055,18 +1414,24 @@ async def _menu_summary(state):
 
 
 async def _menu_run_all(state):
+    await _print_hub_info(state)
     await _menu_rescan(state)
+    await _menu_buttons(state)
     await _menu_yaw(state)
     await _menu_wheels(state)
+    await _menu_arms(state)
     await _menu_light(state)
     await _menu_distance(state)
     await _print_summary(state)
 
 
 _MENU_ITEMS = [
+    ("Hub Info", _print_hub_info),
     ("Rescan Ports", _menu_rescan),
+    ("Button Orientation", _menu_buttons),
     ("Yaw Calib", _menu_yaw),
     ("Wheel Test", _menu_wheels),
+    ("Arm Mapping", _menu_arms),
     ("Light Sides", _menu_light),
     ("Light Calib", _light_calibration),
     ("Distance", _menu_distance),
@@ -1080,11 +1445,11 @@ _MENU_ITEMS = [
 async def _show_menu(items, index):
     await runloop.sleep_ms(150)  # let any prior print burst settle first
     name, _ = items[index]
-    print("---- MENU:", name, "(", index + 1, "/", len(items), ") ----")
+    print("---- MENU:", name, "( test", index, "of", len(items) - 1, ") ----")
     await runloop.sleep_ms(100)
-    print("Tap LEFT/RIGHT = change. Hold either")
-    print("(or press BOTH) = run.")
-    light_matrix.write(str(index + 1))
+    print("Tap LEFT/RIGHT = change.")
+    print("Hold either button = run.")
+    light_matrix.write(str(index))
 
 
 async def _run_selected(items, index, state):
@@ -1105,39 +1470,27 @@ LONG_PRESS_MS = 600
 
 async def _menu_loop(state):
     """Top-level test picker. Quick tap LEFT/RIGHT cycles the selection.
-    Holding either button (or pressing BOTH together) runs the highlighted
-    test. Loops forever - use the hub's own Stop control to end the program,
-    as with any slot program."""
+    Holding either button runs the highlighted test. Loops forever - use the
+    hub's own Stop control to end the program, as with any slot program."""
     items = _MENU_ITEMS
     index = 0
     await _show_menu(items, index)
     while True:
-        left = button.pressed(button.LEFT)
-        right = button.pressed(button.RIGHT)
+        left = button.pressed(_PHYSICAL_LEFT_BUTTON)
+        right = button.pressed(_PHYSICAL_RIGHT_BUTTON)
 
-        if left and right:
-            while button.pressed(button.LEFT) or button.pressed(button.RIGHT):
-                await runloop.sleep_ms(20)
-            sound.beep(700, 100, 90)
-            await _run_selected(items, index, state)
-            await _show_menu(items, index)
-
-        elif left or right:
-            pressedButton = button.LEFT if left else button.RIGHT
+        if left or right:
+            pressedButton = _PHYSICAL_LEFT_BUTTON if left else _PHYSICAL_RIGHT_BUTTON
             heldMs = 0
             longPress = False
-            bothPressed = False
             while button.pressed(pressedButton):
-                if button.pressed(button.LEFT) and button.pressed(button.RIGHT):
-                    bothPressed = True
-                    break
                 await runloop.sleep_ms(20)
                 heldMs += 20
                 if heldMs >= LONG_PRESS_MS:
                     longPress = True
                     break
 
-            if bothPressed or longPress:
+            if longPress:
                 sound.beep(700, 100, 90)
                 while button.pressed(button.LEFT) or button.pressed(button.RIGHT):
                     await runloop.sleep_ms(20)
@@ -1146,7 +1499,7 @@ async def _menu_loop(state):
             else:
                 while button.pressed(pressedButton):
                     await runloop.sleep_ms(20)
-                index = (index + 1) % len(items) if pressedButton == button.RIGHT \
+                index = (index + 1) % len(items) if pressedButton == _PHYSICAL_RIGHT_BUTTON \
                     else (index - 1) % len(items)
                 sound.beep(600, 60, 60)
                 await _show_menu(items, index)
@@ -1157,7 +1510,7 @@ async def _menu_loop(state):
 async def _print_test_list():
     print("== AVAILABLE TESTS ==")
     for i, (name, _) in enumerate(_MENU_ITEMS):
-        print(i + 1, ":", name)
+        print(i, ":", name)
         await runloop.sleep_ms(100)  # pace prints - avoid BLE desync
     print("== END AVAILABLE TESTS ==")
     print("")
@@ -1165,6 +1518,7 @@ async def _print_test_list():
 
 async def main():
     await _print_test_list()
+    await _print_hub_info()
     await _print_battery_info()
     state = _new_state()
     state["results"], state["motor_info"] = await _identify_types()

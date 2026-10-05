@@ -13,6 +13,7 @@ DriveBot, ArmBot, and SensorHub do the hard robot work.
 
 | If you want to learn about... | Read this |
 | --- | --- |
+| A one-page robot coding handout | [Mission Quick Guide](mission_quick_handout.md) |
 | Running the test menu | [Unit Test Guide](unit_tests_guide.md) |
 | Writing mission code | [Mission Coding Guide](mission_coding_guide.md) |
 | Controlling and tuning attachment arms | [Arm Commands](arm_commands.md) |
