@@ -106,6 +106,11 @@ d2 = rig.drive.post(Action="DriveGyroDistance", DistanceMm=-80)
 await rig.drive.wait(d2)
 ```
 
+Start `LineSquareUpDual` with both sensors on the source color. For a black
+boundary, both sensors should start on white. The default calibrated targets,
+pulsed correction behavior, action overrides, and timeout rules are documented
+in [Dual-Sensor Line Square](line_square_up_dual.md).
+
 ## Status Checks
 
 After waiting, you can ask what happened:

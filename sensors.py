@@ -112,7 +112,8 @@ class SensorHub:
 
     def _sampleGyro(self, now):
         try:
-            self._yaw.value = hub.motion_sensor.tilt_angles()[0] * -1  # invert to match standard coordinate system
+            # Calibrated on this hub: after inversion, right/clockwise is positive.
+            self._yaw.value = hub.motion_sensor.tilt_angles()[0] * -1
             self._yaw.valid = True
             self._yaw.sampledAtMs = now
         except Exception:

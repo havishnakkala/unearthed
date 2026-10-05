@@ -19,6 +19,7 @@ DriveBot, ArmBot, and SensorHub do the hard robot work.
 | Controlling and tuning attachment arms | [Arm Commands](arm_commands.md) |
 | Driving straight with the gyro | [DriveGyroDistance](drive_gyro_distance.md) |
 | Spin and pivot turns | [Turn Behavior](turns.md) |
+| Squaring on a line with two color sensors | [Dual-Sensor Line Square](line_square_up_dual.md) |
 | Distance-sensor obstacle stopping | [Distance-Sensor Smooth Stop](distance_sensor.md) |
 | Sensors | [SensorHub](SensorHub.md) |
 | Mission and unit-test button menus | [Slot-0 Selection](slot0_selection.md) |

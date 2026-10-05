@@ -20,7 +20,7 @@ import device
 _PORTS = [("A", hub_port.A), ("B", hub_port.B), ("C", hub_port.C),
           ("D", hub_port.D), ("E", hub_port.E), ("F", hub_port.F)]
 
-# Physical-perspective button mapping. Test 2 updates these if the hub API's
+# Physical-perspective button mapping. Test c updates these if the hub API's
 # LEFT/RIGHT names do not match the user's view of the upright display.
 _PHYSICAL_LEFT_BUTTON = button.LEFT
 _PHYSICAL_RIGHT_BUTTON = button.RIGHT
@@ -47,8 +47,8 @@ def _optional_call(module, name):
 
 
 async def _print_hub_info(state=None):
-    """Test 0: print every stable hub/runtime identifier exposed by firmware."""
-    print("== TEST 0: HUB INFO ==")
+    """Test a: print every stable hub/runtime identifier exposed by firmware."""
+    print("== TEST a: HUB INFO ==")
 
     available, value = _optional_call(hub, "device_uuid")
     print("Hub device UUID:", value if available else "not exposed")
@@ -325,7 +325,7 @@ def _show_button_reference(x, fallback):
 
 
 async def _identify_button_orientation(state):
-    """Test 2: map API button constants to the user's physical perspective."""
+    """Test c: map API button constants to the user's physical perspective."""
     global _PHYSICAL_LEFT_BUTTON, _PHYSICAL_RIGHT_BUTTON
 
     print("== BUTTON ORIENTATION TEST ==")
@@ -349,7 +349,7 @@ async def _identify_button_orientation(state):
     print("Physical LEFT reported API", left_api)
     print("Physical RIGHT reported API", right_api)
     if left_api == right_api:
-        print("INVALID: both sides reported the same button. Retry test 2.")
+        print("INVALID: both sides reported the same button. Retry test c.")
         return
 
     _PHYSICAL_LEFT_BUTTON = button.LEFT if left_api == "LEFT" else button.RIGHT
@@ -863,14 +863,14 @@ async def _identify_light_sides(results):
     return leftPort, rightPort
 
 
-LIGHT_CALIB_SURFACES = ("BLACK", "WHITE", "FLOOR")
+LIGHT_CALIB_SURFACES = ("BLACK", "WHITE", "BOUNDARY")
+LIGHT_CALIB_SAMPLE_COUNT = 25
+LIGHT_CALIB_SAMPLE_INTERVAL_MS = 20
 
 
 async def _light_calibration(state):
-    """Records reflection readings on BLACK, WHITE, and the actual FLOOR
-    surface for every connected light sensor (works with either 1 or 2,
-    whichever is wired) - useful reference for line-following/color
-    thresholds later."""
+    """Records stable reflection ranges and boundary targets for every
+    connected light sensor (works with either 1 or 2)."""
     results = state.get("results") or {}
     light_letters = [l for l, k in results.items() if "Color/Light" in k]
     if not light_letters:
@@ -880,27 +880,84 @@ async def _light_calibration(state):
 
     portMap = dict(_PORTS)
 
-    def _readings():
-        out = {}
+    async def _sample_stats():
+        samples = {}
         for l in light_letters:
-            try:
-                out[l] = color_sensor.reflection(portMap[l])
-            except Exception:
-                out[l] = None
-        return out
+            samples[l] = []
+        for _ in range(LIGHT_CALIB_SAMPLE_COUNT):
+            for l in light_letters:
+                try:
+                    samples[l].append(color_sensor.reflection(portMap[l]))
+                except Exception:
+                    pass
+            await runloop.sleep_ms(LIGHT_CALIB_SAMPLE_INTERVAL_MS)
+
+        stats = {}
+        for l in light_letters:
+            values = samples[l]
+            if values:
+                stats[l] = {
+                    "avg": sum(values) / len(values),
+                    "min": min(values),
+                    "max": max(values),
+                    "count": len(values)
+                }
+            else:
+                stats[l] = None
+        return stats
 
     print("== LIGHT CALIBRATION ==")
-    print("Sensors:", light_letters)
+    print("3 steps. Move the whole robot between steps.")
+    print("After each button press, do not move it until the beep.")
+    await runloop.sleep_ms(300)
     lines = ["ports=" + ",".join(light_letters)]
-    for surface in LIGHT_CALIB_SURFACES:
-        print("Place sensor(s) over", surface, "then press LEFT or RIGHT.")
+    surfaceStats = {}
+    for step, surface in enumerate(LIGHT_CALIB_SURFACES):
+        print("")
+        if surface == "BLACK":
+            light_matrix.write("B")
+            instruction = "Both sensor windows fully on BLACK"
+        elif surface == "WHITE":
+            light_matrix.write("W")
+            instruction = "Both sensor windows fully on WHITE"
+        elif surface == "BOUNDARY":
+            light_matrix.write("E")
+            instruction = "Straight black/white EDGE through both window centers"
+        print("STEP {}/3 {}: {}.".format(step + 1, surface, instruction))
+        print("Tap either button, release it, then keep still.")
+        await runloop.sleep_ms(300)
         await _wait_for_button_press()
-        readings = _readings()
+        readings = await _sample_stats()
+        surfaceStats[surface] = readings
         sound.beep(600, 80, 70)
-        print(surface, ":", readings)
+        print(surface, "results:")
         for l in light_letters:
-            lines.append("{},{},{}".format(surface, l, readings.get(l)))
-        await runloop.sleep_ms(100)  # pace prints - avoid BLE desync
+            stats = readings.get(l)
+            if stats is None:
+                print(" port {}: INVALID".format(l))
+                lines.append("{},{},INVALID".format(surface, l))
+            else:
+                print(" port {}: avg={:.1f} min={} max={} samples={}".format(
+                    l, stats["avg"], stats["min"], stats["max"], stats["count"]))
+                lines.append("{},{},avg={:.1f},min={},max={},n={}".format(
+                    surface, l, stats["avg"], stats["min"], stats["max"], stats["count"]))
+            await runloop.sleep_ms(100)  # avoid merging BLE terminal output
+        await runloop.sleep_ms(200)
+
+    print("Recommended reflection targets:")
+    for l in light_letters:
+        black = surfaceStats["BLACK"].get(l)
+        white = surfaceStats["WHITE"].get(l)
+        boundary = surfaceStats["BOUNDARY"].get(l)
+        if black is None or white is None:
+            print("Port", l, ": invalid BLACK/WHITE samples")
+            continue
+        midpoint = (black["avg"] + white["avg"]) / 2.0
+        target = boundary["avg"] if boundary is not None else midpoint
+        print("Port", l, "black={:.1f} white={:.1f} midpoint={:.1f} boundaryTarget={:.1f}".format(
+            black["avg"], white["avg"], midpoint, target))
+        lines.append("TARGET,{},black={:.1f},white={:.1f},midpoint={:.1f},boundary={:.1f}".format(
+            l, black["avg"], white["avg"], midpoint, target))
 
     print("== END LIGHT CALIBRATION ==")
     _print_log_block("light_calibration", lines)
@@ -1292,7 +1349,7 @@ async def _print_summary(state):
         print("Physical buttons: LEFT=API", physical_left_api,
               "RIGHT=API", physical_right_api)
     else:
-        print("Physical buttons: not calibrated (run test 2).")
+        print("Physical buttons: not calibrated (run test c).")
     await runloop.sleep_ms(100)
 
     if not results:
@@ -1442,14 +1499,16 @@ _MENU_ITEMS = [
 ]
 
 
+def _menu_label(index):
+    return chr(ord("a") + index)
+
+
 async def _show_menu(items, index):
     await runloop.sleep_ms(150)  # let any prior print burst settle first
     name, _ = items[index]
-    print("---- MENU:", name, "( test", index, "of", len(items) - 1, ") ----")
-    await runloop.sleep_ms(100)
-    print("Tap LEFT/RIGHT = change.")
-    print("Hold either button = run.")
-    light_matrix.write(str(index))
+    label = _menu_label(index)
+    print("MENU {}: {} | tap=change, hold=run".format(label, name))
+    light_matrix.write(label)
 
 
 async def _run_selected(items, index, state):
@@ -1460,7 +1519,7 @@ async def _run_selected(items, index, state):
     await runloop.sleep_ms(100)
     await fn(state)
     print("==== BACK TO MENU ====")
-    await _print_test_list()
+    await runloop.sleep_ms(300)
 
 
 # How long a single button must be held to count as "select/run" instead
@@ -1510,7 +1569,7 @@ async def _menu_loop(state):
 async def _print_test_list():
     print("== AVAILABLE TESTS ==")
     for i, (name, _) in enumerate(_MENU_ITEMS):
-        print(i, ":", name)
+        print(_menu_label(i), ":", name)
         await runloop.sleep_ms(100)  # pace prints - avoid BLE desync
     print("== END AVAILABLE TESTS ==")
     print("")
@@ -1518,7 +1577,6 @@ async def _print_test_list():
 
 async def main():
     await _print_test_list()
-    await _print_hub_info()
     await _print_battery_info()
     state = _new_state()
     state["results"], state["motor_info"] = await _identify_types()
