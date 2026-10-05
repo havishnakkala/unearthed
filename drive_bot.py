@@ -46,15 +46,19 @@ class DriveBot:
     ]
 
     def __init__(self, *, PairId, Sensors, WheelDiameterMm, MotorType, BlackThreshold, WhiteThreshold,
-                 LeftWheelPolarity=1, RightWheelPolarity=1, PrintDebug=False):
+                 LeftWheelPolarity=1, RightWheelPolarity=1, RightTurnYawSign=1,
+                 PrintDebug=False):
         self.pairId = PairId
         self.sensors = Sensors
         self.wheelDiameterMm = float(WheelDiameterMm)
 
-        # Empirically observed (port_scan.py Wheel Test) per-wheel sign needed
-        # to drive straight forward - applied to every move_tank command.
+        # These calibrate motor_pair's logical wheel velocities. Do not copy
+        # raw motor.run signs from port_scan.py into these values.
         self.leftPolarity = int(LeftWheelPolarity)
         self.rightPolarity = int(RightWheelPolarity)
+        self.rightTurnYawSign = int(RightTurnYawSign)
+        if self.rightTurnYawSign not in (-1, 1):
+            raise ValueError("RightTurnYawSign must be -1 or 1")
 
         self.blackThreshold = int(BlackThreshold)
         self.whiteThreshold = int(WhiteThreshold)
@@ -66,7 +70,7 @@ class DriveBot:
         self._queue = []
         self._nextActionId = 1
         self._actionStatus = {}
-        self._terminalStatuses = ("Done", "Timeout", "Stalled", "WrongDirection", "SensorInvalid")
+        self._terminalStatuses = ("Done", "Timeout", "Stalled", "WrongDirection", "SensorInvalid", "Fault")
 
         # current action
         self._currentActionId = None
@@ -134,6 +138,17 @@ class DriveBot:
             self._updateOneTick()
             await runloop.sleep_ms(20)
 
+    def emergencyStop(self, status="Fault"):
+        motor_pair.stop(self.pairId, stop=motor.BRAKE)
+        if self._currentActionId is not None:
+            self._actionStatus[self._currentActionId] = status
+        for item in self._queue:
+            self._actionStatus[item["ActionId"]] = status
+        self._queue = []
+        self._currentActionId = None
+        self._stateName = "Idle"
+        self._stateArgs = None
+
 
     # ---- internal helpers ----
     def _percentToDegPerSec(self, percent):
@@ -153,15 +168,25 @@ class DriveBot:
         )
 
     def _moveSpinTurn(self, turnSpeed, acceleration):
-        # Positive turnSpeed means positive project yaw. Wheel polarity is
-        # still applied once, inside _moveTank().
-        self._moveTank(-turnSpeed, turnSpeed, acceleration)
+        physicalRightSpeed = turnSpeed * self.rightTurnYawSign
+        self._moveTank(physicalRightSpeed, -physicalRightSpeed, acceleration)
 
     def _movePivotTurn(self, turnSpeed, side, acceleration):
+        physicalRightSpeed = turnSpeed * self.rightTurnYawSign
         if side == "Left":
-            self._moveTank(0, turnSpeed, acceleration)
+            self._moveTank(0, -physicalRightSpeed, acceleration)
         else:
-            self._moveTank(-turnSpeed, 0, acceleration)
+            self._moveTank(physicalRightSpeed, 0, acceleration)
+
+    def _moveSteered(self, forwardSpeed, steeringPercent, acceleration):
+        steering = clamp(float(steeringPercent), -100.0, 100.0) / 100.0
+        if steering > 0:
+            leftSpeed = forwardSpeed
+            rightSpeed = forwardSpeed * (1.0 - steering)
+        else:
+            leftSpeed = forwardSpeed * (1.0 + steering)
+            rightSpeed = forwardSpeed
+        self._moveTank(leftSpeed, rightSpeed, acceleration)
 
 
     def _distanceDegAbsolute(self):
@@ -234,7 +259,7 @@ class DriveBot:
         # If we are barely commanding anything, do NOT do stall detection
         if abs(commandedSpeedDegPerSec) < minCommand:
             return False
-        
+
         # Time gate FIRST (prevents elapsedMs=0 false stall)
         dt = elapsedMs(self._lastStallCheckMs)
         if dt < checkEveryMs:
@@ -312,6 +337,21 @@ class DriveBot:
         elif actionName == "LineSquareUpDual":
             self._stateArgs["_LeftCount"] = 0
             self._stateArgs["_RightCount"] = 0
+            self._stateArgs["_LeftWasDone"] = False
+            self._stateArgs["_RightWasDone"] = False
+            self._stateArgs["_LastDiagnosticMs"] = self._stateStartMs
+            log.warn("drv", "LineSquare SETUP",
+                     "id=", actionId,
+                     "color=", self._stateArgs.get("LineColor", "Black"),
+                     "black=", self.blackThreshold,
+                     "white=", self.whiteThreshold,
+                     "speedPct=", self._stateArgs.get("ApproachSpeedPercent", 20),
+                     "debounce=", self._stateArgs.get("DebounceSamples", 4),
+                     "timeoutMs=", self._stateArgs.get("TimeoutMs", 2500),
+                     "leftPolarity=", self.leftPolarity,
+                     "rightPolarity=", self.rightPolarity,
+                     "leftAttached=", self.sensors.leftLightAttached,
+                     "rightAttached=", self.sensors.rightLightAttached)
         elif actionName == "JoinLineSingle":
             self._stateArgs["_EdgeStableCount"] = 0
         elif actionName == "CalibrateMode":
@@ -389,6 +429,10 @@ class DriveBot:
     # ---- Drive: DriveGyroDistance ----
     def _setupDriveGyroDistance(self):
         distanceMm = float(self._stateArgs.get("DistanceMm", 0))
+        if not self.sensors.yawValid():
+            log.warn("drv", "DriveGyro: yaw sensor invalid at setup.")
+            self._finishAction("SensorInvalid")
+            return
         self.sensors.resetWheelEncoders()
         self._stateArgs["_TargetDistanceDeg"] = mmToMotorDeg(distanceMm, self.wheelDiameterMm)
         self._stateArgs["_TargetYawDeg"] = self._resolveYaw(self._stateArgs.get("TargetYaw", "Keep"))
@@ -436,6 +480,16 @@ class DriveBot:
         self._yawPid = PID(kp=yawKp, ki=yawKi, kd=yawKd)
         self._speedProfile = TrapezoidProfile(maxSpeed, minSpeed, accel, decel)
         self._speedProfile.reset()
+        self._stateArgs["_LastDiagnosticMs"] = self._stateStartMs
+        log.warn("drv", "DriveGyro SETUP",
+             "distanceMm=", distanceMm,
+             "targetYaw=", self._stateArgs["_TargetYawDeg"],
+             "yawNow=", self.sensors.yawDeg(),
+             "yawValid=", self.sensors.yawValid(),
+             "kp=", yawKp, "kd=", yawKd,
+             "leftPolarity=", self.leftPolarity,
+                 "rightPolarity=", self.rightPolarity,
+                 "rightYawSign=", self.rightTurnYawSign)
 
 
     def _updateDriveGyroObstacleStop(self):
@@ -491,6 +545,11 @@ class DriveBot:
 
 
     def _tickDriveGyroDistance(self):
+        if not self.sensors.yawValid():
+            log.warn("drv", "DriveGyro: yaw sensor invalid or stale.")
+            self._finishAction("SensorInvalid")
+            return
+
         timeoutMs = int(self._stateArgs.get("TimeoutMs", 4000))
         traveledDeg = self._distanceDegAbsolute()
         targetDirection = 1.0 if self._stateArgs["_TargetDistanceDeg"] >= 0 else -1.0
@@ -549,19 +608,31 @@ class DriveBot:
         yawError = targetDirection * wrapDeg(self._stateArgs["_TargetYawDeg"] - yawNow)
         steeringCorrection = self._yawPid.update(yawError)
 
-        if obstacleRemainingDeg is not None:
-            # Near the obstacle, keep both logical wheel commands forward.
-            # Their average remains the distance-derived base speed.
-            steeringCorrection = clamp(steeringCorrection, -baseSpeed, baseSpeed)
+        # Heading hold must remain an arc, not reverse one wheel into a U-turn.
+        steeringCorrection = clamp(steeringCorrection, -baseSpeed, baseSpeed)
 
-        # Sign matches TurnSpin's confirmed right>left=turn-right convention:
-        # correcting a rightward drift needs left>right (turn left).
-        leftSpeed = baseSpeed - steeringCorrection
-        rightSpeed = baseSpeed + steeringCorrection
+        physicalRightCorrection = steeringCorrection * self.rightTurnYawSign
+        leftSpeed = baseSpeed + physicalRightCorrection
+        rightSpeed = baseSpeed - physicalRightCorrection
 
         maxAllowed = self._percentToDegPerSec(self._stateArgs.get("MaxSpeedPercent", 60))
         leftSpeed = clamp(leftSpeed, -maxAllowed, maxAllowed)
         rightSpeed = clamp(rightSpeed, -maxAllowed, maxAllowed)
+
+        diagnosticEveryMs = int(self._stateArgs.get("DiagnosticEveryMs", 250))
+        if elapsedMs(self._stateArgs["_LastDiagnosticMs"]) >= diagnosticEveryMs:
+            self._stateArgs["_LastDiagnosticMs"] = nowMs()
+            leftCommand = targetDirection * leftSpeed
+            rightCommand = targetDirection * rightSpeed
+            log.warn("drv", "DriveGyro TICK",
+                     "targetYaw=", self._stateArgs["_TargetYawDeg"],
+                     "yawNow=", yawNow, "yawError=", yawError,
+                     "correction=", steeringCorrection,
+                     "base=", baseSpeed,
+                     "leftCmd=", leftCommand,
+                     "rightCmd=", rightCommand,
+                     "leftEffective=", leftCommand * self.leftPolarity,
+                     "rightEffective=", rightCommand * self.rightPolarity)
 
         log.debug("drv", "DriveGyro: traveledDeg=", traveledDeg, "remainingDeg=", remainingDeg, 
                   "yawError=", yawError, "yawNow=", yawNow)
@@ -569,7 +640,7 @@ class DriveBot:
         if obstacleRemainingDeg is not None:
             log.debug("drv", "DriveGyro obstacle: distanceMm=", obstacleDistanceMm,
                       "availableDeg=", obstacleRemainingDeg, "baseSpeed=", baseSpeed)
-        
+
         self._moveTank(
             targetDirection * leftSpeed,
             targetDirection * rightSpeed,
@@ -987,7 +1058,7 @@ class DriveBot:
             log.warn("drv", "WallSquareUp: wall reached (stall).")
             self._finishAction()
             return
-        
+
 
     # ---- Drive: LineSquareUpDual ----
     def _isOnColor(self, reflection, lineColor):
@@ -997,21 +1068,44 @@ class DriveBot:
 
     def _tickLineSquareUpDual(self):
         timeoutMs = int(self._stateArgs.get("TimeoutMs", 2500))
-        if elapsedMs(self._stateStartMs) > timeoutMs:
-            self._finishAction()
+        elapsed = elapsedMs(self._stateStartMs)
+        if elapsed > timeoutMs:
+            log.warn("drv", "LineSquare TIMEOUT",
+                     "elapsedMs=", elapsed,
+                     "leftCount=", self._stateArgs["_LeftCount"],
+                     "rightCount=", self._stateArgs["_RightCount"])
+            self._finishAction("Timeout")
             return
 
         lineColor = self._stateArgs.get("LineColor", "Black")
         debounce = int(self._stateArgs.get("DebounceSamples", 4))
 
-        leftOn = self._isOnColor(self.sensors.leftLight(), lineColor)
-        rightOn = self._isOnColor(self.sensors.rightLight(), lineColor)
+        leftValid = self.sensors.leftLightValid()
+        rightValid = self.sensors.rightLightValid()
+        leftReflection = self.sensors.leftLight()
+        rightReflection = self.sensors.rightLight()
+        if not leftValid or not rightValid:
+            log.warn("drv", "LineSquare SENSOR_INVALID",
+                     "elapsedMs=", elapsed,
+                     "leftAttached=", self.sensors.leftLightAttached,
+                     "leftValid=", leftValid,
+                     "left=", leftReflection,
+                     "rightAttached=", self.sensors.rightLightAttached,
+                     "rightValid=", rightValid,
+                     "right=", rightReflection)
+            self._finishAction("SensorInvalid")
+            return
 
-        self._stateArgs["_LeftCount"] = self._stateArgs["_LeftCount"] + 1 if leftOn else 0
-        self._stateArgs["_RightCount"] = self._stateArgs["_RightCount"] + 1 if rightOn else 0
+        leftOn = self._isOnColor(leftReflection, lineColor)
+        rightOn = self._isOnColor(rightReflection, lineColor)
 
-        leftDone = self._stateArgs["_LeftCount"] >= debounce
-        rightDone = self._stateArgs["_RightCount"] >= debounce
+        if not self._stateArgs["_LeftWasDone"]:
+            self._stateArgs["_LeftCount"] = self._stateArgs["_LeftCount"] + 1 if leftOn else 0
+        if not self._stateArgs["_RightWasDone"]:
+            self._stateArgs["_RightCount"] = self._stateArgs["_RightCount"] + 1 if rightOn else 0
+
+        leftDone = self._stateArgs["_LeftWasDone"] or self._stateArgs["_LeftCount"] >= debounce
+        rightDone = self._stateArgs["_RightWasDone"] or self._stateArgs["_RightCount"] >= debounce
 
         approachPercent = float(self._stateArgs.get("ApproachSpeedPercent", 20))
         approachSpeed = self._percentToDegPerSec(approachPercent)
@@ -1019,19 +1113,64 @@ class DriveBot:
         leftSpeed = int(approachSpeed) if not leftDone else 0
         rightSpeed = int(approachSpeed) if not rightDone else 0
 
+        if leftDone and not self._stateArgs["_LeftWasDone"]:
+            log.warn("drv", "LineSquare LEFT_LOCK",
+                     "elapsedMs=", elapsed, "reflection=", leftReflection,
+                     "count=", self._stateArgs["_LeftCount"])
+        if rightDone and not self._stateArgs["_RightWasDone"]:
+            log.warn("drv", "LineSquare RIGHT_LOCK",
+                     "elapsedMs=", elapsed, "reflection=", rightReflection,
+                     "count=", self._stateArgs["_RightCount"])
+        self._stateArgs["_LeftWasDone"] = leftDone
+        self._stateArgs["_RightWasDone"] = rightDone
+
+        diagnosticEveryMs = int(self._stateArgs.get("DiagnosticEveryMs", 100))
+        if elapsedMs(self._stateArgs["_LastDiagnosticMs"]) >= diagnosticEveryMs:
+            self._stateArgs["_LastDiagnosticMs"] = nowMs()
+            log.warn("drv", "LineSquare TICK",
+                     "elapsedMs=", elapsed,
+                     "left=", leftReflection, "leftOn=", leftOn,
+                     "leftCount=", self._stateArgs["_LeftCount"],
+                     "leftDone=", leftDone, "leftCmd=", leftSpeed,
+                     "leftEffective=", int(leftSpeed * self.leftPolarity),
+                     "right=", rightReflection, "rightOn=", rightOn,
+                     "rightCount=", self._stateArgs["_RightCount"],
+                     "rightDone=", rightDone, "rightCmd=", rightSpeed,
+                     "rightEffective=", int(rightSpeed * self.rightPolarity))
+
         self._moveTank(leftSpeed, rightSpeed, self._stateArgs.get("AccelDegPerSec2", 500))
 
         if leftDone and rightDone:
+            log.warn("drv", "LineSquare DONE",
+                     "elapsedMs=", elapsed,
+                     "left=", leftReflection, "right=", rightReflection)
             self._finishAction()
 
     # ---- Drive: JoinLineSingle ----
+    def _lightSideValid(self, sensorSide):
+        if sensorSide == "Left":
+            return self.sensors.leftLightValid()
+        if sensorSide == "Right":
+            return self.sensors.rightLightValid()
+        return False
+
+    def _lineFollowSensorsValid(self):
+        mode = self._stateArgs.get("Mode", "Edge")
+        if mode == "Center":
+            return self.sensors.leftLightValid() and self.sensors.rightLightValid()
+        return self._lightSideValid(self._stateArgs.get("EdgeSide", "Left"))
+
     def _tickJoinLineSingle(self):
         timeoutMs = int(self._stateArgs.get("TimeoutMs", 2500))
         if elapsedMs(self._stateStartMs) > timeoutMs:
-            self._finishAction()
+            self._finishAction("Timeout")
             return
 
         sensorSide = self._stateArgs.get("SensorSide", "Left")
+        if not self._lightSideValid(sensorSide):
+            log.warn("drv", "JoinLineSingle: invalid light sensor. side=", sensorSide)
+            self._finishAction("SensorInvalid")
+            return
         reflection = self.sensors.leftLight() if sensorSide == "Left" else self.sensors.rightLight()
 
         isBlack = reflection <= self.blackThreshold
@@ -1050,19 +1189,16 @@ class DriveBot:
         steerStrength = clamp(float(self._stateArgs.get("SteeringStrength", 40)), 0, 100)
 
         if isWhite:
-            steer = -steerStrength if sensorSide == "Left" else steerStrength
-        elif isBlack:
             steer = steerStrength if sensorSide == "Left" else -steerStrength
+        elif isBlack:
+            steer = -steerStrength if sensorSide == "Left" else steerStrength
         else:
             steer = 0
 
-        # steering API computes per-wheel speed internally, so wheel
-        # polarity (used by _moveTank elsewhere) can't be applied here.
-        motor_pair.move(
-            self.pairId,
-            int(clamp(steer, -100, 100)),
-            velocity=int(forwardSpeed),
-            acceleration=int(self._stateArgs.get("AccelDegPerSec2", 500))
+        self._moveSteered(
+            forwardSpeed,
+            steer,
+            self._stateArgs.get("AccelDegPerSec2", 500)
         )
 
     # ---- Drive: Follow line ----
@@ -1082,9 +1218,9 @@ class DriveBot:
         else:
             target = self._edgeTarget()
             if edgeSide == "Left":
-                error = target - left
+                error = left - target
             else:
-                error = right - target
+                error = target - right
 
         steer = self._lineKp * error
 
@@ -1117,7 +1253,12 @@ class DriveBot:
         timeoutMs = int(self._stateArgs.get("TimeoutMs", 6000))
         if elapsedMs(self._stateStartMs) > timeoutMs:
             log.warn("drv", "FollowLine: timeout. timeoutMs=", timeoutMs)
-            self._finishAction()
+            self._finishAction("Timeout")
+            return
+
+        if not self._lineFollowSensorsValid():
+            log.warn("drv", "FollowLine: required light sensor invalid.")
+            self._finishAction("SensorInvalid")
             return
 
         traveledDeg = self._distanceDegAbsolute()
@@ -1136,7 +1277,7 @@ class DriveBot:
         avgCommand = (abs(leftSpeed) + abs(rightSpeed)) / 2.0
         if self._stallCheckDistance(avgCommand):
             log.warn("drv", "FollowLine: stall detected, stopping.")
-            self._finishAction()
+            self._finishAction("Stalled")
 
 
     def _setupFollowLineUntilColorChange(self):
@@ -1151,7 +1292,13 @@ class DriveBot:
     def _tickFollowLineUntilColorChange(self):
         timeoutMs = int(self._stateArgs.get("TimeoutMs", 8000))
         if elapsedMs(self._stateStartMs) > timeoutMs:
-            self._finishAction()
+            self._finishAction("Timeout")
+            return
+
+        sensorSide = self._stateArgs.get("SensorSide", "Left")
+        if not self._lineFollowSensorsValid() or not self._lightSideValid(sensorSide):
+            log.warn("drv", "FollowLineUntilColorChange: required light sensor invalid.")
+            self._finishAction("SensorInvalid")
             return
 
         maxPercent = float(self._stateArgs.get("MaxSpeedPercent", 30))
@@ -1165,7 +1312,6 @@ class DriveBot:
 
         self._moveTank(leftSpeed, rightSpeed, self._stateArgs.get("AccelDegPerSec2", 500))
 
-        sensorSide = self._stateArgs.get("SensorSide", "Left")
         stopWhen = self._stateArgs.get("StopWhen", "BlackToWhite")
         debounce = int(self._stateArgs.get("DebounceSamples", 5))
 
@@ -1179,4 +1325,4 @@ class DriveBot:
 
         avgCommand = (abs(leftSpeed) + abs(rightSpeed)) / 2.0
         if self._stallCheckDistance(avgCommand):
-            self._finishAction()
+            self._finishAction("Stalled")

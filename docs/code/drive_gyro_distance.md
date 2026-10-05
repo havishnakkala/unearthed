@@ -52,6 +52,11 @@ await runloop.sleep_ms(300)
 6. It stops when the distance is reached, the wheels stop progressing for too
    long, an optional hard duration expires, or a stall is detected.
 
+The calibrated yaw convention is positive for a physical right/clockwise
+turn. `RobotConfig["RightTurnYawSign"]` configures this independently from
+wheel motor polarity. Heading correction is limited so neither wheel reverses
+into an unexpected spin while a straight-drive action is running.
+
 ## Log Messages
 
 | Message | Meaning |

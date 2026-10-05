@@ -319,9 +319,23 @@ async def UnitTest_WallSquareUp():
 # UNIT TEST: Line square up dual sensors (requires a black or white line)
 # ------------------------------------------------------------
 async def UnitTest_LineSquareUpDual():
-    global rig, log    
-    log.debug("utest", "Running UnitTest_LineSquareUpDual")
-    log.debug("utest", "Place robot before a BLACK line and start.")
+    global rig, log
+    log.warn("utest", "LineSquare TEST BEGIN",
+             "leftWheelPort=", rig.sensors.leftWheelPort,
+             "rightWheelPort=", rig.sensors.rightWheelPort,
+             "leftPolarity=", rig.drive.leftPolarity,
+             "rightPolarity=", rig.drive.rightPolarity,
+             "leftPort=", rig.sensors.leftColorPort,
+             "rightPort=", rig.sensors.rightColorPort,
+             "leftAttached=", rig.sensors.leftLightAttached,
+             "rightAttached=", rig.sensors.rightLightAttached,
+             "leftValid=", rig.sensors.leftLightValid(),
+             "rightValid=", rig.sensors.rightLightValid(),
+             "left=", rig.sensors.leftLight(),
+             "right=", rig.sensors.rightLight(),
+             "black=", rig.drive.blackThreshold,
+             "white=", rig.drive.whiteThreshold)
+    log.warn("utest", "Place robot before a BLACK line and start.")
 
     d1 = rig.drive.post(
         Action="LineSquareUpDual",
@@ -329,10 +343,19 @@ async def UnitTest_LineSquareUpDual():
         ApproachSpeedPercent=20,
         AccelDegPerSec2=500,
         DebounceSamples=4,
+        DiagnosticEveryMs=100,
         TimeoutMs=3000,
         StopMode="Brake"
     )
+    log.warn("utest", "LineSquare POSTED", "actionId=", d1)
     await rig.drive.wait(d1)
+    log.warn("utest", "LineSquare TEST END",
+             "actionId=", d1,
+             "status=", rig.drive.status(d1),
+             "leftValid=", rig.sensors.leftLightValid(),
+             "rightValid=", rig.sensors.rightLightValid(),
+             "left=", rig.sensors.leftLight(),
+             "right=", rig.sensors.rightLight())
 
 
 # ------------------------------------------------------------

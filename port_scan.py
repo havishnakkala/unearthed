@@ -159,9 +159,9 @@ MOTOR_TYPE_BY_ID = {
 # wheel, so yaw changes; an arm motor doesn't touch the ground and yaw stays flat.
 WHEEL_YAW_THRESHOLD_DEG = 3.0
 
-# Sign of the yaw delta produced by manually turning the robot right.
-# Used only when yaw calibration is skipped or inconclusive.
-RIGHT_TURN_YAW_SIGN = -1
+# Standalone fallback when yaw calibration is skipped or inconclusive.
+# Copy a confirmed value into RobotConfig["RightTurnYawSign"] for production.
+RIGHT_TURN_YAW_SIGN = 1
 
 
 def _readYawDeg():

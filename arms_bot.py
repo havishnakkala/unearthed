@@ -74,6 +74,18 @@ class ArmBot:
             self._updateOneTick()
             await runloop.sleep_ms(20)
 
+    def emergencyStop(self, status="Fault"):
+        motor.stop(self.primaryArmPort, stop=motor.BRAKE)
+        motor.stop(self.secondaryArmPort, stop=motor.BRAKE)
+        if self._currentActionId is not None:
+            self._actionStatus[self._currentActionId] = status
+        for item in self._queue:
+            self._actionStatus[item["ActionId"]] = status
+        self._queue = []
+        self._currentActionId = None
+        self._stateName = "Idle"
+        self._stateArgs = None
+
     # ---- helpers ----
     def _stopModeValue(self, stopModeName):
         return self.StopModeMap.get(stopModeName, motor.BRAKE)

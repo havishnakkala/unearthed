@@ -60,22 +60,20 @@ RobotConfig = {
     # Wheels
     "WheelDiameterMm": 56,
     "DriveMotorType": "Large",  # "Small" | "Medium" | "Large"
-    "LeftWheelPort": "F",
-    "RightWheelPort": "B",
-    # motor_pair.move_tank already corrects for the mirrored wheel motors
-    # internally (same sign = straight, opposite sign = turn) - do NOT put
-    # port_scan.py's raw-motor.run polarity here, it double-inverts and
-    # turns "straight" into a spin. Both must match (1,1 or -1,-1) to keep
-    # straight-vs-turn semantics intact; flip both together if forward
-    # commands actually drive the robot backward.
-    "LeftWheelPolarity": -1,
-    "RightWheelPolarity": -1,
+    "LeftWheelPort": "B",
+    "RightWheelPort": "F",
+    # motor_pair.move_tank uses physical left/right velocity semantics and
+    # compensates for mirrored motors. Keep these equal for straight motion.
+    "LeftWheelPolarity": 1,
+    "RightWheelPolarity": 1,
+    # Sign of sampled yaw change during a physical right/clockwise turn.
+    "RightTurnYawSign": 1,
 
-    # Color sensors (port_scan.py: only 1 light sensor wired, on D)
+    # Color sensors
     "LeftColorSensorPort": "D",
     "RightColorSensorPort": "E",
 
-    # Distance sensor (port_scan.py: now on E, replacing the old 2nd light sensor)
+    # No distance sensor is currently installed.
     "FrontDistanceSensorPort": None,
 
     # SensorHub background sampling rate

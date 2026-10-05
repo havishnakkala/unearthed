@@ -8,6 +8,11 @@ The robot has two gyro turn actions:
 Both try to stop close to the target angle. The current target is usually set
 with `TargetYaw="Add:90"` or `TargetYaw="Add:-90"`.
 
+On this robot, positive yaw is a physical right/clockwise turn when viewed
+from above. `RobotConfig["RightTurnYawSign"]` stores that calibration (`1` for
+right increasing yaw, `-1` for right decreasing yaw). With the current value
+of `1`, `Add:90` turns right and `Add:-90` turns left.
+
 ## TurnSpin vs TurnPivot
 
 | Action | What it does | Best when |
@@ -57,7 +62,7 @@ await runloop.sleep_ms(300)
 | Setting | What it means |
 | --- | --- |
 | `TargetYaw` | The turn amount or final direction. `Add:90` means turn 90 degrees from now. |
-| `Side` | For `TurnPivot`, choose `"Left"` or `"Right"`. |
+| `Side` | Stationary pivot wheel: choose `"Left"` or `"Right"`. |
 | `MaxSpeedPercent` | Fastest turn speed. |
 | `MinSpeedPercent` | Usually `0` for smooth final turns. |
 | `TurnKp`, `TurnKd` | Optional turn correction tuning. |
