@@ -73,10 +73,10 @@ RobotConfig = {
 
     # Color sensors (port_scan.py: only 1 light sensor wired, on D)
     "LeftColorSensorPort": "D",
-    "RightColorSensorPort": None,
+    "RightColorSensorPort": "E",
 
     # Distance sensor (port_scan.py: now on E, replacing the old 2nd light sensor)
-    "FrontDistanceSensorPort": "E",
+    "FrontDistanceSensorPort": None,
 
     # SensorHub background sampling rate
     "SensorSampleIntervalMs": 20,
