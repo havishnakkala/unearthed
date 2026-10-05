@@ -1,6 +1,7 @@
 # LEGO slot:0 autostart
-print("BOOT 1: main.py started")  # TEMP diagnostic - bypasses async Logger entirely
+print("BOOT 010 MAIN START")
 import hub
+import sys
 
 default_mission = 'A'    # can be 'A', 'B', ... or -1 for auto
 
@@ -12,7 +13,7 @@ default_mission = 'A'    # can be 'A', 'B', ... or -1 for auto
 from logger import *
 log = Logger(buffer_size=512, flush_interval_ms=30, min_interval_s=0.001)
 log.set_level(Logger.INFO)
-print("BOOT 2: logger constructed")  # TEMP diagnostic
+print("BOOT 020 LOGGER OK")
 
 # Setup Robot Rig
 # Preload DriveBot's source dependencies at the entry-file level. The SPIKE
@@ -23,35 +24,50 @@ from pid import *
 from motion_profile import *
 from credits import *
 from robot_rig import *
-from micropython import *
-from gc import *
+import gc
 
-print("BOOT 3: robot_rig import")  # TEMP diagnostic
-print("BOOT 3: MEMORY")
-print("{}".format(mem_info()))
+print("BOOT 030 IMPORTS OK")
+print("BOOT 031 MEMORY alloc={} free={}".format(gc.mem_alloc(), gc.mem_free()))
 
 
 # robot_rig bundles robot_config into the assembled SPIKE program.
-print("\nBOOT 3v: software={} version={} owner={}".format(
+print("BOOT 040 SOFTWARE name={} version={} owner={}".format(
     RobotConfig.get("SoftwareName", "Robot Software"),
     RobotConfig.get("SoftwareVersion", "dev"),
     RobotConfig.get("SoftwareOwner", "Unknown")
 ))
-print("BOOT 3t: Team: {}".format(Credits.get("Team", "Unknown")))
+print("BOOT 041 TEAM {}".format(Credits.get("Team", "Unknown")))
+
+print("BOOT 042 CONFIG wheels={}/{} polarity={}/{} rightYawSign={} arms={}/{} colors={}/{} distance={}".format(
+    RobotConfig.get("LeftWheelPort"), RobotConfig.get("RightWheelPort"),
+    RobotConfig.get("LeftWheelPolarity"), RobotConfig.get("RightWheelPolarity"),
+    RobotConfig.get("RightTurnYawSign", 1),
+    RobotConfig.get("PrimaryArmPort"), RobotConfig.get("SecondaryArmPort"),
+    RobotConfig.get("LeftColorSensorPort"), RobotConfig.get("RightColorSensorPort"),
+    RobotConfig.get("FrontDistanceSensorPort")))
 
 allowed_device_uuids = RobotConfig.get("AllowedHubDeviceUuids", [])
 allowed_hardware_ids = RobotConfig.get("AllowedHubHardwareIds", [])
-current_device_uuid = hub.device_uuid()
-current_hardware_id = hub.hardware_id()
+try:
+    current_device_uuid = hub.device_uuid()
+    current_hardware_id = hub.hardware_id()
+except Exception as exc:
+    print("BOOT 049 HUB ID FAIL", repr(exc))
+    try:
+        sys.print_exception(exc)
+    except Exception:
+        pass
+    raise
 
-print("BOOT 3a: device_uuid={}".format(current_device_uuid))
-print("BOOT 3b: hardware_id={}".format(current_hardware_id))
+print("BOOT 050 HUB device_uuid={} hardware_id={}".format(
+    current_device_uuid, current_hardware_id))
 
 device_uuid_allowed = (not allowed_device_uuids) or (current_device_uuid in allowed_device_uuids)
 hardware_id_allowed = (not allowed_hardware_ids) or (current_hardware_id in allowed_hardware_ids)
 
 if not (device_uuid_allowed and hardware_id_allowed):
-    print("BOOT STOP: Incompatible Hub, Check Whitelisting")
+    print("BOOT 059 HUB REJECTED uuidAllowed={} hardwareAllowed={}".format(
+        device_uuid_allowed, hardware_id_allowed))
     try:
         from hub import light_matrix, sound
         light_matrix.write("LOCKED")
@@ -61,46 +77,92 @@ if not (device_uuid_allowed and hardware_id_allowed):
     raise SystemExit
 
 try:
+    print("BOOT 060 RIG BUILD BEGIN")
     rig = RobotRig.FromConfig(RobotConfig)
 except Exception as exc:
-    print("BOOT 3b: RobotRig.FromConfig FAILED:", repr(exc))  # TEMP diagnostic - short line, survives garbling
-    import sys
-    sys.print_exception(exc)
+    print("BOOT 069 RIG BUILD FAIL", type(exc).__name__, repr(exc))
+    try:
+        sys.print_exception(exc)
+    except Exception:
+        pass
     raise
-print("\nBOOT 4: RobotRig.FromConfig done")  # TEMP diagnostic
+print("BOOT 070 RIG BUILD OK")
 
 # Setup Hub Manager
 from hub_mgr import *
-print("BOOT 5: hub_mgr imported")  # TEMP diagnostic
+print("BOOT 080 HUB MANAGER OK")
 
 # ------------------------------------------------------------
 # TASK ISOLATION
 # ------------------------------------------------------------
-# runloop.run() cancels ALL sibling tasks the instant ONE task raises an
-# unhandled exception. safe_task() contains that failure to just the one
-# subsystem: it logs the full traceback, waits briefly, then restarts that
-# task so the rest of the robot keeps running.
-async def safe_task(name, coro_factory):
+# runloop.run() cancels every sibling when one task raises. Keep failures
+# local, stop motion immediately, and stop restarting a repeatedly failing
+# subsystem so its traceback remains readable.
+async def safe_task(name, coro_factory, use_logger=True, max_failures=3):
+    failures = 0
     while True:
         try:
             await coro_factory()
+            raise RuntimeError("task returned unexpectedly")
         except Exception as exc:
+            failures += 1
+            print("TASK {} FAIL {}/{} {} {}".format(
+                name, failures, max_failures, type(exc).__name__, repr(exc)))
             try:
-                log.exception(name, exc)
+                sys.print_exception(exc)
             except Exception:
-                print("FATAL in task:", name, exc)
-            await runloop.sleep_ms(200)
+                pass
+
+            stop_errors = rig.emergencyStop()
+            for component, stop_exc in stop_errors:
+                print("TASK {} STOP FAIL {} {}".format(
+                    name, component, repr(stop_exc)))
+
+            if use_logger:
+                try:
+                    log.exception(name, exc)
+                except Exception as log_exc:
+                    print("TASK {} LOG FAIL {}".format(name, repr(log_exc)))
+
+            if failures >= max_failures:
+                print("TASK {} DISABLED after {} failures".format(name, failures))
+                try:
+                    hub.light_matrix.write("ERR")
+                except Exception:
+                    pass
+                while True:
+                    await runloop.sleep_ms(1000)
+
+            await runloop.sleep_ms(500)
 
 # ------------------------------------------------------------
 # RUN LOOP  
 # ------------------------------------------------------------
-print("BOOT 6: entering runloop.run")  # TEMP diagnostic
+print("BOOT 090 RUNLOOP BEGIN")
 
-runloop.run(
-        safe_task("hub", hub_events_task),      # detect and process hub controller events
-        safe_task("mission", mission_task),     # process mission related activities
-        safe_task("drive", rig.drive.task),     # process bot movement related activities
-        safe_task("arms", rig.arms.task),       # process bot arms related activities
-        safe_task("sensors", rig.sensors.task), # periodically sample all sensors
-        log.task(),             # manage logging from all modules
-    )
+try:
+    runloop.run(
+            safe_task("hub", hub_events_task),
+            safe_task("mission", mission_task),
+            safe_task("drive", rig.drive.task),
+            safe_task("arms", rig.arms.task),
+            safe_task("sensors", rig.sensors.task),
+            safe_task("logger", log.task, use_logger=False),
+        )
+except Exception as exc:
+    print("FATAL 900 RUNLOOP FAIL", type(exc).__name__, repr(exc))
+    try:
+        sys.print_exception(exc)
+    except Exception:
+        pass
+    for component, stop_exc in rig.emergencyStop():
+        print("FATAL 901 STOP FAIL", component, repr(stop_exc))
+    try:
+        hub.light_matrix.write("ERR")
+        hub.sound.beep(220, 800, 80)
+    except Exception:
+        pass
+    raise
+finally:
+    rig.emergencyStop()
+    print("FATAL 999 RUNLOOP EXIT")
