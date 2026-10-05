@@ -20,6 +20,28 @@ async def WaitDriveAndArms(driveActionId, armsActionId):
         await rig.arms.wait(armsActionId)
 
 
+async def WaitDriveWithDiagnostics(actionId, label, everyMs=250):
+    global rig, log
+    terminalStatuses = ("Done", "Timeout", "Stalled", "WrongDirection",
+                        "SensorInvalid", "Fault")
+    startedMs = time.ticks_ms()
+
+    while True:
+        status = rig.drive.status(actionId)
+        elapsed = time.ticks_diff(time.ticks_ms(), startedMs)
+        log.info("utest", label, "elapsedMs=", elapsed,
+                 "actionId=", actionId, "status=", status,
+                 "leftWheel=", rig.sensors.leftWheelDeg(),
+                 "rightWheel=", rig.sensors.rightWheelDeg(),
+                 "leftValid=", rig.sensors.leftLightValid(),
+                 "rightValid=", rig.sensors.rightLightValid(),
+                 "left=", rig.sensors.leftLight(),
+                 "right=", rig.sensors.rightLight())
+        if status in terminalStatuses:
+            return status
+        await runloop.sleep_ms(everyMs)
+
+
 # ------------------------------------------------------------
 # UNIT TEST: Calibrate everything (easy first test)
 # ------------------------------------------------------------
@@ -334,28 +356,31 @@ async def UnitTest_LineSquareUpDual():
              "left=", rig.sensors.leftLight(),
              "right=", rig.sensors.rightLight(),
              "black=", rig.drive.blackThreshold,
-             "white=", rig.drive.whiteThreshold)
+             "white=", rig.drive.whiteThreshold,
+             "leftBoundary=", rig.drive.leftBoundaryReflection,
+             "rightBoundary=", rig.drive.rightBoundaryReflection,
+             "leftWheel=", rig.sensors.leftWheelDeg(),
+             "rightWheel=", rig.sensors.rightWheelDeg())
     log.warn("utest", "Place robot before a BLACK line and start.")
 
     d1 = rig.drive.post(
         Action="LineSquareUpDual",
         LineColor="Black",
-        ApproachSpeedPercent=20,
         AccelDegPerSec2=500,
-        DebounceSamples=4,
         DiagnosticEveryMs=100,
-        TimeoutMs=3000,
         StopMode="Brake"
     )
     log.warn("utest", "LineSquare POSTED", "actionId=", d1)
-    await rig.drive.wait(d1)
+    status = await WaitDriveWithDiagnostics(d1, "LineSquare SAMPLE", 200)
     log.warn("utest", "LineSquare TEST END",
              "actionId=", d1,
-             "status=", rig.drive.status(d1),
+             "status=", status,
              "leftValid=", rig.sensors.leftLightValid(),
              "rightValid=", rig.sensors.rightLightValid(),
              "left=", rig.sensors.leftLight(),
-             "right=", rig.sensors.rightLight())
+             "right=", rig.sensors.rightLight(),
+             "leftWheel=", rig.sensors.leftWheelDeg(),
+             "rightWheel=", rig.sensors.rightWheelDeg())
 
 
 # ------------------------------------------------------------
@@ -363,8 +388,18 @@ async def UnitTest_LineSquareUpDual():
 # ------------------------------------------------------------
 async def UnitTest_JoinAndFollowLine():
     global rig, log    
-    log.debug("utest", "Running UnitTest_JoinAndFollowLine")
-    log.debug("utest", "Place robot near a line edge (between black/white).")
+    log.warn("utest", "JoinFollow TEST BEGIN",
+             "leftAttached=", rig.sensors.leftLightAttached,
+             "rightAttached=", rig.sensors.rightLightAttached,
+             "leftValid=", rig.sensors.leftLightValid(),
+             "rightValid=", rig.sensors.rightLightValid(),
+             "left=", rig.sensors.leftLight(),
+             "right=", rig.sensors.rightLight(),
+             "black=", rig.drive.blackThreshold,
+             "white=", rig.drive.whiteThreshold,
+             "leftWheel=", rig.sensors.leftWheelDeg(),
+             "rightWheel=", rig.sensors.rightWheelDeg())
+    log.warn("utest", "Place robot near a line edge (between black/white).")
 
     # Join line using left sensor
     d1 = rig.drive.post(
@@ -376,7 +411,17 @@ async def UnitTest_JoinAndFollowLine():
         TimeoutMs=3000,
         AccelDegPerSec2=500
     )
-    await rig.drive.wait(d1)
+    log.warn("utest", "JoinLine POSTED", "actionId=", d1)
+    joinStatus = await WaitDriveWithDiagnostics(d1, "JoinLine SAMPLE", 200)
+    log.warn("utest", "JoinLine END", "actionId=", d1,
+             "status=", joinStatus,
+             "left=", rig.sensors.leftLight(),
+             "right=", rig.sensors.rightLight(),
+             "leftWheel=", rig.sensors.leftWheelDeg(),
+             "rightWheel=", rig.sensors.rightWheelDeg())
+    if joinStatus != "Done":
+        log.warn("utest", "JoinFollow ABORT: join stage did not complete.")
+        return
 
     # Follow line for 400mm
     d2 = rig.drive.post(
@@ -392,7 +437,14 @@ async def UnitTest_JoinAndFollowLine():
         TimeoutMs=7000,
         StopMode="Brake"
     )
-    await rig.drive.wait(d2)
+    log.warn("utest", "FollowLine POSTED", "actionId=", d2)
+    followStatus = await WaitDriveWithDiagnostics(d2, "FollowLine SAMPLE", 250)
+    log.warn("utest", "JoinFollow TEST END", "actionId=", d2,
+             "status=", followStatus,
+             "left=", rig.sensors.leftLight(),
+             "right=", rig.sensors.rightLight(),
+             "leftWheel=", rig.sensors.leftWheelDeg(),
+             "rightWheel=", rig.sensors.rightWheelDeg())
 
 
 # ------------------------------------------------------------
@@ -402,8 +454,19 @@ async def UnitTest_JoinAndFollowLine():
 # ------------------------------------------------------------
 async def UnitTest_StopOnWhiteMarker():
     global rig, log    
-    log.debug("utest", "Running UnitTest_StopOnWhiteMarker")
-    log.debug("utest", "Start on black line, aim toward a white marker stripe.")
+    log.warn("utest", "StopOnWhiteMarker TEST BEGIN",
+             "sensorSide= Left", "stopWhen= BlackToWhite",
+             "leftAttached=", rig.sensors.leftLightAttached,
+             "rightAttached=", rig.sensors.rightLightAttached,
+             "leftValid=", rig.sensors.leftLightValid(),
+             "rightValid=", rig.sensors.rightLightValid(),
+             "left=", rig.sensors.leftLight(),
+             "right=", rig.sensors.rightLight(),
+             "black=", rig.drive.blackThreshold,
+             "white=", rig.drive.whiteThreshold,
+             "leftWheel=", rig.sensors.leftWheelDeg(),
+             "rightWheel=", rig.sensors.rightWheelDeg())
+    log.warn("utest", "Start on black line, aim toward a white marker stripe.")
 
     d1 = rig.drive.post(
         Action="FollowLineUntilColorChange",
@@ -417,9 +480,20 @@ async def UnitTest_StopOnWhiteMarker():
         TimeoutMs=9000,
         AccelDegPerSec2=500,
         LineKp=0.9,
-        StopMode="Brake"
+        StopMode="Brake",
+        Stall={"Enable": True, "StartupGraceMs": 600, "CheckEveryMs": 500,
+               "MinProgressDeg": 5, "MinCommandDegPerSec": 150}
     )
-    await rig.drive.wait(d1)
+    log.warn("utest", "StopOnWhiteMarker POSTED", "actionId=", d1)
+    status = await WaitDriveWithDiagnostics(d1, "StopMarker SAMPLE", 200)
+    log.warn("utest", "StopOnWhiteMarker result", "actionId=", d1,
+             "status=", status,
+             "leftValid=", rig.sensors.leftLightValid(),
+             "rightValid=", rig.sensors.rightLightValid(),
+             "left=", rig.sensors.leftLight(),
+             "right=", rig.sensors.rightLight(),
+             "leftWheel=", rig.sensors.leftWheelDeg(),
+             "rightWheel=", rig.sensors.rightWheelDeg())
 
 
 # ------------------------------------------------------------

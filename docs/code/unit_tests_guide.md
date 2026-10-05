@@ -20,19 +20,17 @@ The hub screen shows a lowercase letter. The log prints the full test name.
 
 | Letter | Test | What it checks | Status |
 | --- | --- | --- | --- |
-| `a` | DriveStraightGyro | Drives forward and backward while holding direction. | Tested |
-| `b` | TurnSpin | Turns in place using both wheels. | Tested |
-| `c` | TurnPivot | Turns around one wheel. | Tested |
-| `d` | WallSquareUp | Uses a wall to straighten the robot. | Not tested yet |
-| `g` | StopOnWhiteMarker | Stops when a white marker is found. | Not tested yet |
-| `j` | ArmsBasicMoves | Moves the arms and returns them to zero. | Not tested yet |
+| `a` | DriveStraightGyro | Drives forward while holding direction. | Tested |
+| `b` | DriveReverseGyro | Drives backward while holding direction. | Tested |
+| `c` | TurnSpin | Turns in place using both wheels. | Tested |
+| `d` | TurnPivot | Turns around one wheel. | Tested |
+| `e` | WallSquareUp | Uses a wall to straighten the robot. | Needs follow-up |
+| `f` | StopOnWhiteMarker | Stops when a white marker is found. | Not tested yet |
+| `g` | ArmsBasicMoves | Moves the arms and returns them to zero. | Not tested yet |
 | `h` | ParallelDriveAndArms | Drives and moves arms at the same time. | Not tested yet |
-| `e` | LineSquareUpDual | Uses two color sensors to square up on a line. | Not tested yet |
-| `f` | JoinAndFollowLine | Finds and follows a line. | Not tested yet |
-| `i` | CalibrateAll | Prints sensor values and calibrates arms. | Not tested yet |
-
-Tests `a`, `b`, and `c` have been tested so far. The rest will be tested as the
-team goes.
+| `i` | LineSquareUpDual | Uses two color sensors to square up on a line. | Tested |
+| `j` | JoinAndFollowLine | Finds and follows a line. | Not tested yet |
+| `k` | CalibrateAll | Prints sensor values and calibrates arms. | Not tested yet |
 
 ## `a. DriveStraightGyro`
 
@@ -91,6 +89,30 @@ Good signs:
 - The final angle is close to the target.
 
 More detail: [Turn Behavior](turns.md).
+
+## `i. LineSquareUpDual`
+
+Place both color sensors on white, before a black boundary. Both starting
+reflections should be above `WhiteThreshold` (`70`) so source-color arming is
+unambiguous.
+
+Good signs:
+
+- The robot approaches slowly and brakes when either sensor reaches the line.
+- Each wheel makes short independent corrections instead of one wheel staying
+  permanently locked.
+- The action finishes with status `Done` within 3 seconds of `ALIGN_BEGIN`.
+- Final reflections are near the configured targets: left `40`, right `43`.
+
+Watch for:
+
+- `Timeout` during `Search`: the robot did not find the boundary.
+- `Timeout` during `Align`: both sensors did not settle within 3 seconds.
+- `SensorInvalid`: a color sensor is missing or stale.
+- A sensor starting on the boundary: it must observe the source color before
+  it is armed, so this makes the test less repeatable.
+
+More detail: [Dual-Sensor Line Square](line_square_up_dual.md).
 
 ## Test Notes Template
 

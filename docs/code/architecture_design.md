@@ -37,7 +37,7 @@ the helper classes.
 | File | Job |
 | --- | --- |
 | `main.py` | Starts the robot and background tasks. |
-| `robot_config.py` | Stores ports, motor settings, wheel size, and software version. |
+| `robot_config.py` | Stores ports, geometry, sensor calibration, motion tuning, and software version. |
 | `robot_rig.py` | Builds `DriveBot`, `ArmBot`, and `SensorHub` from config. |
 | `missions.py` | Holds the real robot missions. |
 | `unit_tests.py` | Holds small test missions. |
@@ -99,7 +99,7 @@ await rig.drive.wait(d1)
 | --- | --- |
 | Change a mission path | `missions.py` |
 | Change test order or test examples | `unit_tests.py` |
-| Change ports or robot setup | `robot_config.py` |
+| Change ports, calibration, geometry, or shared tuning | `robot_config.py` |
 | Change driving or turning behavior | `drive_bot.py` |
 | Change arm behavior | `arms_bot.py` |
 | Change sensor behavior | `sensors.py` |

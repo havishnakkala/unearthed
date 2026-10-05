@@ -46,11 +46,46 @@ class DriveBot:
     ]
 
     def __init__(self, *, PairId, Sensors, WheelDiameterMm, MotorType, BlackThreshold, WhiteThreshold,
+                 WheelCenterSpacingMm=None, ColorSensorCenterSpacingMm=None,
+                 ColorSensorAxleOffsetMm=None, ColorSensorForeAftMismatchMm=0,
+                 LeftBlackReflection=None, LeftWhiteReflection=None, LeftBoundaryReflection=None,
+                 RightBlackReflection=None, RightWhiteReflection=None, RightBoundaryReflection=None,
+                 LineSquareConfig=None,
                  LeftWheelPolarity=1, RightWheelPolarity=1, RightTurnYawSign=1,
                  PrintDebug=False):
         self.pairId = PairId
         self.sensors = Sensors
         self.wheelDiameterMm = float(WheelDiameterMm)
+        self.wheelCenterSpacingMm = None if WheelCenterSpacingMm is None else float(WheelCenterSpacingMm)
+        self.colorSensorCenterSpacingMm = None if ColorSensorCenterSpacingMm is None else float(ColorSensorCenterSpacingMm)
+        self.colorSensorAxleOffsetMm = None if ColorSensorAxleOffsetMm is None else float(ColorSensorAxleOffsetMm)
+        self.colorSensorForeAftMismatchMm = float(ColorSensorForeAftMismatchMm)
+        self.leftBlackReflection = None if LeftBlackReflection is None else float(LeftBlackReflection)
+        self.leftWhiteReflection = None if LeftWhiteReflection is None else float(LeftWhiteReflection)
+        self.leftBoundaryReflection = None if LeftBoundaryReflection is None else float(LeftBoundaryReflection)
+        self.rightBlackReflection = None if RightBlackReflection is None else float(RightBlackReflection)
+        self.rightWhiteReflection = None if RightWhiteReflection is None else float(RightWhiteReflection)
+        self.rightBoundaryReflection = None if RightBoundaryReflection is None else float(RightBoundaryReflection)
+        lineSquare = LineSquareConfig if isinstance(LineSquareConfig, dict) else {}
+        self.lineSquareApproachPercent = float(lineSquare.get("ApproachSpeedPercent", 6))
+        self.lineSquareDebounceSamples = max(1, int(lineSquare.get("DebounceSamples", 1)))
+        self.lineSquareLockAccelDegPerSec2 = max(1, int(lineSquare.get("LockAccelDegPerSec2", 2200)))
+        self.lineSquareSearchTimeoutMs = max(1, int(lineSquare.get("SearchTimeoutMs", 3000)))
+        self.lineSquareAlignTimeoutMs = max(1, int(lineSquare.get("AlignTimeoutMs", 3000)))
+        self.lineSquareReflectionTolerance = max(0.0, float(lineSquare.get("ReflectionTolerance", 3.0)))
+        self.lineSquareCorrectionKp = max(0.0, float(lineSquare.get("CorrectionKp", 2.0)))
+        self.lineSquareCorrectionMinPercent = max(0.0, float(lineSquare.get("CorrectionMinPercent", 6.0)))
+        self.lineSquareCorrectionMaxPercent = max(
+            self.lineSquareCorrectionMinPercent, float(lineSquare.get("CorrectionMaxPercent", 7.0)))
+        self.lineSquareCorrectionPulseMs = max(1, int(lineSquare.get("CorrectionPulseMs", 70)))
+        self.lineSquareCorrectionPulseMinMs = max(1, min(
+            self.lineSquareCorrectionPulseMs, int(lineSquare.get("CorrectionPulseMinMs", 25))))
+        self.lineSquareCorrectionFullPulseError = max(
+            self.lineSquareReflectionTolerance,
+            float(lineSquare.get("CorrectionFullPulseError", 20.0)))
+        self.lineSquareInitialSettleMs = max(0, int(lineSquare.get("InitialSettleMs", 100)))
+        self.lineSquareMeasurementSettleMs = max(0, int(lineSquare.get("MeasurementSettleMs", 60)))
+        self.lineSquareStableSamples = max(1, int(lineSquare.get("StableSamples", 4)))
 
         # These calibrate motor_pair's logical wheel velocities. Do not copy
         # raw motor.run signs from port_scan.py into these values.
@@ -255,6 +290,11 @@ class DriveBot:
         checkEveryMs = int(stall.get("CheckEveryMs", 250))
         minProgressDeg = float(stall.get("MinProgressDeg", 10))
         minCommand = float(stall.get("MinCommandDegPerSec", 150))
+        startupGraceMs = int(stall.get("StartupGraceMs", 0))
+
+        if elapsedMs(self._stateStartMs) < startupGraceMs:
+            self._resetStallDistanceBaseline()
+            return False
 
         # If we are barely commanding anything, do NOT do stall detection
         if abs(commandedSpeedDegPerSec) < minCommand:
@@ -337,17 +377,65 @@ class DriveBot:
         elif actionName == "LineSquareUpDual":
             self._stateArgs["_LeftCount"] = 0
             self._stateArgs["_RightCount"] = 0
+            self._stateArgs["_LeftArmed"] = False
+            self._stateArgs["_RightArmed"] = False
             self._stateArgs["_LeftWasDone"] = False
             self._stateArgs["_RightWasDone"] = False
+            self._stateArgs["_FirstLockMs"] = None
+            self._stateArgs["_AlignStableCount"] = 0
+            self._stateArgs["_AlignPulseStartMs"] = None
+            self._stateArgs["_AlignSettleStartMs"] = None
+            self._stateArgs["_AlignSettleDurationMs"] = 0
+            self._stateArgs["_AlignPulseLeftSpeed"] = 0
+            self._stateArgs["_AlignPulseRightSpeed"] = 0
+            self._stateArgs["_AlignPulseLeftMs"] = 0
+            self._stateArgs["_AlignPulseRightMs"] = 0
             self._stateArgs["_LastDiagnosticMs"] = self._stateStartMs
+            sharedEdge = self._stateArgs.get("EdgeThreshold")
+            defaultEdge = (self.blackThreshold + self.whiteThreshold) / 2.0
+            leftEdge = self._stateArgs.get(
+                "LeftEdgeThreshold", sharedEdge if sharedEdge is not None else
+                (self.leftBoundaryReflection if self.leftBoundaryReflection is not None else defaultEdge))
+            rightEdge = self._stateArgs.get(
+                "RightEdgeThreshold", sharedEdge if sharedEdge is not None else
+                (self.rightBoundaryReflection if self.rightBoundaryReflection is not None else defaultEdge))
+            self._stateArgs["_LeftEdgeThreshold"] = float(leftEdge)
+            self._stateArgs["_RightEdgeThreshold"] = float(rightEdge)
             log.warn("drv", "LineSquare SETUP",
                      "id=", actionId,
                      "color=", self._stateArgs.get("LineColor", "Black"),
                      "black=", self.blackThreshold,
                      "white=", self.whiteThreshold,
-                     "speedPct=", self._stateArgs.get("ApproachSpeedPercent", 20),
-                     "debounce=", self._stateArgs.get("DebounceSamples", 4),
-                     "timeoutMs=", self._stateArgs.get("TimeoutMs", 2500),
+                     "leftEdge=", self._stateArgs["_LeftEdgeThreshold"],
+                     "rightEdge=", self._stateArgs["_RightEdgeThreshold"],
+                     "speedPct=", self._stateArgs.get(
+                         "ApproachSpeedPercent", self.lineSquareApproachPercent),
+                     "debounce=", self._stateArgs.get(
+                         "DebounceSamples", self.lineSquareDebounceSamples),
+                     "lockAccel=", self._stateArgs.get(
+                         "LockAccelDegPerSec2", self.lineSquareLockAccelDegPerSec2),
+                     "searchTimeoutMs=", self._stateArgs.get(
+                         "TimeoutMs", self.lineSquareSearchTimeoutMs),
+                     "alignTimeoutMs=", self._stateArgs.get(
+                         "AlignTimeoutMs", self.lineSquareAlignTimeoutMs),
+                     "correctionKp=", self._stateArgs.get(
+                         "CorrectionKp", self.lineSquareCorrectionKp),
+                     "correctionPct=", self._stateArgs.get(
+                         "CorrectionMinPercent", self.lineSquareCorrectionMinPercent),
+                     "/", self._stateArgs.get(
+                         "CorrectionMaxPercent", self.lineSquareCorrectionMaxPercent),
+                     "pulseMs=", self._stateArgs.get(
+                         "CorrectionPulseMs", self.lineSquareCorrectionPulseMs),
+                     "pulseMinMs=", self._stateArgs.get(
+                         "CorrectionPulseMinMs", self.lineSquareCorrectionPulseMinMs),
+                     "initialSettleMs=", self._stateArgs.get(
+                         "InitialSettleMs", self.lineSquareInitialSettleMs),
+                     "settleMs=", self._stateArgs.get(
+                         "MeasurementSettleMs", self.lineSquareMeasurementSettleMs),
+                     "tolerance=", self._stateArgs.get(
+                         "ReflectionTolerance", self.lineSquareReflectionTolerance),
+                     "stableSamples=", self._stateArgs.get(
+                         "StableSamples", self.lineSquareStableSamples),
                      "leftPolarity=", self.leftPolarity,
                      "rightPolarity=", self.rightPolarity,
                      "leftAttached=", self.sensors.leftLightAttached,
@@ -1061,24 +1149,69 @@ class DriveBot:
 
 
     # ---- Drive: LineSquareUpDual ----
-    def _isOnColor(self, reflection, lineColor):
+    def _isOnColor(self, reflection, lineColor, threshold=None):
+        if threshold is not None:
+            if lineColor == "Black":
+                return reflection <= threshold
+            return reflection >= threshold
         if lineColor == "Black":
             return reflection <= self.blackThreshold
         return reflection >= self.whiteThreshold
 
+    def _lineSquareCorrectionSpeed(self, error):
+        tolerance = float(self._stateArgs.get(
+            "ReflectionTolerance", self.lineSquareReflectionTolerance))
+        if abs(error) <= tolerance:
+            return 0
+
+        kp = float(self._stateArgs.get("CorrectionKp", self.lineSquareCorrectionKp))
+        minSpeed = self._percentToDegPerSec(self._stateArgs.get(
+            "CorrectionMinPercent", self.lineSquareCorrectionMinPercent))
+        maxSpeed = self._percentToDegPerSec(self._stateArgs.get(
+            "CorrectionMaxPercent", self.lineSquareCorrectionMaxPercent))
+        magnitude = clamp(abs(error) * kp, minSpeed, maxSpeed)
+        return magnitude if error > 0 else -magnitude
+
+    def _lineSquareCorrectionPulseDuration(self, error, speed):
+        if speed == 0:
+            return 0
+        tolerance = float(self._stateArgs.get(
+            "ReflectionTolerance", self.lineSquareReflectionTolerance))
+        minPulseMs = int(self._stateArgs.get(
+            "CorrectionPulseMinMs", self.lineSquareCorrectionPulseMinMs))
+        maxPulseMs = int(self._stateArgs.get(
+            "CorrectionPulseMs", self.lineSquareCorrectionPulseMs))
+        fullPulseError = float(self._stateArgs.get(
+            "CorrectionFullPulseError", self.lineSquareCorrectionFullPulseError))
+        errorRange = max(0.1, fullPulseError - tolerance)
+        scale = clamp((abs(error) - tolerance) / errorRange, 0.0, 1.0)
+        return int(minPulseMs + ((maxPulseMs - minPulseMs) * scale))
+
     def _tickLineSquareUpDual(self):
-        timeoutMs = int(self._stateArgs.get("TimeoutMs", 2500))
         elapsed = elapsedMs(self._stateStartMs)
-        if elapsed > timeoutMs:
+        firstLockMs = self._stateArgs["_FirstLockMs"]
+        searchTimeoutMs = int(self._stateArgs.get(
+            "TimeoutMs", self.lineSquareSearchTimeoutMs))
+        alignTimeoutMs = int(self._stateArgs.get(
+            "AlignTimeoutMs", self.lineSquareAlignTimeoutMs))
+        searchTimedOut = firstLockMs is None and elapsed > searchTimeoutMs
+        alignElapsed = elapsedMs(firstLockMs) if firstLockMs is not None else 0
+        alignTimedOut = firstLockMs is not None and alignElapsed >= alignTimeoutMs
+        if searchTimedOut or alignTimedOut:
             log.warn("drv", "LineSquare TIMEOUT",
                      "elapsedMs=", elapsed,
+                     "phase=", "Align" if firstLockMs is not None else "Search",
+                     "alignElapsedMs=", alignElapsed,
                      "leftCount=", self._stateArgs["_LeftCount"],
                      "rightCount=", self._stateArgs["_RightCount"])
             self._finishAction("Timeout")
             return
 
         lineColor = self._stateArgs.get("LineColor", "Black")
-        debounce = int(self._stateArgs.get("DebounceSamples", 4))
+        debounce = int(self._stateArgs.get(
+            "DebounceSamples", self.lineSquareDebounceSamples))
+        leftEdgeThreshold = self._stateArgs["_LeftEdgeThreshold"]
+        rightEdgeThreshold = self._stateArgs["_RightEdgeThreshold"]
 
         leftValid = self.sensors.leftLightValid()
         rightValid = self.sensors.rightLightValid()
@@ -1096,54 +1229,133 @@ class DriveBot:
             self._finishAction("SensorInvalid")
             return
 
-        leftOn = self._isOnColor(leftReflection, lineColor)
-        rightOn = self._isOnColor(rightReflection, lineColor)
+        if lineColor == "Black":
+            leftSourceColor = leftReflection >= self.whiteThreshold
+            rightSourceColor = rightReflection >= self.whiteThreshold
+        else:
+            leftSourceColor = leftReflection <= self.blackThreshold
+            rightSourceColor = rightReflection <= self.blackThreshold
 
-        if not self._stateArgs["_LeftWasDone"]:
-            self._stateArgs["_LeftCount"] = self._stateArgs["_LeftCount"] + 1 if leftOn else 0
-        if not self._stateArgs["_RightWasDone"]:
-            self._stateArgs["_RightCount"] = self._stateArgs["_RightCount"] + 1 if rightOn else 0
+        if leftSourceColor:
+            self._stateArgs["_LeftArmed"] = True
+        if rightSourceColor:
+            self._stateArgs["_RightArmed"] = True
 
-        leftDone = self._stateArgs["_LeftWasDone"] or self._stateArgs["_LeftCount"] >= debounce
-        rightDone = self._stateArgs["_RightWasDone"] or self._stateArgs["_RightCount"] >= debounce
-
-        approachPercent = float(self._stateArgs.get("ApproachSpeedPercent", 20))
-        approachSpeed = self._percentToDegPerSec(approachPercent)
-
-        leftSpeed = int(approachSpeed) if not leftDone else 0
-        rightSpeed = int(approachSpeed) if not rightDone else 0
-
-        if leftDone and not self._stateArgs["_LeftWasDone"]:
-            log.warn("drv", "LineSquare LEFT_LOCK",
-                     "elapsedMs=", elapsed, "reflection=", leftReflection,
-                     "count=", self._stateArgs["_LeftCount"])
-        if rightDone and not self._stateArgs["_RightWasDone"]:
-            log.warn("drv", "LineSquare RIGHT_LOCK",
-                     "elapsedMs=", elapsed, "reflection=", rightReflection,
-                     "count=", self._stateArgs["_RightCount"])
-        self._stateArgs["_LeftWasDone"] = leftDone
-        self._stateArgs["_RightWasDone"] = rightDone
+        leftOn = self._stateArgs["_LeftArmed"] and \
+            self._isOnColor(leftReflection, lineColor, leftEdgeThreshold)
+        rightOn = self._stateArgs["_RightArmed"] and \
+            self._isOnColor(rightReflection, lineColor, rightEdgeThreshold)
 
         diagnosticEveryMs = int(self._stateArgs.get("DiagnosticEveryMs", 100))
+        if firstLockMs is None:
+            self._stateArgs["_LeftCount"] = self._stateArgs["_LeftCount"] + 1 if leftOn else 0
+            self._stateArgs["_RightCount"] = self._stateArgs["_RightCount"] + 1 if rightOn else 0
+            leftFound = self._stateArgs["_LeftCount"] >= debounce
+            rightFound = self._stateArgs["_RightCount"] >= debounce
+
+            if leftFound or rightFound:
+                self._stateArgs["_FirstLockMs"] = nowMs()
+                self._stateArgs["_LeftWasDone"] = leftFound
+                self._stateArgs["_RightWasDone"] = rightFound
+                self._stateArgs["_AlignSettleStartMs"] = nowMs()
+                self._stateArgs["_AlignSettleDurationMs"] = int(self._stateArgs.get(
+                    "InitialSettleMs", self.lineSquareInitialSettleMs))
+                motor_pair.stop(self.pairId, stop=motor.BRAKE)
+                log.warn("drv", "LineSquare ALIGN_BEGIN",
+                         "elapsedMs=", elapsed,
+                         "left=", leftReflection, "leftFound=", leftFound,
+                         "right=", rightReflection, "rightFound=", rightFound)
+                return
+            else:
+                approachPercent = float(self._stateArgs.get(
+                    "ApproachSpeedPercent", self.lineSquareApproachPercent))
+                approachSpeed = int(self._percentToDegPerSec(approachPercent))
+                self._moveTank(
+                    approachSpeed, approachSpeed,
+                    self._stateArgs.get("AccelDegPerSec2", 500))
+                if elapsedMs(self._stateArgs["_LastDiagnosticMs"]) >= diagnosticEveryMs:
+                    self._stateArgs["_LastDiagnosticMs"] = nowMs()
+                    log.warn("drv", "LineSquare SEARCH",
+                             "elapsedMs=", elapsed,
+                             "left=", leftReflection, "leftArmed=", self._stateArgs["_LeftArmed"],
+                             "right=", rightReflection, "rightArmed=", self._stateArgs["_RightArmed"],
+                             "cmd=", approachSpeed)
+                return
+
+        settleMs = int(self._stateArgs.get(
+            "MeasurementSettleMs", self.lineSquareMeasurementSettleMs))
+        pulseStartMs = self._stateArgs["_AlignPulseStartMs"]
+        if pulseStartMs is not None:
+            pulseAgeMs = elapsedMs(pulseStartMs)
+            leftPulseMs = self._stateArgs["_AlignPulseLeftMs"]
+            rightPulseMs = self._stateArgs["_AlignPulseRightMs"]
+            if pulseAgeMs < max(leftPulseMs, rightPulseMs):
+                self._moveTank(
+                    self._stateArgs["_AlignPulseLeftSpeed"] if pulseAgeMs < leftPulseMs else 0,
+                    self._stateArgs["_AlignPulseRightSpeed"] if pulseAgeMs < rightPulseMs else 0,
+                    self._stateArgs.get("LockAccelDegPerSec2", self.lineSquareLockAccelDegPerSec2))
+            else:
+                motor_pair.stop(self.pairId, stop=motor.BRAKE)
+                self._stateArgs["_AlignPulseStartMs"] = None
+                self._stateArgs["_AlignSettleStartMs"] = nowMs()
+                self._stateArgs["_AlignSettleDurationMs"] = settleMs
+            return
+
+        settleStartMs = self._stateArgs["_AlignSettleStartMs"]
+        if settleStartMs is not None:
+            motor_pair.stop(self.pairId, stop=motor.BRAKE)
+            if elapsedMs(settleStartMs) < self._stateArgs["_AlignSettleDurationMs"]:
+                return
+            self._stateArgs["_AlignSettleStartMs"] = None
+
+        leftError = leftReflection - leftEdgeThreshold
+        rightError = rightReflection - rightEdgeThreshold
+        if lineColor != "Black":
+            leftError = -leftError
+            rightError = -rightError
+
+        leftSpeed = self._lineSquareCorrectionSpeed(leftError)
+        rightSpeed = self._lineSquareCorrectionSpeed(rightError)
+        tolerance = float(self._stateArgs.get(
+            "ReflectionTolerance", self.lineSquareReflectionTolerance))
+        bothStable = abs(leftError) <= tolerance and abs(rightError) <= tolerance
+        self._stateArgs["_AlignStableCount"] = \
+            self._stateArgs["_AlignStableCount"] + 1 if bothStable else 0
+        stableSamples = int(self._stateArgs.get("StableSamples", self.lineSquareStableSamples))
+
+        if bothStable:
+            motor_pair.stop(self.pairId, stop=motor.BRAKE)
+        else:
+            self._stateArgs["_AlignPulseLeftSpeed"] = leftSpeed
+            self._stateArgs["_AlignPulseRightSpeed"] = rightSpeed
+            self._stateArgs["_AlignPulseLeftMs"] = self._lineSquareCorrectionPulseDuration(
+                leftError, leftSpeed)
+            self._stateArgs["_AlignPulseRightMs"] = self._lineSquareCorrectionPulseDuration(
+                rightError, rightSpeed)
+            self._stateArgs["_AlignPulseStartMs"] = nowMs()
+            self._moveTank(
+                leftSpeed, rightSpeed,
+                self._stateArgs.get("LockAccelDegPerSec2", self.lineSquareLockAccelDegPerSec2))
+
         if elapsedMs(self._stateArgs["_LastDiagnosticMs"]) >= diagnosticEveryMs:
             self._stateArgs["_LastDiagnosticMs"] = nowMs()
-            log.warn("drv", "LineSquare TICK",
+            log.warn("drv", "LineSquare ALIGN",
                      "elapsedMs=", elapsed,
-                     "left=", leftReflection, "leftOn=", leftOn,
-                     "leftCount=", self._stateArgs["_LeftCount"],
-                     "leftDone=", leftDone, "leftCmd=", leftSpeed,
-                     "leftEffective=", int(leftSpeed * self.leftPolarity),
-                     "right=", rightReflection, "rightOn=", rightOn,
-                     "rightCount=", self._stateArgs["_RightCount"],
-                     "rightDone=", rightDone, "rightCmd=", rightSpeed,
-                     "rightEffective=", int(rightSpeed * self.rightPolarity))
+                     "left=", leftReflection, "leftTarget=", leftEdgeThreshold,
+                     "leftError=", leftError, "leftCmd=", leftSpeed,
+                     "right=", rightReflection, "rightTarget=", rightEdgeThreshold,
+                     "rightError=", rightError, "rightCmd=", rightSpeed,
+                     "pulseMs=", self._stateArgs["_AlignPulseLeftMs"],
+                     "/", self._stateArgs["_AlignPulseRightMs"],
+                     "phase=", "STABLE" if bothStable else "PULSE",
+                     "stable=", self._stateArgs["_AlignStableCount"], "/", stableSamples)
 
-        self._moveTank(leftSpeed, rightSpeed, self._stateArgs.get("AccelDegPerSec2", 500))
-
-        if leftDone and rightDone:
+        if self._stateArgs["_AlignStableCount"] >= stableSamples:
             log.warn("drv", "LineSquare DONE",
                      "elapsedMs=", elapsed,
-                     "left=", leftReflection, "right=", rightReflection)
+                     "left=", leftReflection, "leftError=", leftError,
+                     "right=", rightReflection, "rightError=", rightError,
+                     "stableSamples=", self._stateArgs["_AlignStableCount"])
             self._finishAction()
 
     # ---- Drive: JoinLineSingle ----
@@ -1282,6 +1494,7 @@ class DriveBot:
 
     def _setupFollowLineUntilColorChange(self):
         self._stateArgs["_StopStableCount"] = 0
+        self._stateArgs["_StopArmed"] = False
 
     def _colorChangeDetected(self, reflection, stopWhen):
         # StopWhen: "BlackToWhite" or "WhiteToBlack"
@@ -1316,10 +1529,17 @@ class DriveBot:
         debounce = int(self._stateArgs.get("DebounceSamples", 5))
 
         reflection = self.sensors.leftLight() if sensorSide == "Left" else self.sensors.rightLight()
-        changed = self._colorChangeDetected(reflection, stopWhen)
+        onSourceColor = reflection <= self.blackThreshold if stopWhen == "BlackToWhite" \
+            else reflection >= self.whiteThreshold
+        if onSourceColor:
+            self._stateArgs["_StopArmed"] = True
+
+        changed = self._stateArgs["_StopArmed"] and self._colorChangeDetected(reflection, stopWhen)
 
         self._stateArgs["_StopStableCount"] = self._stateArgs["_StopStableCount"] + 1 if changed else 0
         if self._stateArgs["_StopStableCount"] >= debounce:
+            log.warn("drv", "FollowLineUntilColorChange: color change detected.",
+                     "stopWhen=", stopWhen, "reflection=", reflection)
             self._finishAction()
             return
 

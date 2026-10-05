@@ -59,6 +59,7 @@ RobotConfig = {
 
     # Wheels
     "WheelDiameterMm": 56,
+    "WheelCenterSpacingMm": 96,
     "DriveMotorType": "Large",  # "Small" | "Medium" | "Large"
     "LeftWheelPort": "B",
     "RightWheelPort": "F",
@@ -72,6 +73,34 @@ RobotConfig = {
     # Color sensors
     "LeftColorSensorPort": "D",
     "RightColorSensorPort": "E",
+    "ColorSensorCenterSpacingMm": 96,       # Measured +/- 2 mm
+    "ColorSensorAxleOffsetMm": 64,          # Optical centers ahead of drive axle, +/- 2 mm
+    "ColorSensorForeAftMismatchMm": 0,      # Right center ahead of left; negative means behind
+    "LeftBlackReflection": 7.0,
+    "LeftWhiteReflection": 92.0,
+    "LeftBoundaryReflection": 40.0,
+    "RightBlackReflection": 7.0,
+    "RightWhiteReflection": 96.3,
+    "RightBoundaryReflection": 43.0,
+
+    # Dual-sensor line-square tuning. Individual actions may override these.
+    "LineSquare": {
+        "ApproachSpeedPercent": 6,
+        "DebounceSamples": 1,
+        "LockAccelDegPerSec2": 2200,
+        "SearchTimeoutMs": 3000,
+        "AlignTimeoutMs": 3000,
+        "CorrectionKp": 2.0,
+        "CorrectionMinPercent": 6.0,
+        "CorrectionMaxPercent": 7.0,
+        "CorrectionPulseMs": 70,
+        "CorrectionPulseMinMs": 25,
+        "CorrectionFullPulseError": 20.0,
+        "InitialSettleMs": 100,
+        "MeasurementSettleMs": 60,
+        "ReflectionTolerance": 3.0,
+        "StableSamples": 4
+    },
 
     # No distance sensor is currently installed.
     "FrontDistanceSensorPort": None,
