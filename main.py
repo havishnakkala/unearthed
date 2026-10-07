@@ -3,7 +3,7 @@ print("BOOT 010 MAIN START")
 import hub
 import sys
 
-default_mission = 'A'    # can be 'A', 'B', ... or -1 for auto
+default_mission = 'D'    # can be 'A', 'B', ... or -1 for auto
 
 ###
 # 
