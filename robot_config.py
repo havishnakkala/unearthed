@@ -56,6 +56,7 @@ RobotConfig = {
     # Hub allowlist.
     "AllowedHubDeviceUuids": ["03970000-4D00-1E00-0E51-333136383836", "03970000-2000-3000-0551-333037343632"],
     "AllowedHubHardwareIds": ["E"],
+    "AllowedHubMachineIds": ["200030000551333037343632", "4D001E000E51333136383836"],
 
     # Wheels
     "WheelDiameterMm": 56,
