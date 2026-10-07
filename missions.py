@@ -58,29 +58,23 @@ from hub import light_matrix
 # ------------------------------------------------------------
 @register
 async def mission_A():
+    global rig, log    
     await UnitTests() # type: ignore
     return
 
 
 # ------------------------------------------------------------
 # Mission: B
-# FLL Missions: Drone Survey
-# Contributors: Downingtown Area Robotics Team #17423
 # ------------------------------------------------------------
 @register
 async def mission_B():
-    global rig, log    
-
-    # Goal 
-    # 1. forward 10cm 
-    # 2. left 40 (spin turn)
-    # 3. Forward 10cm 
-    # 4. left 30 
-    # 5. right 30 
-    # 6. reverse 10cm 
-    # 7. right 40 
-    # 8. reverse 10
-
+    print("Mission B")
+    print("BioGlowMissionNames: Drone Survey (?? Can it be deleted ??)")
+    print("BotLaunchOffset: Left_?_?")
+    print("AttachmentCodes: ?")
+    print("AttachmentsLocation: ?")
+    print("Team: DAR#17423, AuraTurtles")
+    
     # 1. Forward drive with obstacle stop
     d1 = rig.drive.post(
         Action="DriveGyroDistance", DistanceMm=730,  TargetYaw="Keep",
@@ -125,15 +119,17 @@ async def mission_B():
 
 # ------------------------------------------------------------
 # Mission: C
-# FLL Missions: Reaching Roots & Lucky Leaves
-# Contributors: Downingtown Area Robotics Team #17423
 # ------------------------------------------------------------
 @register
 async def mission_C():
     print("Mission C")
-    global rig, log    
+    print("BioGlowMissionNames: Reaching Roots and Lucky Leaves (Test)")
+    print("BotLaunchOffset: Left_?_?")
+    print("AttachmentCodes: ?")
+    print("AttachmentsLocation: ?")
+    print("Team: DAR#17423, AuraTurtles")
 
-    # 0. Calibrate arms to zero degress
+    # 0. Calibrate arms to zero degrees
     a0 = rig.arms.post(Action="ArmsCalibrateZero")
     await rig.arms.wait(a0)
 
@@ -260,19 +256,18 @@ async def mission_C():
     return
 
 
+
 # ------------------------------------------------------------
 # Mission: D
-# FLL Missions: Exploding Seeds
-# Contributors: Downingtown Area Robotics Team #17423
 # ------------------------------------------------------------
 @register
 async def mission_D():
     print("Mission D")
-    global rig, log    
-
-    # 0. Calibrate arms to zero degress
-    a0 = rig.arms.post(Action="ArmsCalibrateZero")
-    await rig.arms.wait(a0)
+    print("BioGlowMissionNames:Exploding Seeds and Drone Survey")
+    print("BotLaunchOffset: Left_?_?")
+    print("AttachmentCodes: ?")
+    print("AttachmentsLocation: ?")
+    print("Team: DAR#17423, AuraTurtles")
 
     a0 = rig.arms.post(Action="ArmsCalibrateZero")
     await rig.arms.wait(a0)
@@ -438,14 +433,16 @@ async def mission_D():
     
 # ------------------------------------------------------------
 # Mission: E
-# FLL Missions: LEFT: Research Platform and Tangled
-# Contributors: Downingtown Area Robotics Team #17423
 # ------------------------------------------------------------
 @register
 async def mission_E():
     print("Mission E")
-    global rig, log    
-
+    print("BioGlowMissionNames:Research Platform and Tangled")
+    print("BotLaunchOffset: Left_?_?")
+    print("AttachmentCodes: ?")
+    print("AttachmentsLocation: ?")
+    print("Team: DAR#17423, AuraTurtles")
+    
     # What are the goals?
     #2 1/4 left home base
     
@@ -574,80 +571,59 @@ async def mission_E():
 
 # ------------------------------------------------------------
 # Mission: F
-# FLL Missions: To be assigned
-# Contributors: Downingtown Area Robotics Team #17423
 # ------------------------------------------------------------
 @register
 async def mission_F():
     print("Mission F")
-    global rig, log    
-
-    # 0. Calibrate arms to zero degress
-    a0 = rig.arms.post(Action="ArmsCalibrateZero")
-    await rig.arms.wait(a0)
+    print("BioGlowMissionNames:Unassigned")
+    print("BotLaunchOffset: Left_?_?")
+    print("AttachmentCodes: ?")
+    print("AttachmentsLocation: ?")
+    print("Team: DAR#17423, AuraTurtles")
+    # What are the goals?
 
     return
 
 
 # ------------------------------------------------------------
 # Mission: G
-# FLL Missions: To be assigned
-# Contributors: Downingtown Area Robotics Team #17423
 # ------------------------------------------------------------
 @register
 async def mission_G():
     print("Mission G")
-    global rig, log    
-
-    # 0. Calibrate arms to zero degress
-    a0 = rig.arms.post(Action="ArmsCalibrateZero")
-    await rig.arms.wait(a0)
-
+    print("BioGlowMissionNames:Unassigned")
+    print("BotLaunchOffset: Left_?_?")
+    print("AttachmentCodes: ?")
+    print("AttachmentsLocation: ?")
+    print("Team: DAR#17423, AuraTurtles")    
     return
 
 
 # ------------------------------------------------------------
 # Mission: H
-# FLL Missions: To be assigned
-# Contributors: Downingtown Area Robotics Team #17423
 # ------------------------------------------------------------
 @register
 async def mission_H():
     print("Mission H")
-    global rig, log    
-
-    # What are the goals?
-    # 2. Turn 45 degrees to the right
-    # 1. Forward drive with obstacle stop
-    d1 = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=830,  TargetYaw="Keep",
-        MaxSpeedPercent=40, MinSpeedPercent=20, AccelDegPerSec2=900,  DecelDegPerSec2=900,
-        YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake",
-        ObstacleStop={ "Enable": True, "StopDistanceMm": 100,  "ClosingSamples": 3, "ClosingToleranceMm": 5},
-        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
-    )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(10)
-
-    # 0. Calibrate arms to zero degress
-    a0 = rig.arms.post(Action="ArmsCalibrateZero")
-    await rig.arms.wait(a0)
+    print("BioGlowMissionNames:Unassigned")
+    print("BotLaunchOffset: Left_?_?")
+    print("AttachmentCodes: ?")
+    print("AttachmentsLocation: ?")
+    print("Team: DAR#17423, AuraTurtles")
 
     return
 
 # ------------------------------------------------------------
 # Mission: I
-# FLL Missions: To be assigned
-# Contributors: Downingtown Area Robotics Team #17423
 # ------------------------------------------------------------
 @register
 async def mission_I():
     print("Mission I")
-    global rig, log    
-
-    # 0. Calibrate arms to zero degress
-    a0 = rig.arms.post(Action="ArmsCalibrateZero")
-    await rig.arms.wait(a0)
-
+    print("BioGlowMissionNames:Unassigned")
+    print("BotLaunchOffset: Left_?_?")
+    print("AttachmentCodes: ?")
+    print("AttachmentsLocation: ?")
+    print("Team: DAR#17423, AuraTurtles")   
+    # What are the goals?
+    
     return
-# ------------------------------------------------------------
