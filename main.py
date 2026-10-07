@@ -47,9 +47,29 @@ print("BOOT 042 CONFIG wheels={}/{} polarity={}/{} rightYawSign={} arms={}/{} co
 
 allowed_device_uuids = RobotConfig.get("AllowedHubDeviceUuids", [])
 allowed_hardware_ids = RobotConfig.get("AllowedHubHardwareIds", [])
+allowed_machine_ids = RobotConfig.get("AllowedHubMachineIds", [])
 try:
     current_device_uuid = hub.device_uuid()
     current_hardware_id = hub.hardware_id()
+    try:
+        import machine
+        machine_unique_id = getattr(machine, "unique_id", None)
+    except ImportError:
+        machine_unique_id = None
+
+    if machine_unique_id is not None:
+        if not callable(machine_unique_id):
+            raise RuntimeError("machine.unique_id is not callable")
+        current_machine_id = "".join(
+            "{:02X}".format(byte) for byte in machine_unique_id()
+        )
+    else:
+        # LEGO hub UUIDs embed the machine ID after the fixed 03970000 prefix.
+        uuid_prefix = "03970000-"
+        normalized_uuid = current_device_uuid.upper()
+        if not normalized_uuid.startswith(uuid_prefix):
+            raise RuntimeError("machine.unique_id unavailable and hub UUID format is unknown")
+        current_machine_id = normalized_uuid[len(uuid_prefix):].replace("-", "")
 except Exception as exc:
     print("BOOT 049 HUB ID FAIL", repr(exc))
     try:
@@ -63,10 +83,11 @@ print("BOOT 050 HUB device_uuid={} hardware_id={}".format(
 
 device_uuid_allowed = (not allowed_device_uuids) or (current_device_uuid in allowed_device_uuids)
 hardware_id_allowed = (not allowed_hardware_ids) or (current_hardware_id in allowed_hardware_ids)
+machine_id_allowed = (not allowed_machine_ids) or (current_machine_id in allowed_machine_ids)
 
-if not (device_uuid_allowed and hardware_id_allowed):
-    print("BOOT 059 HUB REJECTED uuidAllowed={} hardwareAllowed={}".format(
-        device_uuid_allowed, hardware_id_allowed))
+if not (device_uuid_allowed and hardware_id_allowed and machine_id_allowed):
+    print("BOOT 059 HUB REJECTED uuidAllowed={} hardwareAllowed={} machineIdAllowed={}".format(
+        device_uuid_allowed, hardware_id_allowed, machine_id_allowed))
     try:
         from hub import light_matrix, sound
         light_matrix.write("LOCKED")
