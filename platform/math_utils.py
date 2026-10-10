@@ -46,3 +46,6 @@ def mmToMotorDeg(distanceMm, wheelDiameterMm):
     # motorDeg = distanceMm * 360 / (pi * wheelDiameterMm)
     circumferenceMm = math.pi * float(wheelDiameterMm)
     return (float(distanceMm) * 360.0) / circumferenceMm
+
+
+print("BOOT 021 PLATFORM math_utils.py LOADED | modified __SOURCE_MODIFIED_UTC__")

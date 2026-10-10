@@ -36,7 +36,8 @@ the helper classes.
 
 | File | Job |
 | --- | --- |
-| `main.py` | Starts the robot and background tasks. |
+| `main.py` | SPIKE Prime autostart entry point; sets `default_mission` and loads the run loop. |
+| `runloop_app.py` | Performs startup, builds the robot rig, and starts the background tasks. |
 | `robot_config.py` | Stores ports, geometry, sensor calibration, motion tuning, and software version. |
 | `robot_rig.py` | Builds `DriveBot`, `ArmBot`, and `SensorHub` from config. |
 | `missions.py` | Holds the real robot missions. |
@@ -61,6 +62,10 @@ The robot runs several small loops at the same time:
 
 These are cooperative async tasks. That means each task gets a turn, then gives
 control back so another task can run.
+
+`main.py` is the SPIKE Prime slot-0 autostart file. Keep `runloop_app.py`
+alongside it in the SPIKE project; it contains the startup code and uses the
+hub's built-in `runloop` module for cooperative scheduling.
 
 ## Action Queues
 
@@ -99,6 +104,7 @@ await rig.drive.wait(d1)
 | --- | --- |
 | Change a mission path | `missions.py` |
 | Change test order or test examples | `unit_tests.py` |
+| Change the default mission | `main.py` |
 | Change ports, calibration, geometry, or shared tuning | `robot_config.py` |
 | Change driving or turning behavior | `drive_bot.py` |
 | Change arm behavior | `arms_bot.py` |

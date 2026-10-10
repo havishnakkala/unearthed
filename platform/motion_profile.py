@@ -50,3 +50,6 @@ class TrapezoidProfile:
 
         self.currentSpeed = target
         return target
+
+
+print("BOOT PLATFORM motion_profile.py LOADED | modified __SOURCE_MODIFIED_UTC__")

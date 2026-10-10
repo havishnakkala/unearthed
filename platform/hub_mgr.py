@@ -12,9 +12,9 @@ import distance_sensor
 try:
     RobotConfig
 except NameError:
-    from robot_config import RobotConfig
-from unit_tests import * 
-from missions import *
+    from platform.robot_config import *
+from platform.unit_tests import * 
+# missions.py registers the missions before loading the robot application.
 
 # ------------------------------------------------------------
 # EVENT HANDLERS
@@ -277,3 +277,6 @@ async def hub_events_task():
         await runloop.sleep_ms(20)
 
     return
+
+
+print("BOOT PLATFORM hub_mgr.py LOADED | modified __SOURCE_MODIFIED_UTC__")
