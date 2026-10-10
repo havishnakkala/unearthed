@@ -13,12 +13,12 @@ DriveBot, ArmBot, and SensorHub do the hard robot work.
 
 ### Opening the project in another folder or on another Windows computer
 
-Copy the complete project, including `preprocess.ps1`, `platform`, and `.vscode`.
+Copy the complete project, including `platform/preprocess.ps1` and `.vscode`.
 Open that project folder in VS Code. Edit `.vscode/settings.json` and set the
-custom preprocessor path to the full path of `preprocess.ps1` in your copy:
+custom preprocessor path to the full path of `platform/preprocess.ps1` in your copy:
 
 ```json
-"legoSpikePrimeMindstorms.customPrepocessorPath": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"D:/YourProject/preprocess.ps1\""
+"legoSpikePrimeMindstorms.customPrepocessorPath": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"D:/YourProject/platform/preprocess.ps1\""
 ```
 
 Replace `D:/YourProject` with your actual project folder, save the settings, and
