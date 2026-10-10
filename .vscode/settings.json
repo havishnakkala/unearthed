@@ -1,0 +1,9 @@
+{
+    "legoSpikePrimeMindstorms.compileBeforeUpload": true,
+    "legoSpikePrimeMindstorms.saveFileToUpload": true,
+    "legoSpikePrimeMindstorms.customPrepocessorPath": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:/Users/Siv/Desktop/FLL_2026/bioglow/unearthed/platform/preprocess.ps1\"",
+    "cSpell.words": [
+        "Deci",
+        "runloop"
+    ]
+}
