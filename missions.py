@@ -1,6 +1,6 @@
 # LEGO slot:0 autostart
 
-default_mission = 'H'    # can be 'A', 'B', ... or -1 for auto
+default_mission = 'C'    # can be 'A', 'B', ... or -1 for auto
 
 from platform.testcode import *
 from platform.missions_mgr import *
