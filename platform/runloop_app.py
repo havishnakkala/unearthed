@@ -1,16 +1,13 @@
-# LEGO slot:0 autostart
-print("BOOT 010 MAIN START")
+print("BOOT 010 APP START")
 import hub
 import sys
-
-default_mission = 'D'    # can be 'A', 'B', ... or -1 for auto
 
 ###
 # 
 ###
 
 # Setup Logger
-from logger import *
+from platform.logger import *
 log = Logger(buffer_size=512, flush_interval_ms=30, min_interval_s=0.001)
 log.set_level(Logger.INFO)
 print("BOOT 020 LOGGER OK")
@@ -19,11 +16,11 @@ print("BOOT 020 LOGGER OK")
 # Preload DriveBot's source dependencies at the entry-file level. The SPIKE
 # single-file assembler resolves these direct imports before it expands
 # robot_rig.py; nested duplicate imports are then removed from the bundle.
-from math_utils import *
-from pid import *
-from motion_profile import *
-from credits import *
-from robot_rig import *
+from platform.math_utils import *
+from platform.pid import *
+from platform.motion_profile import *
+from platform.credits import *
+from platform.robot_rig import *
 import gc
 
 print("BOOT 030 IMPORTS OK")
@@ -109,7 +106,7 @@ except Exception as exc:
 print("BOOT 070 RIG BUILD OK")
 
 # Setup Hub Manager
-from hub_mgr import *
+from platform.hub_mgr import *
 print("BOOT 080 HUB MANAGER OK")
 
 # ------------------------------------------------------------
@@ -158,6 +155,7 @@ async def safe_task(name, coro_factory, use_logger=True, max_failures=3):
 # ------------------------------------------------------------
 # RUN LOOP  
 # ------------------------------------------------------------
+print("BOOT PLATFORM runloop_app.py LOADED | modified __SOURCE_MODIFIED_UTC__")
 print("BOOT 090 RUNLOOP BEGIN")
 
 try:

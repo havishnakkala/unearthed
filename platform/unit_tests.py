@@ -7,7 +7,7 @@ from hub import button, light_matrix, sound
 try:
     RobotConfig
 except NameError:
-    from robot_config import RobotConfig
+    from platform.robot_config import *
 
 # ------------------------------------------------------------
 # Small helper: wait for both actions (drive + arms)
@@ -691,3 +691,6 @@ async def UnitTests():
                 await _show_test_menu(index)
 
         await runloop.sleep_ms(30)
+
+
+print("BOOT PLATFORM unit_tests.py LOADED | modified __SOURCE_MODIFIED_UTC__")

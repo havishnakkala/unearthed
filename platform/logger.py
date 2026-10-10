@@ -289,4 +289,7 @@ class Logger:
         while True:
             self.flush_once(self.flush_batch)
             await runloop.sleep_ms(self.flush_interval_ms)
+
+
+print("BOOT 015 PLATFORM logger.py LOADED | modified __SOURCE_MODIFIED_UTC__")
         

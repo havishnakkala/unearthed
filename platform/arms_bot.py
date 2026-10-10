@@ -4,13 +4,11 @@
 import runloop
 import motor
 
-# Source-file runs need these helpers imported. The SPIKE single-file assembler
-# has already inlined them before this module, and does not provide a
-# ``math_utils`` module at runtime.
+# Import helpers only when they have not already been included in the bundle.
 try:
-    from math_utils import clamp, nowMs, elapsedMs
-except ImportError:
-    pass
+    clamp, nowMs, elapsedMs
+except NameError:
+    from platform.math_utils import *
 
 
 class ArmBot:
@@ -279,3 +277,6 @@ class ArmBot:
         result = self._stallCheck(primarySpeed, secondarySpeed)
         if result is not None:
             self._finishAction(result)
+
+
+print("BOOT 025 PLATFORM arms_bot.py LOADED | modified __SOURCE_MODIFIED_UTC__")
