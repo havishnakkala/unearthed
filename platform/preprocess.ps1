@@ -1,6 +1,7 @@
 # Runs on the computer after the LEGO extension combines root-level modules.
 # Standard input/output contain program source; diagnostics go to stderr.
 $ErrorActionPreference = 'Stop'
+$projectRoot = Split-Path -Parent $PSScriptRoot
 function Expand-LocalImports {
     param([string]$Source, [System.Collections.Generic.HashSet[string]]$Included)
 
@@ -11,7 +12,7 @@ function Expand-LocalImports {
         $indent = $match.Groups[1].Value
         $module = $match.Groups[2].Value
         $relativePath = $module.Replace('.', '/') + '.py'
-        $helperPath = Join-Path $PSScriptRoot $relativePath
+        $helperPath = Join-Path $projectRoot $relativePath
         if (-not (Test-Path -LiteralPath $helperPath -PathType Leaf)) {
             if ($module.StartsWith('platform.')) {
                 throw "Missing local module: $relativePath"
