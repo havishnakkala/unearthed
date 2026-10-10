@@ -354,7 +354,7 @@ async def mission_D():
         Action="DriveGyroDistance",
         DistanceMm=-320,
         TargetYaw="Keep",
-        MaxSpeedPercent=100,
+        MaxSpeedPercent=50,
         MinSpeedPercent=20,
         AccelDegPerSec2=800,
         DecelDegPerSec2=800,
@@ -392,7 +392,7 @@ async def mission_D():
     
         # 1. Forward drive with obstacle stop
     d1 = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=570,  TargetYaw="Keep",
+        Action="DriveGyroDistance", DistanceMm=580,  TargetYaw="Keep",
         MaxSpeedPercent=40, MinSpeedPercent=20, AccelDegPerSec2=900,  DecelDegPerSec2=900,
         YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake",
         ObstacleStop={ "Enable": True, "StopDistanceMm": 100,  "ClosingSamples": 3, "ClosingToleranceMm": 5},
@@ -404,7 +404,7 @@ async def mission_D():
 
     # turn left 60 degrees
     d1 = rig.drive.post(
-        Action="TurnSpin",  TargetYaw="Add:-55",
+        Action="TurnSpin",  TargetYaw="Add:-60",
         MaxSpeedPercent=70, MinSpeedPercent=0, SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
     )
     await rig.drive.wait(d1)
@@ -452,7 +452,7 @@ async def mission_E():
 
     # 1. Forward drive with obstacle stop
     d1 = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=600,  TargetYaw="Keep",
+        Action="DriveGyroDistance", DistanceMm=560,  TargetYaw="Keep",
         MaxSpeedPercent=40, MinSpeedPercent=20, AccelDegPerSec2=900,  DecelDegPerSec2=900,
         YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake",
         ObstacleStop={ "Enable": True, "StopDistanceMm": 100,  "ClosingSamples": 3, "ClosingToleranceMm": 5},
@@ -478,7 +478,7 @@ async def mission_E():
     
     # 3. Forward drive with obstacle stop
     d1 = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=230,  TargetYaw="Keep",
+        Action="DriveGyroDistance", DistanceMm=265,  TargetYaw="Keep",
         MaxSpeedPercent=40, MinSpeedPercent=20, AccelDegPerSec2=900,  DecelDegPerSec2=900,
         YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake",
         ObstacleStop={ "Enable": True, "StopDistanceMm": 100,  "ClosingSamples": 3, "ClosingToleranceMm": 5},
