@@ -1,6 +1,6 @@
 # LEGO slot:0 autostart
 
-default_mission = 'D'    # can be 'A', 'B', ... or -1 for auto
+default_mission = 'F'    # can be 'A', 'B', ... or -1 for auto
 
 from platform.testcode import *
 from platform.missions_mgr import *
@@ -421,12 +421,23 @@ async def mission_E():
     # What are the goals?
     #2 1/4 left home base
     
+    
+        # 5. Arms spin to position for research platform
+    a1 = rig.arms.post(
+        Action="ArmsSpinBy", PrimaryByDeg=-360, SecondaryByDeg=0, MaxSpeedPercent=40, AccelDegPerSec2=900,
+        TimeoutMs=3000,  StopMode="Break"
+    )
+    await rig.arms.wait(a1)
+    await runloop.sleep_ms(300)
+
+    return
+ 
     a0 = rig.arms.post(Action="ArmsCalibrateZero")
     await rig.arms.wait(a0)
 
     # 1. Forward drive with obstacle stop
     d1 = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=560,  TargetYaw="Keep",
+        Action="DriveGyroDistance", DistanceMm=540,  TargetYaw="Keep",
         MaxSpeedPercent=40, MinSpeedPercent=20, AccelDegPerSec2=900,  DecelDegPerSec2=900,
         YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake",
         ObstacleStop={ "Enable": True, "StopDistanceMm": 100,  "ClosingSamples": 3, "ClosingToleranceMm": 5},
@@ -439,7 +450,7 @@ async def mission_E():
     # 2. Turn 65 degrees to the left
     d1 = rig.drive.post(
             Action="TurnSpin",
-            TargetYaw="Add:65",
+            TargetYaw="Add:75",
             MaxSpeedPercent=22,
             MinSpeedPercent=0,
             SettleDeg=0.6,
@@ -452,7 +463,7 @@ async def mission_E():
     
     # 3. Forward drive with obstacle stop
     d1 = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=265,  TargetYaw="Keep",
+        Action="DriveGyroDistance", DistanceMm=285,  TargetYaw="Keep",
         MaxSpeedPercent=40, MinSpeedPercent=20, AccelDegPerSec2=900,  DecelDegPerSec2=900,
         YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake",
         ObstacleStop={ "Enable": True, "StopDistanceMm": 100,  "ClosingSamples": 3, "ClosingToleranceMm": 5},
@@ -464,7 +475,7 @@ async def mission_E():
     # 4. Turn 65 degrees to the left
     d1 = rig.drive.post(
             Action="TurnSpin",
-            TargetYaw="Add:-65",
+            TargetYaw="Add:-75",
             MaxSpeedPercent=22,
             MinSpeedPercent=0,
             SettleDeg=0.6,
@@ -474,6 +485,17 @@ async def mission_E():
         )
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
+    
+        # 3. Forward drive with obstacle stop
+    d1 = rig.drive.post(
+        Action="DriveGyroDistance", DistanceMm=15,  TargetYaw="Keep",
+        MaxSpeedPercent=40, MinSpeedPercent=20, AccelDegPerSec2=900,  DecelDegPerSec2=900,
+        YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake",
+        ObstacleStop={ "Enable": True, "StopDistanceMm": 100,  "ClosingSamples": 3, "ClosingToleranceMm": 5},
+        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
+    )
+    await rig.drive.wait(d1)
+    await runloop.sleep_ms(10)
     
     # 5. Arms spin to position for research platform
     a1 = rig.arms.post(
@@ -557,6 +579,29 @@ async def mission_F():
     print("Team: DAR#17423, AuraTurtles")
     # What are the goals?
 
+
+    # 1. Forward drive with obstacle stop
+    d1 = rig.drive.post(
+        Action="DriveGyroDistance", DistanceMm=500,  TargetYaw="Keep",
+        MaxSpeedPercent=20, MinSpeedPercent=20, AccelDegPerSec2=900,  DecelDegPerSec2=900,
+        YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake",
+        ObstacleStop={ "Enable": True, "StopDistanceMm": 100,  "ClosingSamples": 3, "ClosingToleranceMm": 5},
+        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
+    )
+    await rig.drive.wait(d1)
+    await runloop.sleep_ms(10)
+    
+       # 1. backward drive with obstacle stop
+    d1 = rig.drive.post(
+            Action="DriveGyroDistance", DistanceMm=-500,  TargetYaw="Keep",
+            MaxSpeedPercent=20, MinSpeedPercent=20, AccelDegPerSec2=900,  DecelDegPerSec2=900,
+            YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake",
+            ObstacleStop={ "Enable": True, "StopDistanceMm": 100,  "ClosingSamples": 3, "ClosingToleranceMm": 5},
+            Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
+        )
+    await rig.drive.wait(d1)
+    await runloop.sleep_ms(10)
+        
     return
 
 
