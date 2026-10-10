@@ -11,6 +11,23 @@ DriveBot, ArmBot, and SensorHub do the hard robot work.
 
 ## Start Here
 
+### Opening the project in another folder or on another Windows computer
+
+Copy the complete project, including `preprocess.ps1`, `platform`, and `.vscode`.
+Open that project folder in VS Code. Edit `.vscode/settings.json` and set the
+custom preprocessor path to the full path of `preprocess.ps1` in your copy:
+
+```json
+"legoSpikePrimeMindstorms.customPrepocessorPath": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"D:/YourProject/preprocess.ps1\""
+```
+
+Replace `D:/YourProject` with your actual project folder, save the settings, and
+retry the upload. Update this path whenever you move or copy the project.
+The installed LEGO extension passes the command
+directly to a process and does not expand `${workspaceFolder}`. A path from
+another computer or an old folder causes the `-File parameter does not exist`
+error before any robot code runs.
+
 | If you want to learn about... | Read this |
 | --- | --- |
 | A one-page robot coding handout | [Mission Quick Guide](mission_quick_handout.md) |
