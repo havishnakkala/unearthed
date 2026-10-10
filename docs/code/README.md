@@ -28,6 +28,22 @@ directly to a process and does not expand `${workspaceFolder}`. A path from
 another computer or an old folder causes the `-File parameter does not exist`
 error before any robot code runs.
 
+To keep `.vscode/settings.json` in the repository while hiding your local path
+edits from Git, run this from the project folder:
+
+```powershell
+git update-index --skip-worktree .vscode/settings.json
+```
+
+This setting applies only to your local checkout; repeat it on each computer
+or new clone. The `.gitignore` entry does not hide changes to an already tracked
+file. Before intentionally committing settings changes or updating this file
+from the repository, show its changes again with:
+
+```powershell
+git update-index --no-skip-worktree .vscode/settings.json
+```
+
 | If you want to learn about... | Read this |
 | --- | --- |
 | A one-page robot coding handout | [Mission Quick Guide](mission_quick_handout.md) |
