@@ -1,4 +1,9 @@
-from missions_mgr import *
+# LEGO slot:0 autostart
+
+default_mission = 'H'    # can be 'A', 'B', ... or -1 for auto
+
+from platform.testcode import *
+from platform.missions_mgr import *
 
 from hub import light_matrix
 
@@ -69,50 +74,12 @@ async def mission_A():
 @register
 async def mission_B():
     print("Mission B")
-    print("BioGlowMissionNames: Drone Survey (?? Can it be deleted ??)")
+    print("BioGlowMissionNames: Unassigned")
     print("BotLaunchOffset: Left_?_?")
     print("AttachmentCodes: ?")
     print("AttachmentsLocation: ?")
     print("Team: DAR#17423, AuraTurtles")
     
-    # 1. Forward drive with obstacle stop
-    d1 = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=730,  TargetYaw="Keep",
-        MaxSpeedPercent=70, MinSpeedPercent=20, AccelDegPerSec2=900,  DecelDegPerSec2=900,
-        YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake",
-        ObstacleStop={ "Enable": True, "StopDistanceMm": 100,  "ClosingSamples": 3, "ClosingToleranceMm": 5},
-        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
-    )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(10)
-
-
-    # turn left 60 degrees
-    d1 = rig.drive.post(
-        Action="TurnSpin",  TargetYaw="Add:-60",
-        MaxSpeedPercent=22, MinSpeedPercent=0, SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
-    )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(10)
-
-    # turn 
-    d1 = rig.drive.post(
-        Action="TurnSpin", TargetYaw="Add:60",
-        MaxSpeedPercent=22, MinSpeedPercent=0, SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
-    )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(10)
-
-
-    # Reverse gyro drive
-    d1 = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=-730, TargetYaw="Keep",
-        MaxSpeedPercent=100, MinSpeedPercent=20, AccelDegPerSec2=800, DecelDegPerSec2=800,
-        YawKp=1.2, YawKd=0.15, TimeoutMs=2000, StopMode="Brake",
-        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
-    )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(10)
     return
 
 
@@ -290,7 +257,7 @@ async def mission_D():
         DecelDegPerSec2=900,
         YawKp=1.2,
         YawKd=0.15,
-        TimeoutMs=5000,
+        TimeoutMs=2000,
         StopMode="Brake",
         ObstacleStop={
             "Enable": True,
@@ -328,7 +295,7 @@ async def mission_D():
         DecelDegPerSec2=900,
         YawKp=1.2,
         YawKd=0.15,
-        TimeoutMs=5000,
+        TimeoutMs=2000,
         StopMode="Brake",
         ObstacleStop={
             "Enable": True,
@@ -360,7 +327,7 @@ async def mission_D():
         DecelDegPerSec2=800,
         YawKp=1.2,
         YawKd=0.15,
-        TimeoutMs=5000,
+        TimeoutMs=2000,
         StopMode="Brake",
         Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
     )
@@ -628,3 +595,8 @@ async def mission_I():
     # What are the goals?
     
     return
+
+
+# Start the robot only after all mission functions have been registered.
+print("BOOT MISSIONS REGISTERED count={}".format(len(MISSIONS)))
+from platform.runloop_app import *

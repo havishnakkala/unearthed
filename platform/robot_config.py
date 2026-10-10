@@ -135,3 +135,5 @@ RobotConfig = {
     # Debug
     "PrintDebug": True
 }
+
+print("BOOT PLATFORM robot_config.py LOADED | modified __SOURCE_MODIFIED_UTC__")

@@ -7,7 +7,7 @@ import color_sensor
 import distance_sensor
 import runloop
 
-from math_utils import *
+from platform.math_utils import *
 
 def portFromLetter(letter):
     """
@@ -220,3 +220,6 @@ class SensorHub:
 
     def rightWheelDeg(self):
         return self._rightWheelDeg.value if self._fresh(self._rightWheelDeg) else 0.0
+
+
+print("BOOT PLATFORM sensors.py LOADED | modified __SOURCE_MODIFIED_UTC__")

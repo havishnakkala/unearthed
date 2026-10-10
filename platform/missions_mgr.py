@@ -139,3 +139,6 @@ async def on_message(name: str):
         await runloop.sleep_ms(10)
 
     light.color(light.POWER, color.GREEN)
+
+
+print("BOOT PLATFORM missions_mgr.py LOADED | modified __SOURCE_MODIFIED_UTC__")

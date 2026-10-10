@@ -5,10 +5,10 @@ import runloop
 import motor_pair
 import motor
 
-from sensors import *
-from drive_bot import *
-from arms_bot import *
-from robot_config import *
+from platform.sensors import *
+from platform.drive_bot import *
+from platform.arms_bot import *
+from platform.robot_config import *
 
 class RobotRig:
     """
@@ -181,3 +181,6 @@ class RobotRig:
 
         print("RIG 090 BUILD OK")
         return RobotRig(sensors=sensors, drive=drive, arms=arms)
+
+
+print("BOOT PLATFORM robot_rig.py LOADED | modified __SOURCE_MODIFIED_UTC__")

@@ -7,14 +7,14 @@ import motor
 import math
 from hub import button
 
-from math_utils import *
+from platform.math_utils import *
 # The single-file SPIKE assembler may preload PID but leave this nested import
 # in the generated program. Import only when this module is running standalone.
 try:
     PID
 except NameError:
-    from pid import *
-from motion_profile import *
+    from platform.pid import *
+from platform.motion_profile import *
 
 class DriveBot:
     """
@@ -1546,3 +1546,6 @@ class DriveBot:
         avgCommand = (abs(leftSpeed) + abs(rightSpeed)) / 2.0
         if self._stallCheckDistance(avgCommand):
             self._finishAction("Stalled")
+
+
+print("BOOT PLATFORM drive_bot.py LOADED | modified __SOURCE_MODIFIED_UTC__")
