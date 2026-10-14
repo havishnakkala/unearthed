@@ -74,7 +74,7 @@ async def mission_A():
 @register
 async def mission_B():
     print("Mission B")
-    print("BioGlowMissionNames: Unassigned")
+    print("BioGlowMissionNames: U")
     print("BotLaunchOffset: Left_?_?")
     print("AttachmentCodes: ?")
     print("AttachmentsLocation: ?")
@@ -420,7 +420,7 @@ async def mission_E():
     print("Team: DAR#17423, AuraTurtles")
 
     # Test Attachment: Research Platform
-    if True:
+    if False:
         lift_primary_arm = rig.arms.post(
             Action="ArmsSpinBy", PrimaryByDeg=-580, SecondaryByDeg=0, MaxSpeedPercent=10, AccelDegPerSec2=900,
             TimeoutMs=10000,  StopMode="Break"
@@ -473,7 +473,7 @@ async def mission_E():
     
     # 3. Forward drive with obstacle stop
     d1 = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=285,  TargetYaw="Keep",
+        Action="DriveGyroDistance", DistanceMm=290,  TargetYaw="Keep",
         MaxSpeedPercent=40, MinSpeedPercent=20, AccelDegPerSec2=900,  DecelDegPerSec2=900,
         YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake",
         ObstacleStop={ "Enable": True, "StopDistanceMm": 100,  "ClosingSamples": 3, "ClosingToleranceMm": 5},
@@ -494,7 +494,7 @@ async def mission_E():
     
     # 3. Forward drive with obstacle stop
     d1 = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=15,  TargetYaw="Keep",
+        Action="DriveGyroDistance", DistanceMm=63,  TargetYaw="Keep",
         MaxSpeedPercent=40, MinSpeedPercent=20, AccelDegPerSec2=900,  DecelDegPerSec2=900,
         YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake",
         ObstacleStop={ "Enable": True, "StopDistanceMm": 100,  "ClosingSamples": 3, "ClosingToleranceMm": 5},
@@ -505,14 +505,14 @@ async def mission_E():
     
     # 5. Arms spin to position for research platform
     lift_primary_arm = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=-580, SecondaryByDeg=0, MaxSpeedPercent=10, AccelDegPerSec2=900,
+        Action="ArmsSpinBy", PrimaryByDeg=-570, SecondaryByDeg=0, MaxSpeedPercent=10, AccelDegPerSec2=900,
         TimeoutMs=10000,  StopMode="Break"
     )
     await rig.arms.wait(lift_primary_arm)
     await runloop.sleep_ms(100)
 
     lower_primary_arm = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=580, SecondaryByDeg=0, MaxSpeedPercent=10, AccelDegPerSec2=900,
+        Action="ArmsSpinBy", PrimaryByDeg=570, SecondaryByDeg=0, MaxSpeedPercent=10, AccelDegPerSec2=900,
         TimeoutMs=10000,  StopMode="Break"
     )
     await rig.arms.wait(lower_primary_arm)
