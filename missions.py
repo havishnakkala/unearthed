@@ -1,6 +1,8 @@
 # LEGO slot:0 autostart
 
-default_mission = 'E'    # can be 'A', 'B', ... or -1 for auto
+default_mission = 'G'    # can be 'A', 'B', ... or -1 for auto
+
+# from ast import Add
 
 from platform.testcode import *
 from platform.missions_mgr import *
@@ -624,11 +626,49 @@ async def mission_F():
 @register
 async def mission_G():
     print("Mission G")
-    print("BioGlowMissionNames:Unassigned")
+    print("BioGlowMissionNames:WindowToThePast")
     print("BotLaunchOffset: Right_?_?")
     print("AttachmentCodes: ?")
     print("AttachmentsLocation: ?")
     print("Team: DAR#17423, AuraTurtles")    
+    
+    forward = rig.drive.post(
+        Action="DriveGyroDistance", DistanceMm=230,  TargetYaw="Keep",
+        MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
+    )
+    await rig.drive.wait(forward)
+    await runloop.sleep_ms(300)
+    
+    right_turn = rig.drive.post(
+        Action="TurnSpin", TargetYaw= "Add:-48",MaxSpeedPercent=20, 
+        StopMode="Brake"
+    )
+    await rig.drive.wait(right_turn)
+    await runloop.sleep_ms(300)
+    
+    forward_ii = rig.drive.post(
+            Action="DriveGyroDistance", DistanceMm=320,  TargetYaw="Keep",
+            MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
+        )
+    await rig.drive.wait(forward_ii)
+    await runloop.sleep_ms(300)
+    # onwards did not work :(
+    prim_motor = rig.drive.post(
+            Action="ArmsSpinBy", PrimaryByDeg=-90, SecondaryByDeg=0,
+            MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
+        )
+    await rig.arms.wait(prim_motor)
+    await runloop.sleep_ms(300)
+    
+    backwards = rig.drive.post(
+                Action="DriveGyroDistance", DistanceMm=320,  TargetYaw="Keep",
+                MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
+            )
+    await rig.drive.wait(backwards)
+    await runloop.sleep_ms(300)
+    
+    
+    
     return
 
 
