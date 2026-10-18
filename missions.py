@@ -1,6 +1,6 @@
 # LEGO slot:0 autostart
 
-default_mission = 'G'    # can be 'A', 'B', ... or -1 for auto
+default_mission = 'E'    # can be 'A', 'B', ... or -1 for auto
 
 # from ast import Add
 
@@ -231,7 +231,7 @@ async def mission_B():
 @register
 async def mission_C():
     print("Mission C")
-    print("BioGlowMissionNames: Reaching Roots and Lucky Leaves (Test)")
+    print("BioGlowMissionNames: Unassigned")
     print("BotLaunchOffset: Left_?_?")
     print("AttachmentCodes: ?")
     print("AttachmentsLocation: ?")
@@ -560,17 +560,17 @@ async def mission_E():
     print("Team: DAR#17423, AuraTurtles")
 
     # Test Attachment: Research Platform
-    if False:
+    if True:
         lift_primary_arm = rig.arms.post(
-            Action="ArmsSpinBy", PrimaryByDeg=-580, SecondaryByDeg=0, MaxSpeedPercent=10, AccelDegPerSec2=900,
-            TimeoutMs=10000,  StopMode="Break"
+            Action="ArmsSpinBy", PrimaryByDeg=-1000, SecondaryByDeg=0, MaxSpeedPercent=10, AccelDegPerSec2=900,
+            TimeoutMs=12000, StopMode="Brake"
         )
         await rig.arms.wait(lift_primary_arm)
         await runloop.sleep_ms(100)
 
         lower_primary_arm = rig.arms.post(
-            Action="ArmsSpinBy", PrimaryByDeg=580, SecondaryByDeg=0, MaxSpeedPercent=10, AccelDegPerSec2=900,
-            TimeoutMs=10000,  StopMode="Break"
+            Action="ArmsSpinBy", PrimaryByDeg=800, SecondaryByDeg=0, MaxSpeedPercent=40, AccelDegPerSec2=900,
+            TimeoutMs=12000,  StopMode="Brake"
         )
         await rig.arms.wait(lower_primary_arm)
         await runloop.sleep_ms(100)
