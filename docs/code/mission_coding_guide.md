@@ -69,6 +69,21 @@ await rig.arms.wait(a1)
 await runloop.sleep_ms(300)
 ```
 
+Arm moves default to `MaxSpeedPercent=50`, `MinSpeedPercent=0`,
+`AccelDegPerSec2=800`, and `DecelDegPerSec2=800`. Set a positive minimum for a
+narrow cruise-speed range; the arm still slows below it near the target:
+
+```python
+a1 = rig.arms.post(
+    Action="ArmsSpinBy", PrimaryByDeg=360, SecondaryByDeg=0,
+    MinSpeedPercent=60, MaxSpeedPercent=80,
+    AccelDegPerSec2=1200, DecelDegPerSec2=1200
+)
+await rig.arms.wait(a1)
+```
+
+Set `MinSpeedPercent` equal to `MaxSpeedPercent` for a fixed cruise speed.
+
 ## Drive and Arms Together
 
 Drive and arms can move at the same time because they are different systems.

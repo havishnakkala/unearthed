@@ -33,15 +33,17 @@ After this, `0` means the position where the arms were during calibration.
 
 The useful shared options are:
 
-| Option | Meaning | Typical starting value |
-| --- | --- | --- |
-| `MaxSpeedPercent` | Top motor speed, from 0 to 100. | `40` to `70` |
-| `AccelDegPerSec2` | How quickly the motor speeds up. | `800` or `900` |
-| `TimeoutMs` | Safety time limit in milliseconds. | `3000` for small moves; more for rotations |
-| `StopMode` | What happens after the move: `Coast`, `Brake`, or `Hold`. | `Hold` for attachments |
-| `SettleMotorDeg` | How close the motor must be to count as finished. | `3` |
-| `Stall` | Optional check for an attachment that is stuck. | See the example below. |
-| `PrimaryGearRatio` / `SecondaryGearRatio` | Practical ratio override for this action. | The configured theoretical ratio |
+| Option | Meaning | Default | Typical starting value |
+| --- | --- | --- | --- |
+| `MaxSpeedPercent` | Top motor speed, from 0 to 100. | `50` | `40` to `70` |
+| `MinSpeedPercent` | Minimum cruise speed. The arm may go slower in the braking zone. | `0` (disabled) | `0`, or `60` for a high-speed move |
+| `AccelDegPerSec2` | How quickly the motor speeds up. | `800` | `800` or `900` |
+| `DecelDegPerSec2` | Software braking rate when `MinSpeedPercent` is used. | `800` | `800` to `1200` |
+| `TimeoutMs` | Safety time limit in milliseconds. | `2500` | `3000` for small moves; more for rotations |
+| `StopMode` | What happens after the move: `Coast`, `Brake`, or `Hold`. | `Brake` | `Hold` for attachments |
+| `SettleMotorDeg` | How close the motor must be to count as finished. | `3` | `3` |
+| `Stall` | Optional check for an attachment that is stuck. | Enabled | See the example below. |
+| `PrimaryGearRatio` / `SecondaryGearRatio` | Practical ratio override for this action. | The configured theoretical ratio | Measured attachment ratio |
 
 ## Spin to a Position: `ArmsSpinTo`
 
@@ -90,6 +92,31 @@ a2 = rig.arms.post(
 await rig.arms.wait(a2)
 ```
 
+To keep an arm in a narrow speed range during most of its move, provide both
+speed limits. The controller allows slower motion near the target so it can
+stop accurately:
+
+```python
+a2 = rig.arms.post(
+    Action="ArmsSpinBy",
+    PrimaryByDeg=-360,
+    SecondaryByDeg=0,
+    MinSpeedPercent=60,
+    MaxSpeedPercent=80,
+    AccelDegPerSec2=1200,
+    DecelDegPerSec2=1200,
+    TimeoutMs=3000,
+    StopMode="Brake"
+)
+await rig.arms.wait(a2)
+```
+
+Setting `MinSpeedPercent` equal to `MaxSpeedPercent` gives a fixed cruise
+speed, followed by the same braking behavior near the target. Omitting
+`MinSpeedPercent`, or setting it to `0`, keeps the original proportional-speed
+behavior; in that mode `DecelDegPerSec2` is not used by the software speed
+controller.
+
 `ArmsSpinTo(PrimaryTargetDeg=-720)` means “go to -720 degrees from zero.” It does
 **not** mean “turn another -720 degrees.” If the arm is already at `-720`, it
 will not move. `ArmsSpinBy(PrimaryByDeg=-720)` always asks for another two turns.
@@ -109,6 +136,41 @@ a3 = rig.arms.post(
     StopMode="Hold"
 )
 await rig.arms.wait(a3)
+```
+
+## Home an Arm Against Its Stop
+
+Use the homing helpers to move one arm slowly into its physical stop, release
+the pressure, and reset both arm encoder readings:
+
+```python
+primary_home = await rig.arms.homePrimary(
+    Direction="CW", ReleaseDeg=20, CheckEveryMs=50
+)
+
+secondary_home = await rig.arms.homeSecondary(
+    Direction="CCW", ReleaseDeg=45, CheckEveryMs=40
+)
+```
+
+| Argument | Meaning | Default |
+| --- | --- | --- |
+| `Direction` | Direction toward the physical stop: `"CW"` or `"CCW"`. | Required |
+| `ReleaseDeg` | Output degrees to move away from the stop after contact. | `45` |
+| `CheckEveryMs` | Milliseconds between encoder movement checks during homing. | `50` |
+
+`ReleaseDeg` and `CheckEveryMs` must be greater than zero. A smaller
+`CheckEveryMs` checks for contact more frequently but is more sensitive to
+short pauses in encoder readings. Primary homing requires three consecutive
+low-movement checks; Secondary homing requires one. For example, a Primary
+arm using `CheckEveryMs=50` must remain stalled for about 150 ms.
+
+Each helper returns `Done` after successful homing. Mission code should check
+the result before continuing:
+
+```python
+if primary_home != "Done":
+    print("Primary arm home failed:", primary_home)
 ```
 
 ## Mission C Notes
@@ -167,10 +229,10 @@ position could strain the attachment.
 
 ### Important Current Limitation
 
-The current code declares a stall only when **both** arm motors make too little
-progress in the same check. If one arm is moving normally while the other is
-jammed or unplugged, it will not report a stall. The action will instead keep
-running until `TimeoutMs` and then stop.
+The controller can report `PrimaryStalled`, `SecondaryStalled`, or
+`BothStalled`, depending on which commanded arm stops making enough encoder
+progress. Encoder stall detection cannot identify an immovable attachment if
+gears slip while the motor encoder continues turning.
 
 For this reason, when testing a new attachment:
 
@@ -185,8 +247,8 @@ For this reason, when testing a new attachment:
 
 Some missions intentionally run an arm into a model so the attachment lands in
 the same place every time. Use a slow speed and a short timeout for that kind
-of move. The code will stop if both arms are blocked, but the attachment must
-be sturdy enough for that contact.
+of move. The code will stop when a commanded arm is blocked, but the attachment
+must be sturdy enough for that contact.
 
 ```python
 # Gently lower both arms until the attachment reaches its contact position.
