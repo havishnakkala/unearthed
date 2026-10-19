@@ -1,6 +1,6 @@
 # LEGO slot:0 autostart
 
-default_mission = 'E'    # can be 'A', 'B', ... or -1 for auto
+default_mission = 'F'    # can be 'A', 'B', ... or -1 for auto
 
 # from ast import Add
 
@@ -778,52 +778,40 @@ async def mission_F():
     print("AttachmentCodes: ?")
     print("AttachmentsLocation: ?")
     print("Team: DAR#17423, AuraTurtles")
+    print("Arms Movement Test")
 
-    arms_calibrate = rig.arms.post(Action="ArmsCalibrateZero")
-    await rig.arms.wait(arms_calibrate)
-    await runloop.sleep_ms(50)
-
-    # initialize arms positions to zeros
-    # primary_arm_init = rig.arms.post(
-    #     Action="ArmsSpinBy", PrimaryByDeg=180, SecondaryByDeg=0, MaxSpeedPercent=40, TimeoutMs=10000, StopMode="Brake",
-    #     Stall={ "Enable": True, "CheckEveryMs": 180, "MinProgressDeg": 10, "MinCommandDegPerSec": 10 }
-    # )
-    # secondary_arm_init = rig.arms.post(
-    #     Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=-180, MaxSpeedPercent=40, TimeoutMs=10000, StopMode="Brake",
-    #     Stall={ "Enable": True, "CheckEveryMs": 190, "MinProgressDeg": 5, "MinCommandDegPerSec": 10 }
-    # )
-    # await rig.arms.wait(primary_arm_init)
-    # await rig.arms.wait(secondary_arm_init)
-    # await runloop.sleep_ms(50)
-    # return
-
-    secondary_arm_lift = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=180, MaxSpeedPercent=100, TimeoutMs=10000, StopMode="Brake"
+    primary_home = await rig.arms.homePrimary(
+        Direction="CW", ReleaseDeg=20, CheckEveryMs=40
     )
-    await rig.arms.wait(secondary_arm_lift)
-    await runloop.sleep_ms(50)
+    if primary_home != "Done":
+        print("Primary arm home failed:", primary_home)
 
-    primary_arm_lock = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=-140, SecondaryByDeg=0, MaxSpeedPercent=40, TimeoutMs=10000, StopMode="Brake"
+    secondary_home = await rig.arms.homeSecondary(
+        Direction="CCW", ReleaseDeg=30, CheckEveryMs=30
     )
-    await rig.arms.wait(primary_arm_lock)
-    await runloop.sleep_ms(50)
+    if secondary_home != "Done":
+        print("Secondary arm home failed:", secondary_home)
 
+    arms_actions = rig.arms.post(
+        Action="ArmsSpinBy", PrimaryByDeg=-140, SecondaryByDeg=90, MaxSpeedPercent=80, 
+        PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
+    )
+    await rig.arms.wait(arms_actions)
+    await runloop.sleep_ms(10)
 
-    # # 1. Forward drive with obstacle stop
-    # d1 = rig.drive.post(
-    #     Action="DriveGyroDistance", DistanceMm=500,  TargetYaw="Keep",
-    #     MaxSpeedPercent=20, MinSpeedPercent=20, AccelDegPerSec2=900,  DecelDegPerSec2=900,
-    #     YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake",
-    #     ObstacleStop={ "Enable": True, "StopDistanceMm": 100,  "ClosingSamples": 3, "ClosingToleranceMm": 5},
-    #     Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
-    # )
-    # await rig.drive.wait(d1)
-    # await runloop.sleep_ms(10)
-    
-        
-    return
+    secondary_lower = rig.arms.post(
+        Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=-60, MaxSpeedPercent=80, MinSpeedPercent=80,
+        PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
+    )
+    await rig.arms.wait(secondary_lower)
+    await runloop.sleep_ms(10)
 
+    primary_lower = rig.arms.post(
+        Action="ArmsSpinBy", PrimaryByDeg=130, SecondaryByDeg=0, MaxSpeedPercent=80,
+        PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
+    )
+    await rig.arms.wait(primary_lower)
+    await runloop.sleep_ms(10)
 
 # ------------------------------------------------------------
 # Mission: G
