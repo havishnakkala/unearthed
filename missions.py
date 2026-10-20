@@ -729,7 +729,7 @@ async def mission_F():
     print("Arms Movement Test")
 
     primary_home = await rig.arms.homePrimary(
-        Direction="CW", ReleaseDeg=20, CheckEveryMs=40
+        Direction="CW", ReleaseDeg=30, CheckEveryMs=50
     )
     if primary_home != "Done":
         print("Primary arm home failed:", primary_home)
@@ -741,21 +741,21 @@ async def mission_F():
         print("Secondary arm home failed:", secondary_home)
 
     arms_actions = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=-140, SecondaryByDeg=90, MaxSpeedPercent=80, 
+        Action="ArmsSpinBy", PrimaryByDeg=-160, SecondaryByDeg=90, MaxSpeedPercent=80, MinSpeedPercent=80,
         PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
     )
     await rig.arms.wait(arms_actions)
     await runloop.sleep_ms(10)
 
     secondary_lower = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=-60, MaxSpeedPercent=80, MinSpeedPercent=80,
+        Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=-80, MaxSpeedPercent=90, MinSpeedPercent=80,
         PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
     )
     await rig.arms.wait(secondary_lower)
     await runloop.sleep_ms(10)
 
     primary_lower = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=130, SecondaryByDeg=0, MaxSpeedPercent=80,
+        Action="ArmsSpinBy", PrimaryByDeg=160, SecondaryByDeg=0, MaxSpeedPercent=80, MinSpeedPercent=80,
         PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
     )
     await rig.arms.wait(primary_lower)
