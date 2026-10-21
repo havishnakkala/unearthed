@@ -67,6 +67,78 @@ class ArmBot:
         while self._actionStatus.get(actionId, None) in ("Queued", "Running"):
             await runloop.sleep_ms(20)
 
+    async def homePrimary(self, Direction, ReleaseDeg=45, CheckEveryMs=50):
+        return await self._homeArm("Primary", Direction, ReleaseDeg, CheckEveryMs)
+
+    async def homeSecondary(self, Direction, ReleaseDeg=45, CheckEveryMs=50):
+        return await self._homeArm("Secondary", Direction, ReleaseDeg, CheckEveryMs)
+
+    async def _homeArm(self, armName, Direction, ReleaseDeg, CheckEveryMs):
+        direction = str(Direction).upper()
+        if direction == "CW":
+            directionSign = 1
+        elif direction == "CCW":
+            directionSign = -1
+        else:
+            raise ValueError("Direction must be CW or CCW")
+        releaseDeg = float(ReleaseDeg)
+        if releaseDeg <= 0:
+            raise ValueError("ReleaseDeg must be greater than zero")
+
+        checkEveryMs = int(CheckEveryMs)
+        if checkEveryMs <= 0:
+            raise ValueError("CheckEveryMs must be greater than zero")
+        consecutiveChecks = 3 if armName == "Primary" else 1
+
+        if armName == "Primary":
+            unlock = self.post(
+                Action="ArmsSpinBy", PrimaryByDeg=-10 * directionSign,
+                MaxSpeedPercent=20, TimeoutMs=1000, StopMode="Coast"
+            )
+        else:
+            unlock = self.post(
+                Action="ArmsSpinBy", SecondaryByDeg=-10 * directionSign,
+                MaxSpeedPercent=20, TimeoutMs=1000, StopMode="Coast"
+            )
+        await self.wait(unlock)
+        if self.status(unlock) != "Done":
+            return "Unlock" + str(self.status(unlock))
+
+        homeArgs = {
+            "Action": "ArmsSpinBy",
+            armName + "ByDeg": 400 * directionSign,
+            "MaxSpeedPercent": 5,
+            "AccelDegPerSec2": 800,
+            "TimeoutMs": 14000,
+            "StopMode": "Coast",
+            "Stall": {"StartupGraceMs": 300, "CheckEveryMs": checkEveryMs,
+                      "MinProgressDeg": 1, "MinCommandDegPerSec": 30,
+                      "ConsecutiveChecks": consecutiveChecks, "ArmAfterProgressDeg": 5,
+                      "LogEveryCheck": True}
+        }
+        home = self.post(**homeArgs)
+        await self.wait(home)
+        homeResult = self.status(home)
+        if homeResult != armName + "Stalled":
+            return "HomeNotStalled" if homeResult == "Done" else homeResult
+
+        await runloop.sleep_ms(250)
+        releaseArgs = {
+            "Action": "ArmsSpinBy",
+            armName + "ByDeg": -releaseDeg * directionSign,
+            "MaxSpeedPercent": 25,
+            "TimeoutMs": 1500,
+            "StopMode": "Coast"
+        }
+        release = self.post(**releaseArgs)
+        await self.wait(release)
+        if self.status(release) != "Done":
+            return "Release" + str(self.status(release))
+
+        calibrate = self.post(Action="ArmsCalibrateZero", StopMode="Coast")
+        await self.wait(calibrate)
+        return self.status(calibrate)
+
     async def task(self):
         while True:
             self._updateOneTick()
@@ -113,6 +185,11 @@ class ArmBot:
         stall = self._stateArgs.get("Stall", {})
         if not bool(stall.get("Enable", True)):
             return None
+        if elapsedMs(self._stateStartMs) < int(stall.get("StartupGraceMs", 0)):
+            self._lastStallCheckMs = nowMs()
+            self._lastPrimaryPos = self._motorPos(self.primaryArmPort)
+            self._lastSecondaryPos = self._motorPos(self.secondaryArmPort)
+            return None
         if elapsedMs(self._lastStallCheckMs) < int(stall.get("CheckEveryMs", 250)):
             return None
 
@@ -120,14 +197,44 @@ class ArmBot:
         secondaryNow = self._motorPos(self.secondaryArmPort)
         primaryProgress = abs(primaryNow - self._lastPrimaryPos)
         secondaryProgress = abs(secondaryNow - self._lastSecondaryPos)
+        primaryTotalProgress = abs(primaryNow - self._stateArgs["_PrimaryStallStartPos"])
+        secondaryTotalProgress = abs(secondaryNow - self._stateArgs["_SecondaryStallStartPos"])
+        primaryDirectedProgress = ((primaryNow - self._stateArgs["_PrimaryStallStartPos"])
+                       * (1 if primaryCommand > 0 else -1)) if primaryCommand != 0 else 0
+        secondaryDirectedProgress = ((secondaryNow - self._stateArgs["_SecondaryStallStartPos"])
+                         * (1 if secondaryCommand > 0 else -1)) if secondaryCommand != 0 else 0
         self._lastPrimaryPos = primaryNow
         self._lastSecondaryPos = secondaryNow
         self._lastStallCheckMs = nowMs()
 
         minProgress = float(stall.get("MinProgressDeg", 5))
         minCommand = float(stall.get("MinCommandDegPerSec", 120))
-        primaryStalled = abs(primaryCommand) >= minCommand and primaryProgress < minProgress
-        secondaryStalled = abs(secondaryCommand) >= minCommand and secondaryProgress < minProgress
+        requiredChecks = max(1, int(stall.get("ConsecutiveChecks", 1)))
+        armAfterProgress = float(stall.get("ArmAfterProgressDeg", 0))
+        primaryArmed = bool(self._stateArgs.get("_PrimaryStallArmed", False))
+        secondaryArmed = bool(self._stateArgs.get("_SecondaryStallArmed", False))
+        if primaryDirectedProgress >= armAfterProgress:
+            primaryArmed = True
+            self._stateArgs["_PrimaryStallArmed"] = True
+        if secondaryDirectedProgress >= armAfterProgress:
+            secondaryArmed = True
+            self._stateArgs["_SecondaryStallArmed"] = True
+        primaryLowProgress = primaryArmed and abs(primaryCommand) >= minCommand and primaryProgress < minProgress
+        secondaryLowProgress = secondaryArmed and abs(secondaryCommand) >= minCommand and secondaryProgress < minProgress
+        self._stateArgs["_PrimaryLowProgressChecks"] = (
+            self._stateArgs.get("_PrimaryLowProgressChecks", 0) + 1 if primaryLowProgress else 0
+        )
+        self._stateArgs["_SecondaryLowProgressChecks"] = (
+            self._stateArgs.get("_SecondaryLowProgressChecks", 0) + 1 if secondaryLowProgress else 0
+        )
+        if self.printDebug and (bool(stall.get("LogEveryCheck", False)) or primaryLowProgress or secondaryLowProgress):
+            print("ARMS STALL CHECK: P pos={} progress={} total={} directed={} cmd={} armed={} checks={}/{} S pos={} progress={} total={} directed={} cmd={} armed={} checks={}/{}".format(
+                primaryNow, primaryProgress, primaryTotalProgress, primaryDirectedProgress, int(primaryCommand), primaryArmed,
+                self._stateArgs["_PrimaryLowProgressChecks"], requiredChecks,
+                secondaryNow, secondaryProgress, secondaryTotalProgress, secondaryDirectedProgress, int(secondaryCommand), secondaryArmed,
+                self._stateArgs["_SecondaryLowProgressChecks"], requiredChecks))
+        primaryStalled = self._stateArgs["_PrimaryLowProgressChecks"] >= requiredChecks
+        secondaryStalled = self._stateArgs["_SecondaryLowProgressChecks"] >= requiredChecks
         if primaryStalled and secondaryStalled:
             return "BothStalled"
         if primaryStalled:
@@ -145,6 +252,8 @@ class ArmBot:
         self._lastStallCheckMs = self._stateStartMs
         self._lastPrimaryPos = self._motorPos(self.primaryArmPort)
         self._lastSecondaryPos = self._motorPos(self.secondaryArmPort)
+        self._stateArgs["_PrimaryStallStartPos"] = self._lastPrimaryPos
+        self._stateArgs["_SecondaryStallStartPos"] = self._lastSecondaryPos
         if self.printDebug:
             print("ARMS START:", actionId, actionName)
 
@@ -248,14 +357,24 @@ class ArmBot:
         self._logSpinPlan()
 
     # ---- control tick ----
+    def _armSpeed(self, error, ratedMax, maxPercent, minPercent, decel, settleDeg):
+        maxSpeed = ratedMax * (maxPercent / 100.0)
+        speed = min(abs(error) * 5.0, maxSpeed)
+        if minPercent > 0:
+            minSpeed = ratedMax * (minPercent / 100.0)
+            remaining = max(0.0, abs(error) - settleDeg)
+            stoppingSpeed = (2.0 * decel * remaining) ** 0.5
+            speed = min(max(speed, minSpeed), stoppingSpeed)
+        return speed if error >= 0 else -speed
+
     def _tickArmsSpin(self):
         if elapsedMs(self._stateStartMs) > int(self._stateArgs.get("TimeoutMs", 2500)):
             self._finishAction("Timeout")
             return
 
-        maxPercent = float(self._stateArgs.get("MaxSpeedPercent", 50))
-        primaryMax = self.primaryRatedMaxDegPerSec * (maxPercent / 100.0)
-        secondaryMax = self.secondaryRatedMaxDegPerSec * (maxPercent / 100.0)
+        maxPercent = clamp(float(self._stateArgs.get("MaxSpeedPercent", 50)), 0, 100)
+        minPercent = clamp(float(self._stateArgs.get("MinSpeedPercent", 0)), 0, maxPercent)
+        decel = max(1.0, float(self._stateArgs.get("DecelDegPerSec2", 800)))
         settleDeg = float(self._stateArgs.get("SettleMotorDeg", 3))
         primaryError = self._stateArgs["_PrimaryTargetMotorDeg"] - self._motorPos(self.primaryArmPort)
         secondaryError = self._stateArgs["_SecondaryTargetMotorDeg"] - self._motorPos(self.secondaryArmPort)
@@ -265,8 +384,14 @@ class ArmBot:
             self._finishAction("Done")
             return
 
-        primarySpeed = clamp(primaryError * 5.0, -primaryMax, primaryMax)
-        secondarySpeed = clamp(secondaryError * 5.0, -secondaryMax, secondaryMax)
+        primarySpeed = self._armSpeed(
+            primaryError, self.primaryRatedMaxDegPerSec,
+            maxPercent, minPercent, decel, settleDeg
+        )
+        secondarySpeed = self._armSpeed(
+            secondaryError, self.secondaryRatedMaxDegPerSec,
+            maxPercent, minPercent, decel, settleDeg
+        )
         if primaryDone:
             primarySpeed = 0
         if secondaryDone:
