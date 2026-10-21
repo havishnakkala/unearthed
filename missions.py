@@ -221,130 +221,6 @@ async def mission_C():
     print("AttachmentsLocation: ?")
     print("Team: DAR#17423, AuraTurtles")
 
-    # 0. Calibrate arms to zero degrees
-    a0 = rig.arms.post(Action="ArmsCalibrateZero")
-    await rig.arms.wait(a0)
-
-
-    # 1. Move forward from base, position the arms
-    d1 = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=900,
-        TargetYaw="Keep", MaxSpeedPercent=80, MinSpeedPercent=30,  AccelDegPerSec2=900, DecelDegPerSec2=900, 
-        YawKp=1.2,  YawKd=0.15,  TimeoutMs=2000, StopMode="Brake",
-        ObstacleStop={ "Enable": False,  "StopDistanceMm": 10, "ClosingSamples": 3, "ClosingToleranceMm": 5 },
-        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
-    )
-    a1 = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=-90, SecondaryByDeg=0, PrimaryGearRatio=1.8, SecondaryGearRatio=5.0,
-        MaxSpeedPercent=40, AccelDegPerSec2=900, SettleMotorDeg=1, TimeoutMs=2000, StopMode="Hold"
-    )
-    await rig.arms.wait(a1)
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(300)
-
-
-    # 2. rotate arm to flip roots
-    a1 = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=-360, SecondaryByDeg=0, PrimaryGearRatio=1.8, SecondaryGearRatio=5.0,
-        MaxSpeedPercent=50, AccelDegPerSec2=900, SettleMotorDeg=1, TimeoutMs=3000, StopMode="Hold"
-    )
-    await rig.arms.wait(a1)
-    await runloop.sleep_ms(300)
-
-
-    # 3. Back up a bit
-    d1 = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=-180,
-        TargetYaw="Keep", MaxSpeedPercent=80, MinSpeedPercent=30,  AccelDegPerSec2=900, DecelDegPerSec2=900, 
-        YawKp=1.2,  YawKd=0.15,  TimeoutMs=2000, StopMode="Brake",
-        ObstacleStop={ "Enable": False,  "StopDistanceMm": 10, "ClosingSamples": 3, "ClosingToleranceMm": 5 },
-        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
-    )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(300)
-
-
-    # 4. Turn towards lucky leaves
-    d1 = rig.drive.post(
-        Action="TurnSpin", TargetYaw="Add:-45", MaxSpeedPercent=40, MinSpeedPercent=0,
-        SettleDeg=0.6, SettleMs=100, TimeoutMs=2000, StopMode="Brake"
-    )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(300)
-
-
-    # 5. Rotate arm to position for picking up lucky leaves
-    a1 = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=-90, PrimaryGearRatio=1.8, SecondaryGearRatio=5.0,
-        MaxSpeedPercent=50, AccelDegPerSec2=900, SettleMotorDeg=1, TimeoutMs=3000, StopMode="Hold"
-    )
-    await rig.arms.wait(a1)
-    await runloop.sleep_ms(300)
-
-
-    # 6. Go close to the lucky leaves
-    d1 = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=100,
-        TargetYaw="Keep", MaxSpeedPercent=80, MinSpeedPercent=30,  AccelDegPerSec2=900, DecelDegPerSec2=900, 
-        YawKp=1.2,  YawKd=0.15,  TimeoutMs=2000, StopMode="Brake",
-        ObstacleStop={ "Enable": False,  "StopDistanceMm": 10, "ClosingSamples": 3, "ClosingToleranceMm": 5 },
-        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
-    )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(300)
-
-
-    # 7. Rotate arm to pick up lucky leaves
-    a1 = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=40, PrimaryGearRatio=1.8, SecondaryGearRatio=5.0,
-        MaxSpeedPercent=50, AccelDegPerSec2=900, SettleMotorDeg=1, TimeoutMs=3000, StopMode="Hold"
-    )
-    await rig.arms.wait(a1)
-    await runloop.sleep_ms(300)
-
-
-    # 8. Back up a bit to drop leaves
-    d1 = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=-100,
-        TargetYaw="Keep", MaxSpeedPercent=80, MinSpeedPercent=30,  AccelDegPerSec2=900, DecelDegPerSec2=900, 
-        YawKp=1.2,  YawKd=0.15,  TimeoutMs=2000, StopMode="Brake",
-        ObstacleStop={ "Enable": False,  "StopDistanceMm": 10, "ClosingSamples": 3, "ClosingToleranceMm": 5 },
-        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
-    )
-    a1 = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=-40, PrimaryGearRatio=1.8, SecondaryGearRatio=5.0,
-        MaxSpeedPercent=30, AccelDegPerSec2=900, SettleMotorDeg=1, TimeoutMs=3000, StopMode="Hold"
-    )
-    await rig.drive.wait(d1)
-    await rig.arms.wait(a1)
-    await runloop.sleep_ms(300)
-
-
-    # 9. Turn to head home
-    d1 = rig.drive.post(
-        Action="TurnSpin", TargetYaw="Add:50", MaxSpeedPercent=40, MinSpeedPercent=0,
-        SettleDeg=0.6, SettleMs=100, TimeoutMs=2000, StopMode="Brake"
-    )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(300)
-
-
-    # 10. Reverse drive towards the home base
-    d1 = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=-700,
-        TargetYaw="Keep", MaxSpeedPercent=80, MinSpeedPercent=30,  AccelDegPerSec2=900, DecelDegPerSec2=900, 
-        YawKp=1.2,  YawKd=0.15,  TimeoutMs=2000, StopMode="Brake",
-        ObstacleStop={ "Enable": False,  "StopDistanceMm": 10, "ClosingSamples": 3, "ClosingToleranceMm": 5 },
-        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
-    )
-    a1 = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=90, SecondaryByDeg=90, PrimaryGearRatio=1.8, SecondaryGearRatio=5.0,
-        MaxSpeedPercent=40, AccelDegPerSec2=900, SettleMotorDeg=1, TimeoutMs=2000, StopMode="Hold"
-    )
-    await rig.arms.wait(a1)
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(300)
-
     return
 
 
@@ -728,38 +604,50 @@ async def mission_F():
     print("Team: DAR#17423, AuraTurtles")
     print("Arms Movement Test")
 
-    primary_home = await rig.arms.homePrimary(
-        Direction="CW", ReleaseDeg=30, CheckEveryMs=50
-    )
-    if primary_home != "Done":
-        print("Primary arm home failed:", primary_home)
+    if True:  # Write your mission steps under true
+        pass
+    else:
+        primary_home = await rig.arms.homePrimary(
+            Direction="CW", ReleaseDeg=10, CheckEveryMs=20
+        )
+        if primary_home != "Done":
+            print("Primary arm home failed:", primary_home)
 
-    secondary_home = await rig.arms.homeSecondary(
-        Direction="CCW", ReleaseDeg=30, CheckEveryMs=30
-    )
-    if secondary_home != "Done":
-        print("Secondary arm home failed:", secondary_home)
+        secondary_home = await rig.arms.homeSecondary(
+            Direction="CCW", ReleaseDeg=10, CheckEveryMs=20
+        )
+        if secondary_home != "Done":
+            print("Secondary arm home failed:", secondary_home)
 
-    arms_actions = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=-160, SecondaryByDeg=90, MaxSpeedPercent=80, MinSpeedPercent=80,
-        PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
-    )
-    await rig.arms.wait(arms_actions)
-    await runloop.sleep_ms(10)
+        primary_lock = rig.arms.post(
+            Action="ArmsSpinBy", PrimaryByDeg=-170, SecondaryByDeg=0, MaxSpeedPercent=100, MinSpeedPercent=100,
+            PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
+        )
+        await rig.arms.wait(primary_lock)
+        await runloop.sleep_ms(1000)
 
-    secondary_lower = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=-80, MaxSpeedPercent=90, MinSpeedPercent=80,
-        PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
-    )
-    await rig.arms.wait(secondary_lower)
-    await runloop.sleep_ms(10)
+        primary_release = rig.arms.post(
+            Action="ArmsSpinBy", PrimaryByDeg=170, SecondaryByDeg=0, MaxSpeedPercent=100, MinSpeedPercent=100,
+            PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
+        )
+        await rig.arms.wait(primary_release)
+        await runloop.sleep_ms(10)
 
-    primary_lower = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=160, SecondaryByDeg=0, MaxSpeedPercent=80, MinSpeedPercent=80,
-        PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
-    )
-    await rig.arms.wait(primary_lower)
-    await runloop.sleep_ms(10)
+        secondary_engage = rig.arms.post(
+            Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=80, MaxSpeedPercent=100, MinSpeedPercent=100,
+            AccelDegPerSec2=4000, PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
+        )
+        await rig.arms.wait(secondary_engage)
+        await runloop.sleep_ms(10)
+
+        await runloop.sleep_ms(1000)
+
+        secondary_disengage = rig.arms.post(
+            Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=-80, MaxSpeedPercent=100, MinSpeedPercent=100,
+            PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
+        )
+        await rig.arms.wait(secondary_disengage)
+        await runloop.sleep_ms(10)
 
 # ------------------------------------------------------------
 # Mission: G
