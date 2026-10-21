@@ -76,6 +76,12 @@ async def mission_E():
 Use `0` for an arm that should stay still. Use a minus number to move an arm
 the other way.
 
+Arm speed defaults are `MaxSpeedPercent=50`, `MinSpeedPercent=0`,
+`AccelDegPerSec2=800`, and `DecelDegPerSec2=800`. For a fast, narrow cruise
+range, add `MinSpeedPercent=60, MaxSpeedPercent=80`. The arm automatically
+slows below the minimum near its target. Use equal minimum and maximum values
+for a fixed cruise speed.
+
 ## Example 3: Put Steps Together
 
 ```python
