@@ -1,6 +1,6 @@
 # LEGO slot:0 autostart
 
-default_mission = 'F'    # can be 'A', 'B', ... or -1 for auto
+default_mission = 'G'    # can be 'A', 'B', ... or -1 for auto
 
 # from ast import Add
 
@@ -765,7 +765,9 @@ async def mission_G():
     print("BotLaunchOffset: Right_?_?")
     print("AttachmentCodes: ?")
     print("AttachmentsLocation: ?")
-    print("Team: DAR#17423, AuraTurtles")  
+    print("Team: DAR#17423, AuraTurtles")
+    
+    # spiky seed mission  
     
     # Initial forward drive to approach the target area
     
@@ -777,7 +779,7 @@ async def mission_G():
     await runloop.sleep_ms(300)
     
     left_turn = rig.drive.post(
-        Action="TurnSpin", TargetYaw= "Add:-49.5",MaxSpeedPercent=20, 
+        Action="TurnSpin", TargetYaw= "Add:-50.9",MaxSpeedPercent=20, 
         StopMode="Brake" 
     )
     await rig.drive.wait(left_turn)
@@ -793,8 +795,8 @@ async def mission_G():
     # picking up the seed   
         
     prim_motor = rig.arms.post(
-            Action="ArmsSpinBy", PrimaryByDeg=-55, SecondaryByDeg=0,
-            MaxSpeedPercent=5, TimeoutMs=2000,  StopMode="hold"
+            Action="ArmsSpinBy", PrimaryByDeg=60, SecondaryByDeg=0,
+            MaxSpeedPercent=10, TimeoutMs=2000,  StopMode="hold"
         )
     await rig.arms.wait(prim_motor)
     await runloop.sleep_ms(300)
@@ -817,7 +819,7 @@ async def mission_G():
     await runloop.sleep_ms(500)
         
     forward_iii = rig.drive.post(
-                    Action="DriveGyroDistance", DistanceMm=325,  TargetYaw="Keep",
+                    Action="DriveGyroDistance", DistanceMm=320,  TargetYaw="Keep",
                     MaxSpeedPercent=30, TimeoutMs=2000,  StopMode="Brake"
                 )
     await rig.drive.wait(forward_iii)
@@ -834,11 +836,50 @@ async def mission_G():
             
     
     backwards_ii = rig.drive.post(
-                    Action="DriveGyroDistance", DistanceMm=-325,  TargetYaw="Keep",
+                    Action="DriveGyroDistance", DistanceMm=-350,  TargetYaw="Keep",
                     MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
                 )
     await rig.drive.wait(backwards_ii)
-    await runloop.sleep_ms(300)    
+    await runloop.sleep_ms(300) 
+    
+    
+    # fungus mission
+    
+    right_turn_ii = rig.drive.post(
+                    Action="TurnSpin", TargetYaw= "Add:90", MaxSpeedPercent=20, 
+                    StopMode="Brake" 
+                )
+    await rig.drive.wait(right_turn_ii)
+    await runloop.sleep_ms(300)
+    
+    forward_iv = rig.drive.post(
+                        Action="DriveGyroDistance", DistanceMm=500,  TargetYaw="Keep",
+                        MaxSpeedPercent=30, TimeoutMs=2000,  StopMode="Brake"
+                    )
+    await rig.drive.wait(forward_iv)
+    await runloop.sleep_ms(300)
+        
+      
+    left_turn_iii = rig.drive.post(
+                Action="TurnSpin", TargetYaw= "Add:-90", MaxSpeedPercent=20, 
+                StopMode="Brake" 
+            )
+    await rig.drive.wait(left_turn_iii)
+    await runloop.sleep_ms(500)
+                
+    forward_v = rig.drive.post(
+                            Action="DriveGyroDistance", DistanceMm=200,  TargetYaw="Keep",
+                            MaxSpeedPercent=30, TimeoutMs=2000,  StopMode="Brake"
+                        )
+    await rig.drive.wait(forward_v)
+    await runloop.sleep_ms(300)
+    
+    right_turn_iii = rig.drive.post(
+                        Action="TurnSpin", TargetYaw= "Add:90", MaxSpeedPercent=20, 
+                        StopMode="Brake" 
+                    )
+    await rig.drive.wait(right_turn_iii)
+    await runloop.sleep_ms(300)                    
     
     return
 
