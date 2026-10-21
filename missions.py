@@ -221,7 +221,7 @@ async def mission_B():
     await rig.drive.wait(forward_drive)
     await runloop.sleep_ms(50)
 
-    return
+    return 0
 
 
 
@@ -237,7 +237,7 @@ async def mission_C():
     print("AttachmentsLocation: ?")
     print("Team: DAR#17423, AuraTurtles")
 
-    return
+    return 0
 
 
 
@@ -421,8 +421,9 @@ async def mission_D():
     await rig.drive.wait(d1)
     await runloop.sleep_ms(10)
     
-    return
-    
+    return 0
+
+
 # ------------------------------------------------------------
 # Mission: E
 # ------------------------------------------------------------
@@ -748,7 +749,7 @@ async def mission_G():
     await runloop.sleep_ms(300)
 
     # dropping off the seed 
-  
+
     backwards = rig.drive.post(
                 Action="DriveGyroDistance", DistanceMm=-315,  TargetYaw="Keep",
                 MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
@@ -805,7 +806,6 @@ async def mission_G():
     await rig.drive.wait(forward_iv)
     await runloop.sleep_ms(300)
         
-      
     left_turn_iii = rig.drive.post(
                 Action="TurnSpin", TargetYaw= "Add:-90", MaxSpeedPercent=20, 
                 StopMode="Brake" 
@@ -827,7 +827,7 @@ async def mission_G():
     await rig.drive.wait(right_turn_iii)
     await runloop.sleep_ms(300)                    
     
-    return
+    return 0
 
 
 # ------------------------------------------------------------
@@ -841,8 +841,7 @@ async def mission_H():
     print("AttachmentCodes: ?")
     print("AttachmentsLocation: ?")
     print("Team: DAR#17423, AuraTurtles")
-
-    return
+    return 0
 
 # ------------------------------------------------------------
 # Mission: I
@@ -855,9 +854,8 @@ async def mission_I():
     print("AttachmentCodes: ?")
     print("AttachmentsLocation: ?")
     print("Team: DAR#17423, AuraTurtles")   
-    # What are the goals?
     
-    return
+    return 0
 
 
 # Start the robot only after all mission functions have been registered.
