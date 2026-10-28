@@ -1,6 +1,6 @@
 # LEGO slot:0 autostart
 
-default_mission = 'F'    # can be 'A', 'B', ... or -1 for auto
+default_mission = 'A'    # can be 'A', 'B', ... or -1 for auto
 
 # from ast import Add
 
@@ -65,15 +65,6 @@ from hub import light_matrix
 # ------------------------------------------------------------
 @register
 async def mission_A():
-    return
-
-
-# ------------------------------------------------------------
-# Mission: B
-# ------------------------------------------------------------
-@register
-async def mission_B():
-    print("Mission B")
     print("BioGlowMissionNames: FlipTheRock_ReachingRoots")
     print("BotLaunchOffset: Left_22cm")
     print("AttachmentCodes: ?")
@@ -221,14 +212,12 @@ async def mission_B():
 
     return 0
 
-
-
 # ------------------------------------------------------------
-# Mission: C
+# Mission: B
 # ------------------------------------------------------------
 @register
-async def mission_C():
-    print("Mission C")
+async def mission_B():
+    print("Mission B")
     print("BioGlowMissionNames: Research Platform and Tangled")
     print("BotLaunchOffset: Left_22cm")
     print("AttachmentCodes: ?")
@@ -458,19 +447,17 @@ async def mission_C():
         )
         await rig.arms.wait(primary_drop)
         await runloop.sleep_ms(10)
-        
-        return 0
 
     return 0
 
 
 
 # ------------------------------------------------------------
-# Mission: D
+# Mission: C
 # ------------------------------------------------------------
 @register
-async def mission_D():
-    print("Mission D")
+async def mission_C():
+    print("Mission C")
     print("BioGlowMissionNames:Exploding Seeds and Drone Survey")
     print("BotLaunchOffset: Left_?_?")
     print("AttachmentCodes: ?")
@@ -644,30 +631,17 @@ async def mission_D():
     )
     await rig.drive.wait(d1)
     await runloop.sleep_ms(10)
-    
+
     return 0
 
 
-# ------------------------------------------------------------
-# Mission: E
-# ------------------------------------------------------------
-@register
-async def mission_E():
-    print("Mission E")
-    print("BioGlowMissionNames:Unassigned")
-    print("BotLaunchOffset: Left_?_?")
-    print("AttachmentCodes: ?")
-    print("AttachmentsLocation: ?")
-    print("Team: DAR#17423, AuraTurtles")
-    return 0
-    
 
 # ------------------------------------------------------------
-# Mission: F
+# Mission: D
 # ------------------------------------------------------------
 @register
-async def mission_F():
-    print("Mission F")
+async def mission_D():
+    print("Mission D")
     print("BioGlowMissionNames:Forest Elder")
     print("BotLaunchOffset: Right_28_or_26cm")
     print("AttachmentCodes: ?")
@@ -862,6 +836,31 @@ async def mission_F():
         )
         await rig.arms.wait(secondary_disengage)
         await runloop.sleep_ms(10)
+            
+    return 0
+
+
+# ------------------------------------------------------------
+# Mission: E
+# ------------------------------------------------------------
+@register
+async def mission_E():
+    print("Mission E")
+    print("BioGlowMissionNames:Unassigned")
+    print("BotLaunchOffset: Left_?_?")
+    print("AttachmentCodes: ?")
+    print("AttachmentsLocation: ?")
+    print("Team: DAR#17423, AuraTurtles")
+    return 0
+    
+
+# ------------------------------------------------------------
+# Mission: F
+# ------------------------------------------------------------
+@register
+async def mission_F():
+    print("Mission F")
+
 
 
 # ------------------------------------------------------------
@@ -1013,8 +1012,7 @@ async def mission_I():
     print("Mission I")
     print("Unit Tests")
 
-    # global rig, log
-    await UnitTests()  # type: ignore
+    # await UnitTests()  # type: ignore
     
     return 0
 
