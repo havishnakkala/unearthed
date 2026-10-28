@@ -675,14 +675,14 @@ async def mission_D():
 
         # approach the ring
         forward_drive = rig.drive.post(
-            Action="DriveGyroDistance", DistanceMm=80, TargetYaw="Keep", MaxSpeedPercent=50, TimeoutMs=2000, StopMode="Brake"
+            Action="DriveGyroDistance", DistanceMm=100, TargetYaw="Keep", MaxSpeedPercent=50, TimeoutMs=2000, StopMode="Brake"
         )
         await rig.drive.wait(forward_drive)
         await runloop.sleep_ms(10)
 
         # lock primary arm to secure the ring
         primary_release = rig.arms.post(
-            Action="ArmsSpinBy", PrimaryByDeg=-170, SecondaryByDeg=0, MaxSpeedPercent=100, MinSpeedPercent=100,
+            Action="ArmsSpinBy", PrimaryByDeg=-190, SecondaryByDeg=0, MaxSpeedPercent=100, MinSpeedPercent=100,
             PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
         )
         await rig.arms.wait(primary_release)
