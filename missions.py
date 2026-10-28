@@ -65,8 +65,6 @@ from hub import light_matrix
 # ------------------------------------------------------------
 @register
 async def mission_A():
-    global rig, log    
-    await UnitTests() # type: ignore
     return
 
 
@@ -88,7 +86,7 @@ async def mission_B():
     # Right 90, Forward 20cm
     # Left 90, Forward 80
     # w. Forward gyro drive with obstacle stop
-    if True:
+    if False:
         lift_primary_arm = rig.arms.post(
             Action="ArmsSpinBy", PrimaryByDeg=360, SecondaryByDeg=0, MaxSpeedPercent=100, AccelDegPerSec2=900,
             TimeoutMs=10000,  StopMode="Break"
@@ -437,7 +435,7 @@ async def mission_C():
         await runloop.sleep_ms(3000)
 
         primary_lift = rig.arms.post(
-            Action="ArmsSpinBy", PrimaryByDeg=-900, SecondaryByDeg=0, MaxSpeedPercent=30, MinSpeedPercent=10,
+            Action="ArmsSpinBy", PrimaryByDeg=-550, SecondaryByDeg=0, MaxSpeedPercent=30, MinSpeedPercent=10,
             PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
         )
         await rig.arms.wait(primary_lift)
@@ -446,7 +444,7 @@ async def mission_C():
         await runloop.sleep_ms(3000)
 
         primary_drop = rig.arms.post(
-            Action="ArmsSpinBy", PrimaryByDeg=400, SecondaryByDeg=0, MaxSpeedPercent=60, MinSpeedPercent=40,
+            Action="ArmsSpinBy", PrimaryByDeg=200, SecondaryByDeg=0, MaxSpeedPercent=60, MinSpeedPercent=40,
             PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
         )
         await rig.arms.wait(primary_drop)
@@ -455,7 +453,7 @@ async def mission_C():
         await runloop.sleep_ms(3000)
 
         primary_drop = rig.arms.post(
-            Action="ArmsSpinBy", PrimaryByDeg=500, SecondaryByDeg=0, MaxSpeedPercent=80, MinSpeedPercent=60,
+            Action="ArmsSpinBy", PrimaryByDeg=350, SecondaryByDeg=0, MaxSpeedPercent=80, MinSpeedPercent=60,
             PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
         )
         await rig.arms.wait(primary_drop)
@@ -869,11 +867,10 @@ async def mission_H():
 @register
 async def mission_I():
     print("Mission I")
-    print("BioGlowMissionNames:Unassigned")
-    print("BotLaunchOffset: Left_?_?")
-    print("AttachmentCodes: ?")
-    print("AttachmentsLocation: ?")
-    print("Team: DAR#17423, AuraTurtles")   
+    print("Unit Tests")
+
+    # global rig, log
+    await UnitTests()  # type: ignore
     
     return 0
 
