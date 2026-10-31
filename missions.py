@@ -672,21 +672,29 @@ async def mission_D():
         )
         await rig.arms.wait(primary_release)
         await runloop.sleep_ms(10)
+        
+        # angle of approach to the ring
+        spin_turn = rig.drive.post(
+            Action="TurnSpin", TargetYaw="Add:5", MaxSpeedPercent=22, SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
+        )
+        await rig.drive.wait(spin_turn)
+        await runloop.sleep_ms(50)
 
         # approach the ring
         forward_drive = rig.drive.post(
-            Action="DriveGyroDistance", DistanceMm=100, TargetYaw="Keep", MaxSpeedPercent=50, TimeoutMs=2000, StopMode="Brake"
+            Action="DriveGyroDistance", DistanceMm=105, TargetYaw="Keep", MaxSpeedPercent=50, TimeoutMs=2000, StopMode="Brake"
         )
         await rig.drive.wait(forward_drive)
         await runloop.sleep_ms(10)
 
         # lock primary arm to secure the ring
         primary_release = rig.arms.post(
-            Action="ArmsSpinBy", PrimaryByDeg=-190, SecondaryByDeg=0, MaxSpeedPercent=100, MinSpeedPercent=100,
+            Action="ArmsSpinBy", PrimaryByDeg=-115, SecondaryByDeg=0, MaxSpeedPercent=10, MinSpeedPercent=10,
             PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
         )
         await rig.arms.wait(primary_release)
         await runloop.sleep_ms(10)
+        
 
 
         # move back from the the ring
@@ -695,6 +703,7 @@ async def mission_D():
         )
         await rig.drive.wait(reverse_drive)
         await runloop.sleep_ms(10)
+        
 
 
         # release primary arm
@@ -704,6 +713,7 @@ async def mission_D():
         )
         await rig.arms.wait(primary_release)
         await runloop.sleep_ms(10)
+        return 0
 
 
         # move back from the the ring
@@ -846,11 +856,42 @@ async def mission_D():
 @register
 async def mission_E():
     print("Mission E")
-    print("BioGlowMissionNames:Unassigned")
+    print("BioGlowMissionNames:GET FROM RIGHT TO LEFT")
     print("BotLaunchOffset: Left_?_?")
     print("AttachmentCodes: ?")
     print("AttachmentsLocation: ?")
     print("Team: DAR#17423, AuraTurtles")
+    
+    forward = rig.drive.post(
+            Action="DriveGyroDistance", DistanceMm=25,  TargetYaw="Keep",
+            MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
+        )
+    await rig.drive.wait(forward)
+    await runloop.sleep_ms(300)
+    right_turn = rig.drive.post(
+            Action="TurnSpin", TargetYaw= "Add:90",MaxSpeedPercent=20, 
+            StopMode="Brake" 
+        )
+    await rig.drive.wait(right_turn)
+    await runloop.sleep_ms(300)
+    forward_ii = rig.drive.post(
+                Action="DriveGyroDistance", DistanceMm=1000,  TargetYaw="Keep",
+                MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
+            )
+    await rig.drive.wait(forward_ii)
+    await runloop.sleep_ms(300)
+    left_turn = rig.drive.post(
+                Action="TurnSpin", TargetYaw= "Add:-90",MaxSpeedPercent=20, 
+                StopMode="Brake" 
+            )
+    await rig.drive.wait(left_turn)
+    await runloop.sleep_ms(300)
+    forward_iii = rig.drive.post(
+                Action="DriveGyroDistance", DistanceMm=25,  TargetYaw="Keep",
+                MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
+            )
+    await rig.drive.wait(forward_iii)
+    await runloop.sleep_ms(300)
     return 0
     
 
@@ -870,7 +911,7 @@ async def mission_F():
 async def mission_G():
     print("Mission G")
     print("BioGlowMissionNames:WindowToThePast")
-    print("BotLaunchOffset: Right_?_?")
+    print("BotLaunchOffset: 12 boxes from right wall")
     print("AttachmentCodes: ?")
     print("AttachmentsLocation: ?")
     print("Team: DAR#17423, AuraTurtles")
@@ -903,7 +944,7 @@ async def mission_G():
     # picking up the seed   
         
     prim_motor = rig.arms.post(
-            Action="ArmsSpinBy", PrimaryByDeg=60, SecondaryByDeg=0,
+            Action="ArmsSpinBy", PrimaryByDeg=63, SecondaryByDeg=0,
             MaxSpeedPercent=10, TimeoutMs=2000,  StopMode="hold"
         )
     await rig.arms.wait(prim_motor)
