@@ -459,7 +459,7 @@ async def mission_B():
 async def mission_C():
     print("Mission C")
     print("BioGlowMissionNames:Exploding Seeds and Drone Survey")
-    print("BotLaunchOffset: Left_?_?")
+    print("BotLaunchOffset: Left_22cm")
     print("AttachmentCodes: ?")
     print("AttachmentsLocation: ?")
     print("Team: DAR#17423, AuraTurtles")
@@ -468,168 +468,157 @@ async def mission_C():
     await rig.arms.wait(a0)
 
     # 1. lift arms for position
-    a1 = rig.arms.post(
+    primary_lift = rig.arms.post(
         Action="ArmsSpinBy", PrimaryByDeg=-20, SecondaryByDeg=0, MaxSpeedPercent=40, AccelDegPerSec2=900,
         TimeoutMs=3000,  StopMode="Break"
     )
-    await rig.arms.wait(a1)
-    await runloop.sleep_ms(300)
+    await rig.arms.wait(primary_lift)
+    await runloop.sleep_ms(10)
 
-    # w. Forward gyro drive with obstacle stop
-    d1 = rig.drive.post(
+    # Forward drive with obstacle stop
+    drive_forward = rig.drive.post(
         Action="DriveGyroDistance", 
-        DistanceMm=50,
-        TargetYaw="Keep",
-        MaxSpeedPercent=100,
-        MinSpeedPercent=20,
-        AccelDegPerSec2=900,
-        DecelDegPerSec2=900,
-        YawKp=1.2,
-        YawKd=0.15,
-        TimeoutMs=2000,
-        StopMode="Brake",
-        ObstacleStop={
-            "Enable": True,
-            "StopDistanceMm": 100,
-            "ClosingSamples": 3,
-            "ClosingToleranceMm": 5
-        },
-        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
+        DistanceMm=30, TargetYaw="Keep", MaxSpeedPercent=100, MinSpeedPercent=20,
+        AccelDegPerSec2=900, DecelDegPerSec2=900, YawKp=1.2, YawKd=0.15, TimeoutMs=2000,
+        StopMode="Brake", Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
     )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(300)
+    await rig.drive.wait(drive_forward)
+    await runloop.sleep_ms(10)
 
-    # 2. Turn 45 degrees to the right
-    d1 = rig.drive.post(
-        Action="TurnSpin",
-        TargetYaw="Add:45",
-        MaxSpeedPercent=22,
-        MinSpeedPercent=0,
-        SettleDeg=0.6,
-        SettleMs=100,
-        TimeoutMs=4500,
-        StopMode="Brake"
+    # Turn to the right
+    turn_right = rig.drive.post(
+        Action="TurnSpin", TargetYaw="Add:45", MaxSpeedPercent=22, MinSpeedPercent=0,
+        SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
     )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(300)
+    await rig.drive.wait(turn_right)
+    await runloop.sleep_ms(10)
 
-    # 3. Forward gyro drive with obstacle stop
-    d1 = rig.drive.post(
+    # Forward gyro drive with obstacle stop
+    drive_forward = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=280,
-        TargetYaw="Keep",
-        MaxSpeedPercent=50,
-        MinSpeedPercent=20,
-        AccelDegPerSec2=900,
-        DecelDegPerSec2=900,
-        YawKp=1.2,
-        YawKd=0.15,
-        TimeoutMs=2000,
-        StopMode="Brake",
-        ObstacleStop={
-            "Enable": True,
-            "StopDistanceMm": 100,
-            "ClosingSamples": 3,
-            "ClosingToleranceMm": 5
-        },
+        DistanceMm=308, TargetYaw="Keep", MaxSpeedPercent=50, MinSpeedPercent=20,
+        AccelDegPerSec2=900, DecelDegPerSec2=900, YawKp=1.2, YawKd=0.15,
+        TimeoutMs=2000, StopMode="Brake",
         Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
     )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(300)
+    await rig.drive.wait(drive_forward)
+    await runloop.sleep_ms(10)
 
-    a1 = rig.arms.post(
+    # Turn to the right
+    turn_right = rig.arms.post(
         Action="ArmsSpinBy", PrimaryByDeg=-55, SecondaryByDeg=0, MaxSpeedPercent=40, AccelDegPerSec2=900,
         TimeoutMs=3000,  StopMode="Break"
     )
-    await rig.arms.wait(a1)
-    await runloop.sleep_ms(300)
+    await rig.arms.wait(turn_right)
+    await runloop.sleep_ms(10)
 
     # Reverse gyro drive
-    d1 = rig.drive.post(
+    drive_reverse = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=-350,
-        TargetYaw="Keep",
-        MaxSpeedPercent=50,
-        MinSpeedPercent=20,
-        AccelDegPerSec2=800,
-        DecelDegPerSec2=800,
-        YawKp=1.2,
-        YawKd=0.15,
-        TimeoutMs=2000,
-        StopMode="Brake",
+        DistanceMm=-350, TargetYaw="Keep", MaxSpeedPercent=50, MinSpeedPercent=20,
+        AccelDegPerSec2=800, DecelDegPerSec2=800,  YawKp=1.2, YawKd=0.15,
+        TimeoutMs=2000, StopMode="Brake",
         Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
     )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(300)
+    await rig.drive.wait(drive_reverse)
+    await runloop.sleep_ms(10)
     
-    a1 = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=-80, SecondaryByDeg=0, MaxSpeedPercent=80, AccelDegPerSec2=900,
+    primary_arm = rig.arms.post(
+        Action="ArmsSpinBy", PrimaryByDeg=-80, SecondaryByDeg=0, MaxSpeedPercent=40, AccelDegPerSec2=900,
         TimeoutMs=3000,  StopMode="Break"
     )
-    await rig.arms.wait(a1)
-    await runloop.sleep_ms(300)
+    await rig.arms.wait(primary_arm)
+    await runloop.sleep_ms(10)
 
     # Turn to the right
-    d1 = rig.drive.post(
-        Action="TurnSpin",
-        TargetYaw="Add:45",
-        MaxSpeedPercent=22,
-        MinSpeedPercent=0,
-        SettleDeg=0.6,
-        SettleMs=100,
-        TimeoutMs=4500,
-        StopMode="Brake"
+    turn_right = rig.drive.post(
+        Action="TurnSpin", TargetYaw="Add:45", MaxSpeedPercent=22,  MinSpeedPercent=0,
+        SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
     )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(300)
+    await rig.drive.wait(turn_right)
+    await runloop.sleep_ms(10)
 
-    #end of exploding seeds mission
+    # End of exploding seeds mission, go drone survey mission
     
-    # 1. Forward drive with obstacle stop
-    d1 = rig.drive.post(
+    # Forward drive
+    drive_forward = rig.drive.post(
         Action="DriveGyroDistance", DistanceMm=610,  TargetYaw="Keep",
         MaxSpeedPercent=30, MinSpeedPercent=20, AccelDegPerSec2=900,  DecelDegPerSec2=900,
         YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake",
-        ObstacleStop={ "Enable": True, "StopDistanceMm": 100,  "ClosingSamples": 3, "ClosingToleranceMm": 5},
         Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
     )
-    await rig.drive.wait(d1)
+    await rig.drive.wait(drive_forward)
     await runloop.sleep_ms(10)
 
 
     # turn left 60 degrees
-    d1 = rig.drive.post(
+    turn_left = rig.drive.post(
         Action="TurnSpin",  TargetYaw="Add:-40",
         MaxSpeedPercent=30, MinSpeedPercent=0, SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
     )
-    await rig.drive.wait(d1)
+    await rig.drive.wait(turn_left)
     await runloop.sleep_ms(10)
 
-    # turn left 60 degrees
-    d1 = rig.drive.post(
+    # turn left degrees
+    turn_left = rig.drive.post(
         Action="TurnSpin",  TargetYaw="Add:-30",
         MaxSpeedPercent=80, MinSpeedPercent=0, SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
     )
-    await rig.drive.wait(d1)
+    await rig.drive.wait(turn_left)
     await runloop.sleep_ms(10)
 
-    # turn 
-    d1 = rig.drive.post(
+    # turn right
+    turn_right = rig.drive.post(
         Action="TurnSpin", TargetYaw="Add:60",
         MaxSpeedPercent=90, MinSpeedPercent=0, SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
     )
-    await rig.drive.wait(d1)
+    await rig.drive.wait(turn_right)
     await runloop.sleep_ms(10)
 
 
     # Reverse gyro drive
-    d1 = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=-820, TargetYaw="Keep",
-        MaxSpeedPercent=80, MinSpeedPercent=20, AccelDegPerSec2=800, DecelDegPerSec2=800,
+    drive_reverse = rig.drive.post(
+        Action="DriveGyroDistance", DistanceMm=-150, TargetYaw="Keep",
+        MaxSpeedPercent=40, MinSpeedPercent=20, AccelDegPerSec2=800, DecelDegPerSec2=800,
         YawKp=1.2, YawKd=0.15, TimeoutMs=2000, StopMode="Brake",
         Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
     )
-    await rig.drive.wait(d1)
+    await rig.drive.wait(drive_reverse)
+    await runloop.sleep_ms(10)
+
+    # turn left
+    turn_left = rig.drive.post(
+        Action="TurnSpin", TargetYaw="Add:-90",
+        MaxSpeedPercent=90, MinSpeedPercent=0, SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
+    )
+    await rig.drive.wait(turn_left)
+    await runloop.sleep_ms(10)
+
+    drive_forward = rig.drive.post(
+        Action="DriveGyroDistance", DistanceMm=100, TargetYaw="Keep",
+        MaxSpeedPercent=40, MinSpeedPercent=20, AccelDegPerSec2=800, DecelDegPerSec2=800,
+        YawKp=1.2, YawKd=0.15, TimeoutMs=2000, StopMode="Brake",
+        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
+    )
+    await rig.drive.wait(drive_forward)
+    await runloop.sleep_ms(10)
+
+    # turn right
+    turn_right = rig.drive.post(
+        Action="TurnSpin", TargetYaw="Add:90",
+        MaxSpeedPercent=90, MinSpeedPercent=0, SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
+    )
+    await rig.drive.wait(turn_right)
+    await runloop.sleep_ms(10)
+
+    # right launch area
+    drive_forward = rig.drive.post(
+        Action="DriveGyroDistance", DistanceMm=1600, TargetYaw="Keep",
+        MaxSpeedPercent=80, MinSpeedPercent=40, AccelDegPerSec2=800, DecelDegPerSec2=800,
+        YawKp=1.2, YawKd=0.15, TimeoutMs=2000, StopMode="Brake",
+        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
+    )
+    await rig.drive.wait(drive_forward)
     await runloop.sleep_ms(10)
 
     return 0
@@ -643,7 +632,7 @@ async def mission_C():
 async def mission_D():
     print("Mission D")
     print("BioGlowMissionNames:Forest Elder")
-    print("BotLaunchOffset: Right_28_or_26cm")
+    print("BotLaunchOffset: Right_30cm")
     print("AttachmentCodes: ?")
     print("AttachmentsLocation: ?")
     print("Team: DAR#17423, AuraTurtles")
@@ -688,11 +677,11 @@ async def mission_D():
         await runloop.sleep_ms(10)
 
         # lock primary arm to secure the ring
-        primary_release = rig.arms.post(
-            Action="ArmsSpinBy", PrimaryByDeg=-115, SecondaryByDeg=0, MaxSpeedPercent=10, MinSpeedPercent=10,
+        primary_lock = rig.arms.post(
+            Action="ArmsSpinBy", PrimaryByDeg=-120, SecondaryByDeg=0, MaxSpeedPercent=10, MinSpeedPercent=10,
             PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
         )
-        await rig.arms.wait(primary_release)
+        await rig.arms.wait(primary_lock)
         await runloop.sleep_ms(10)
         
 
@@ -701,18 +690,24 @@ async def mission_D():
         reverse_drive = rig.drive.post(
             Action="DriveGyroDistance", DistanceMm=-180, TargetYaw="Keep", MaxSpeedPercent=70, TimeoutMs=2000, StopMode="Brake"
         )
-        await rig.drive.wait(reverse_drive)
-        await runloop.sleep_ms(10)
-        
-
-
         # release primary arm
         primary_release = rig.arms.post(
-            Action="ArmsSpinBy", PrimaryByDeg=170, SecondaryByDeg=0, MaxSpeedPercent=100, MinSpeedPercent=100,
+            Action="ArmsSpinBy", PrimaryByDeg=170, SecondaryByDeg=0, MaxSpeedPercent=30, MinSpeedPercent=30,
             PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
         )
+        await rig.drive.wait(reverse_drive)
         await rig.arms.wait(primary_release)
         await runloop.sleep_ms(10)
+        
+        # turn 
+        d1 = rig.drive.post(
+            Action="TurnSpin", TargetYaw="Add:30",
+            MaxSpeedPercent=90, MinSpeedPercent=0, SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
+        )
+        await rig.drive.wait(d1)
+        await runloop.sleep_ms(10)
+
+
         return 0
 
 
@@ -799,20 +794,6 @@ async def mission_D():
 
         # get back home or go to next mission
     else:
-        primary_home = await rig.arms.homePrimary(
-            Direction="CW", ReleaseDeg=10, CheckEveryMs=20
-        )
-        if primary_home != "Done":
-            print("Primary arm home failed:", primary_home)
-
-
-        secondary_home = await rig.arms.homeSecondary(
-            Direction="CCW", ReleaseDeg=10, CheckEveryMs=20
-        )
-        if secondary_home != "Done":
-            print("Secondary arm home failed:", secondary_home)
-
-
         primary_lock = rig.arms.post(
             Action="ArmsSpinBy", PrimaryByDeg=-170, SecondaryByDeg=0, MaxSpeedPercent=100, MinSpeedPercent=100,
             PrimaryGearRatio=1.8, SecondaryGearRatio=5.0, TimeoutMs=10000,  StopMode="Brake"
@@ -856,42 +837,6 @@ async def mission_D():
 @register
 async def mission_E():
     print("Mission E")
-    print("BioGlowMissionNames:GET FROM RIGHT TO LEFT")
-    print("BotLaunchOffset: Left_?_?")
-    print("AttachmentCodes: ?")
-    print("AttachmentsLocation: ?")
-    print("Team: DAR#17423, AuraTurtles")
-    
-    forward = rig.drive.post(
-            Action="DriveGyroDistance", DistanceMm=25,  TargetYaw="Keep",
-            MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
-        )
-    await rig.drive.wait(forward)
-    await runloop.sleep_ms(300)
-    right_turn = rig.drive.post(
-            Action="TurnSpin", TargetYaw= "Add:90",MaxSpeedPercent=20, 
-            StopMode="Brake" 
-        )
-    await rig.drive.wait(right_turn)
-    await runloop.sleep_ms(300)
-    forward_ii = rig.drive.post(
-                Action="DriveGyroDistance", DistanceMm=1000,  TargetYaw="Keep",
-                MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
-            )
-    await rig.drive.wait(forward_ii)
-    await runloop.sleep_ms(300)
-    left_turn = rig.drive.post(
-                Action="TurnSpin", TargetYaw= "Add:-90",MaxSpeedPercent=20, 
-                StopMode="Brake" 
-            )
-    await rig.drive.wait(left_turn)
-    await runloop.sleep_ms(300)
-    forward_iii = rig.drive.post(
-                Action="DriveGyroDistance", DistanceMm=25,  TargetYaw="Keep",
-                MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
-            )
-    await rig.drive.wait(forward_iii)
-    await runloop.sleep_ms(300)
     return 0
     
 
