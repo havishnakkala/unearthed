@@ -1005,10 +1005,9 @@ async def mission_H():
 # ------------------------------------------------------------
 @register
 async def mission_I():
-    print("Mission I")
     print("Unit Tests")
 
-    # await UnitTests()  # type: ignore
+    await UnitTests()  # type: ignore
     
     return 0
 
