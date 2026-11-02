@@ -141,9 +141,9 @@ async def UnitTest_DriveStraightGyro():
         DistanceMm=1000,
         TargetYaw="Keep",
         MaxSpeedPercent=100,
-        MinSpeedPercent=20,
-        AccelDegPerSec2=900,
-        DecelDegPerSec2=900,
+        MinSpeedPercent=100,
+        AccelDegPerSec2=1000,
+        DecelDegPerSec2=1000,
         YawKp=1.2,
         YawKd=0.15,
         TimeoutMs=5000,
@@ -157,8 +157,30 @@ async def UnitTest_DriveStraightGyro():
         Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
     )
     await rig.drive.wait(d1)
-    await runloop.sleep_ms(300)
+    await runloop.sleep_ms(50)
 
+    d1 = rig.drive.post(
+        Action="DriveGyroDistance",
+        DistanceMm=-1000,
+        TargetYaw="Keep",
+        MaxSpeedPercent=100,
+        MinSpeedPercent=100,
+        AccelDegPerSec2=1000,
+        DecelDegPerSec2=1000,
+        YawKp=1.2,
+        YawKd=0.15,
+        TimeoutMs=5000,
+        StopMode="Brake",
+        ObstacleStop={
+            "Enable": True,
+            "StopDistanceMm": 100,
+            "ClosingSamples": 3,
+            "ClosingToleranceMm": 5
+        },
+        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
+    )
+    await rig.drive.wait(d1)
+    await runloop.sleep_ms(50)
 
 # ------------------------------------------------------------
 # UNIT TEST: Drive Reverse with gyro, compact forward/reverse check
@@ -170,12 +192,12 @@ async def UnitTest_DriveReverseGyro():
     # Reverse gyro drive
     d2 = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=-1000,
+        DistanceMm=1000,
         TargetYaw="Keep",
-        MaxSpeedPercent=100,
-        MinSpeedPercent=20,
-        AccelDegPerSec2=800,
-        DecelDegPerSec2=800,
+        MaxSpeedPercent=10,
+        MinSpeedPercent=10,
+        AccelDegPerSec2=1000,
+        DecelDegPerSec2=1000,
         YawKp=1.2,
         YawKd=0.15,
         TimeoutMs=5000,
@@ -183,7 +205,25 @@ async def UnitTest_DriveReverseGyro():
         Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
     )
     await rig.drive.wait(d2)
-    await runloop.sleep_ms(300)
+    await runloop.sleep_ms(50)
+
+    # Reverse gyro drive
+    d2 = rig.drive.post(
+        Action="DriveGyroDistance",
+        DistanceMm=-1000,
+        TargetYaw="Keep",
+        MaxSpeedPercent=10,
+        MinSpeedPercent=10,
+        AccelDegPerSec2=1000,
+        DecelDegPerSec2=1000,
+        YawKp=1.2,
+        YawKd=0.15,
+        TimeoutMs=5000,
+        StopMode="Brake",
+        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
+    )
+    await rig.drive.wait(d2)
+    await runloop.sleep_ms(50)
 
 
 # ------------------------------------------------------------
