@@ -883,7 +883,7 @@ async def mission_G():
     await runloop.sleep_ms(300)
     
     left_turn = rig.drive.post(
-        Action="TurnSpin", TargetYaw= "Add:-50.9",MaxSpeedPercent=20, 
+        Action="TurnSpin", TargetYaw= "Add:-60",MaxSpeedPercent=20, 
         StopMode="Brake" 
     )
     await rig.drive.wait(left_turn)
@@ -899,7 +899,7 @@ async def mission_G():
     # picking up the seed   
         
     prim_motor = rig.arms.post(
-            Action="ArmsSpinBy", PrimaryByDeg=63, SecondaryByDeg=0,
+            Action="ArmsSpinBy", PrimaryByDeg=60, SecondaryByDeg=0,
             MaxSpeedPercent=10, TimeoutMs=2000,  StopMode="hold"
         )
     await rig.arms.wait(prim_motor)
