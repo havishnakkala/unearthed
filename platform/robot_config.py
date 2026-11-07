@@ -59,7 +59,7 @@ RobotConfig = {
     "AllowedHubMachineIds": ["200030000551333037343632", "4D001E000E51333136383836"],
 
     # Wheels
-    "WheelDiameterMm": 56,
+    "WheelDiameterMm": 62,
     "WheelCenterSpacingMm": 96,
     "DriveMotorType": "Large",  # "Small" | "Medium" | "Large"
     "LeftWheelPort": "B",

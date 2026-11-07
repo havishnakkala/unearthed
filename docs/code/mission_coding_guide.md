@@ -55,6 +55,24 @@ await runloop.sleep_ms(300)
 Use `TurnSpin` for a turn in place. Use `TurnPivot` when one side should swing
 around the other side.
 
+## Circular Arc Pattern
+
+```python
+d1 = rig.drive.post(
+    Action="DriveArc",
+    RadiusMm=300,
+    AngleDeg=90,
+    Direction="Left",
+    MaxSpeedPercent=35,
+    TimeoutMs=5000,
+    StopMode="Brake"
+)
+await rig.drive.wait(d1)
+```
+
+`RadiusMm` measures from the center of the robot to the center of the circle.
+See [DriveArc](drive_arc.md) for geometry, limits, and tuning settings.
+
 ## Basic Arm Pattern
 
 ```python
@@ -173,5 +191,6 @@ easier to test and fix.
 Related pages:
 
 - [DriveGyroDistance](drive_gyro_distance.md)
+- [DriveArc](drive_arc.md)
 - [Turn Behavior](turns.md)
 - [Unit Test Guide](unit_tests_guide.md)
