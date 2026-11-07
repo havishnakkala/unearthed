@@ -36,6 +36,7 @@ class DriveBot:
     ACTIONS = [
         "CalibrateMode",
         "DriveGyroDistance",
+        "DriveArc",
         "TurnSpin",
         "TurnPivot",
         "WallSquareUp",
@@ -366,6 +367,8 @@ class DriveBot:
         # setup states
         if actionName == "DriveGyroDistance":
             self._setupDriveGyroDistance()
+        elif actionName == "DriveArc":
+            self._setupDriveArc()
         elif actionName == "TurnSpin":
             self._setupTurnSpin()
         elif actionName == "TurnPivot":
@@ -472,6 +475,8 @@ class DriveBot:
             self._tickCalibrateMode()
         elif self._stateName == "DriveGyroDistance":
             self._tickDriveGyroDistance()
+        elif self._stateName == "DriveArc":
+            self._tickDriveArc()
         elif self._stateName == "TurnSpin":
             self._tickTurnSpin()
         elif self._stateName == "TurnPivot":
@@ -704,6 +709,11 @@ class DriveBot:
         rightSpeed = baseSpeed - physicalRightCorrection
 
         maxAllowed = self._percentToDegPerSec(self._stateArgs.get("MaxSpeedPercent", 60))
+        peakSpeed = max(abs(leftSpeed), abs(rightSpeed))
+        if peakSpeed > maxAllowed and peakSpeed > 0:
+            saturationScale = maxAllowed / peakSpeed
+            leftSpeed *= saturationScale
+            rightSpeed *= saturationScale
         leftSpeed = clamp(leftSpeed, -maxAllowed, maxAllowed)
         rightSpeed = clamp(rightSpeed, -maxAllowed, maxAllowed)
 
@@ -738,6 +748,146 @@ class DriveBot:
         avgCommand = (abs(leftSpeed) + abs(rightSpeed)) / 2.0
         if self._stallCheckDistance(avgCommand):
             log.warn("drv", "DriveGyro: stall detected, stopping.")
+            self._finishAction("Stalled")
+
+
+    # ---- Drive: DriveArc ----
+    def _setupDriveArc(self):
+        radiusMm = float(self._stateArgs.get("RadiusMm", 0))
+        angleDeg = abs(float(self._stateArgs.get("AngleDeg", 0)))
+        direction = self._stateArgs.get("Direction", "Right")
+
+        if direction not in ("Left", "Right"):
+            log.warn("drv", "DriveArc: Direction must be Left or Right.")
+            self._finishAction("Fault")
+            return
+        if self.wheelCenterSpacingMm is None or self.wheelCenterSpacingMm <= 0:
+            log.warn("drv", "DriveArc: WheelCenterSpacingMm is required.")
+            self._finishAction("Fault")
+            return
+
+        halfSpacingMm = self.wheelCenterSpacingMm / 2.0
+        if radiusMm <= halfSpacingMm:
+            log.warn("drv", "DriveArc: RadiusMm must exceed half the wheel spacing.",
+                     "radiusMm=", radiusMm, "halfSpacingMm=", halfSpacingMm)
+            self._finishAction("Fault")
+            return
+        if not self.sensors.yawValid():
+            log.warn("drv", "DriveArc: yaw sensor invalid at setup.")
+            self._finishAction("SensorInvalid")
+            return
+        if angleDeg <= 0:
+            self._finishAction()
+            return
+
+        angleRad = angleDeg * math.pi / 180.0
+        outerDistanceMm = angleRad * (radiusMm + halfSpacingMm)
+        innerDistanceMm = angleRad * (radiusMm - halfSpacingMm)
+        self.sensors.resetWheelEncoders()
+        self._stateArgs["_DirectionSign"] = -1.0 if direction == "Left" else 1.0
+        self._stateArgs["_StartYawDeg"] = float(self.sensors.yawDeg())
+        self._stateArgs["_AngleDeciDeg"] = angleDeg * 10.0
+        self._stateArgs["_OuterTargetDeg"] = abs(
+            mmToMotorDeg(outerDistanceMm, self.wheelDiameterMm))
+        self._stateArgs["_InnerTargetDeg"] = abs(
+            mmToMotorDeg(innerDistanceMm, self.wheelDiameterMm))
+        self._stateArgs["_InnerSpeedRatio"] = innerDistanceMm / outerDistanceMm
+        self._stateArgs["_LastProgressDeg"] = 0.0
+        self._stateArgs["_LastProgressMs"] = self._stateStartMs
+        self._stateArgs["_LastDiagnosticMs"] = self._stateStartMs
+
+        maxSpeed = self._percentToDegPerSec(
+            self._stateArgs.get("MaxSpeedPercent", 40))
+        minSpeed = self._percentToDegPerSec(
+            self._stateArgs.get("MinSpeedPercent", 12))
+        accel = float(self._stateArgs.get("AccelDegPerSec2", 600))
+        decel = float(self._stateArgs.get("DecelDegPerSec2", 700))
+        self._speedProfile = TrapezoidProfile(maxSpeed, minSpeed, accel, decel)
+        self._speedProfile.reset()
+        self._yawPid = PID(
+            kp=float(self._stateArgs.get("YawKp", 1.2)),
+            ki=float(self._stateArgs.get("YawKi", 0.0)),
+            kd=float(self._stateArgs.get("YawKd", 0.08)))
+
+        log.warn("drv", "DriveArc SETUP",
+                 "direction=", direction, "radiusMm=", radiusMm,
+                 "angleDeg=", angleDeg, "outerMm=", outerDistanceMm,
+                 "innerMm=", innerDistanceMm,
+                 "innerRatio=", self._stateArgs["_InnerSpeedRatio"])
+
+
+    def _tickDriveArc(self):
+        if not self.sensors.yawValid():
+            log.warn("drv", "DriveArc: yaw sensor invalid or stale.")
+            self._finishAction("SensorInvalid")
+            return
+
+        directionSign = self._stateArgs["_DirectionSign"]
+        leftDeg = abs(self.sensors.leftWheelDeg())
+        rightDeg = abs(self.sensors.rightWheelDeg())
+        outerDeg = rightDeg if directionSign < 0 else leftDeg
+        outerTargetDeg = self._stateArgs["_OuterTargetDeg"]
+        remainingDeg = max(0.0, outerTargetDeg - outerDeg)
+
+        progressStepDeg = float(self._stateArgs.get("TimeoutProgressDeg", 5))
+        if outerDeg >= self._stateArgs["_LastProgressDeg"] + progressStepDeg:
+            self._stateArgs["_LastProgressDeg"] = outerDeg
+            self._stateArgs["_LastProgressMs"] = nowMs()
+
+        timeoutMs = int(self._stateArgs.get("TimeoutMs", 5000))
+        if timeoutMs > 0 and elapsedMs(self._stateArgs["_LastProgressMs"]) > timeoutMs:
+            log.warn("drv", "DriveArc: no-progress timeout.",
+                     "outerDeg=", outerDeg, "remainingDeg=", remainingDeg)
+            self._finishAction("Timeout")
+            return
+
+        if remainingDeg <= 2.0:
+            finalError = wrapDeg(
+                self._stateArgs["_StartYawDeg"] +
+                directionSign * self._stateArgs["_AngleDeciDeg"] -
+                self.sensors.yawDeg())
+            log.warn("drv", "DriveArc: done.", "outerDeg=", outerDeg,
+                     "yawError=", finalError)
+            self._finishAction()
+            return
+
+        outerSpeed = self._speedProfile.nextSpeed(remainingDeg, self._tickSeconds)
+        innerSpeed = outerSpeed * self._stateArgs["_InnerSpeedRatio"]
+        progress = clamp(outerDeg / outerTargetDeg, 0.0, 1.0)
+        targetYaw = (self._stateArgs["_StartYawDeg"] +
+                     directionSign * self._stateArgs["_AngleDeciDeg"] * progress)
+        yawNow = self.sensors.yawDeg()
+        yawError = wrapDeg(targetYaw - yawNow)
+        correction = self._yawPid.update(yawError) * self.rightTurnYawSign
+        correction = clamp(correction, -innerSpeed, innerSpeed)
+
+        if directionSign < 0:
+            leftSpeed = innerSpeed + correction
+            rightSpeed = outerSpeed - correction
+        else:
+            leftSpeed = outerSpeed + correction
+            rightSpeed = innerSpeed - correction
+
+        maxAllowed = self._percentToDegPerSec(
+            self._stateArgs.get("MaxSpeedPercent", 40))
+        peakSpeed = max(abs(leftSpeed), abs(rightSpeed))
+        if peakSpeed > maxAllowed and peakSpeed > 0:
+            scale = maxAllowed / peakSpeed
+            leftSpeed *= scale
+            rightSpeed *= scale
+
+        diagnosticEveryMs = int(self._stateArgs.get("DiagnosticEveryMs", 250))
+        if elapsedMs(self._stateArgs["_LastDiagnosticMs"]) >= diagnosticEveryMs:
+            self._stateArgs["_LastDiagnosticMs"] = nowMs()
+            log.warn("drv", "DriveArc TICK",
+                     "progress=", progress, "targetYaw=", targetYaw,
+                     "yawNow=", yawNow, "yawError=", yawError,
+                     "leftCmd=", leftSpeed, "rightCmd=", rightSpeed)
+
+        self._moveTank(leftSpeed, rightSpeed,
+                       self._stateArgs.get("AccelDegPerSec2", 600))
+        if self._stallCheckDistance((abs(leftSpeed) + abs(rightSpeed)) / 2.0):
+            log.warn("drv", "DriveArc: stall detected, stopping.")
             self._finishAction("Stalled")
 
 

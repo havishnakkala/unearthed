@@ -51,6 +51,7 @@ git update-index --no-skip-worktree .vscode/settings.json
 | Writing mission code | [Mission Coding Guide](mission_coding_guide.md) |
 | Controlling and tuning attachment arms | [Arm Commands](arm_commands.md) |
 | Driving straight with the gyro | [DriveGyroDistance](drive_gyro_distance.md) |
+| Driving a circular arc | [DriveArc](drive_arc.md) |
 | Spin and pivot turns | [Turn Behavior](turns.md) |
 | Squaring on a line with two color sensors | [Dual-Sensor Line Square](line_square_up_dual.md) |
 | Distance-sensor obstacle stopping | [Distance-Sensor Smooth Stop](distance_sensor.md) |
