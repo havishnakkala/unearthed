@@ -653,7 +653,7 @@ async def UnitTest_DriveArc():
             RadiusMm=300,
             AngleDeg=90,
             Direction=direction,
-            MaxSpeedPercent=35,
+            MaxSpeedPercent=80,
             MinSpeedPercent=12,
             AccelDegPerSec2=600,
             DecelDegPerSec2=700,
