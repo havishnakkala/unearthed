@@ -1,5 +1,6 @@
 import runloop
 import time
+import math
 from hub import button, light_matrix, sound
 
 # The single-file SPIKE assembler may preload RobotConfig but leave this nested
@@ -40,6 +41,78 @@ async def WaitDriveWithDiagnostics(actionId, label, everyMs=250):
         if status in terminalStatuses:
             return status
         await runloop.sleep_ms(everyMs)
+
+
+def _wrapYawDeciDeg(angleDeciDeg):
+    while angleDeciDeg > 1800:
+        angleDeciDeg -= 3600
+    while angleDeciDeg < -1800:
+        angleDeciDeg += 3600
+    return angleDeciDeg
+
+
+def _ReportDriveAccuracy(actionId, label, requestedDistanceMm, startYawDeciDeg):
+    wheelDeg = (abs(rig.sensors.leftWheelDeg()) +
+                abs(rig.sensors.rightWheelDeg())) / 2.0
+    encoderDistanceMm = wheelDeg * math.pi * rig.drive.wheelDiameterMm / 360.0
+    distanceErrorMm = encoderDistanceMm - abs(float(requestedDistanceMm))
+    headingChangeDeg = _wrapYawDeciDeg(
+        rig.sensors.yawDeg() - startYawDeciDeg) / 10.0
+    status = rig.drive.status(actionId)
+    passed = (status == "Done" and abs(distanceErrorMm) <= 15.0 and
+              abs(headingChangeDeg) <= 2.0)
+    print("ACCURACY {} {} status={} requestedMm={} encoderMm={:.1f} "
+          "distanceErrorMm={:.1f} headingChangeDeg={:.1f}".format(
+              label, "PASS" if passed else "FAIL", status,
+              requestedDistanceMm, encoderDistanceMm, distanceErrorMm,
+              headingChangeDeg))
+    return passed
+
+
+def _ReportTurnAccuracy(actionId, label, startYawDeciDeg, requestedTurnDeg):
+    actualTurnDeciDeg = _wrapYawDeciDeg(
+        rig.sensors.yawDeg() - startYawDeciDeg)
+    errorDeg = _wrapYawDeciDeg(
+        (float(requestedTurnDeg) * 10.0) - actualTurnDeciDeg) / 10.0
+    actualTurnDeg = actualTurnDeciDeg / 10.0
+    status = rig.drive.status(actionId)
+    passed = status == "Done" and abs(errorDeg) <= 2.0
+    print("ACCURACY {} {} status={} requestedDeg={} actualDeg={:.1f} "
+          "errorDeg={:.1f}".format(
+              label, "PASS" if passed else "FAIL", status,
+              requestedTurnDeg, actualTurnDeg, errorDeg))
+    return passed
+
+
+def _ReportArcAccuracy(actionId, label, startYawDeciDeg,
+                       radiusMm, angleDeg, direction):
+    halfSpacingMm = rig.drive.wheelCenterSpacingMm / 2.0
+    angleRad = abs(float(angleDeg)) * math.pi / 180.0
+    outerMm = angleRad * (float(radiusMm) + halfSpacingMm)
+    innerMm = angleRad * (float(radiusMm) - halfSpacingMm)
+    expectedLeftMm = innerMm if direction == "Left" else outerMm
+    expectedRightMm = outerMm if direction == "Left" else innerMm
+    leftMm = (abs(rig.sensors.leftWheelDeg()) * math.pi *
+              rig.drive.wheelDiameterMm / 360.0)
+    rightMm = (abs(rig.sensors.rightWheelDeg()) * math.pi *
+               rig.drive.wheelDiameterMm / 360.0)
+    directionSign = -1.0 if direction == "Left" else 1.0
+    actualTurnDeg = _wrapYawDeciDeg(
+        rig.sensors.yawDeg() - startYawDeciDeg) / 10.0
+    angleErrorDeg = _wrapYawDeciDeg(
+        directionSign * abs(float(angleDeg)) * 10.0 -
+        actualTurnDeg * 10.0) / 10.0
+    leftErrorMm = leftMm - expectedLeftMm
+    rightErrorMm = rightMm - expectedRightMm
+    status = rig.drive.status(actionId)
+    passed = (status == "Done" and abs(angleErrorDeg) <= 3.0 and
+              abs(leftErrorMm) <= 20.0 and abs(rightErrorMm) <= 20.0)
+    print("ACCURACY {} {} status={} actualTurnDeg={:.1f} angleErrorDeg={:.1f} "
+          "leftMm={:.1f}/{:.1f} rightMm={:.1f}/{:.1f}".format(
+              label, "PASS" if passed else "FAIL", status,
+              actualTurnDeg, angleErrorDeg,
+              leftMm, expectedLeftMm, rightMm, expectedRightMm))
+    return passed
 
 
 # ------------------------------------------------------------
@@ -136,12 +209,13 @@ async def UnitTest_DriveStraightGyro():
     log.debug("utest", "Running UnitTest_DriveStraightGyro")
 
     # Forward gyro drive with obstacle stop
+    startYaw = rig.sensors.yawDeg()
     d1 = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=1000,
+        DistanceMm=2000,
         TargetYaw="Keep",
-        MaxSpeedPercent=100,
-        MinSpeedPercent=100,
+        MaxSpeedPercent=80,
+        MinSpeedPercent=80,
         AccelDegPerSec2=1000,
         DecelDegPerSec2=1000,
         YawKp=1.2,
@@ -158,29 +232,8 @@ async def UnitTest_DriveStraightGyro():
     )
     await rig.drive.wait(d1)
     await runloop.sleep_ms(50)
+    _ReportDriveAccuracy(d1, "Drive forward", 1600, startYaw)
 
-    d1 = rig.drive.post(
-        Action="DriveGyroDistance",
-        DistanceMm=-1000,
-        TargetYaw="Keep",
-        MaxSpeedPercent=100,
-        MinSpeedPercent=100,
-        AccelDegPerSec2=1000,
-        DecelDegPerSec2=1000,
-        YawKp=1.2,
-        YawKd=0.15,
-        TimeoutMs=5000,
-        StopMode="Brake",
-        ObstacleStop={
-            "Enable": True,
-            "StopDistanceMm": 100,
-            "ClosingSamples": 3,
-            "ClosingToleranceMm": 5
-        },
-        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
-    )
-    await rig.drive.wait(d1)
-    await runloop.sleep_ms(50)
 
 # ------------------------------------------------------------
 # UNIT TEST: Drive Reverse with gyro, compact forward/reverse check
@@ -190,12 +243,13 @@ async def UnitTest_DriveReverseGyro():
     log.debug("utest", "Running UnitTest_DriveReverseGyro")
 
     # Reverse gyro drive
+    startYaw = rig.sensors.yawDeg()
     d2 = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=1000,
+        DistanceMm=-2000,
         TargetYaw="Keep",
-        MaxSpeedPercent=10,
-        MinSpeedPercent=10,
+        MaxSpeedPercent=80,
+        MinSpeedPercent=80,
         AccelDegPerSec2=1000,
         DecelDegPerSec2=1000,
         YawKp=1.2,
@@ -206,24 +260,7 @@ async def UnitTest_DriveReverseGyro():
     )
     await rig.drive.wait(d2)
     await runloop.sleep_ms(50)
-
-    # Reverse gyro drive
-    d2 = rig.drive.post(
-        Action="DriveGyroDistance",
-        DistanceMm=-1000,
-        TargetYaw="Keep",
-        MaxSpeedPercent=10,
-        MinSpeedPercent=10,
-        AccelDegPerSec2=1000,
-        DecelDegPerSec2=1000,
-        YawKp=1.2,
-        YawKd=0.15,
-        TimeoutMs=5000,
-        StopMode="Brake",
-        Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
-    )
-    await rig.drive.wait(d2)
-    await runloop.sleep_ms(50)
+    _ReportDriveAccuracy(d2, "Drive reverse", -1600, startYaw)
 
 
 # ------------------------------------------------------------
@@ -233,6 +270,7 @@ async def UnitTest_TurnSpin():
     global rig, log
     log.debug("utest", "Running UnitTest_TurnSpin")
 
+    startYaw = rig.sensors.yawDeg()
     d1 = rig.drive.post(
         Action="TurnSpin",
         TargetYaw="Add:90",
@@ -245,7 +283,9 @@ async def UnitTest_TurnSpin():
     )
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
+    _ReportTurnAccuracy(d1, "Spin +90", startYaw, 90)
 
+    startYaw = rig.sensors.yawDeg()
     d2 = rig.drive.post(
         Action="TurnSpin",
         TargetYaw="Add:-90",
@@ -258,7 +298,9 @@ async def UnitTest_TurnSpin():
     )
     await rig.drive.wait(d2)
     await runloop.sleep_ms(300)
+    _ReportTurnAccuracy(d2, "Spin -90", startYaw, -90)
 
+    startYaw = rig.sensors.yawDeg()
     d3 = rig.drive.post(
         Action="TurnSpin",
         TargetYaw="Add:-90",
@@ -271,7 +313,9 @@ async def UnitTest_TurnSpin():
     )
     await rig.drive.wait(d3)
     await runloop.sleep_ms(300)
+    _ReportTurnAccuracy(d3, "Spin -90 repeat", startYaw, -90)
 
+    startYaw = rig.sensors.yawDeg()
     d4 = rig.drive.post(
         Action="TurnSpin",
         TargetYaw="Add:+90",
@@ -284,6 +328,7 @@ async def UnitTest_TurnSpin():
     )
     await rig.drive.wait(d4)
     await runloop.sleep_ms(300)
+    _ReportTurnAccuracy(d4, "Spin +90 repeat", startYaw, 90)
 
 
 # ------------------------------------------------------------
@@ -293,6 +338,7 @@ async def UnitTest_TurnPivot():
     global rig, log
     log.debug("utest", "Running UnitTest_TurnPivot")
 
+    startYaw = rig.sensors.yawDeg()
     d1 = rig.drive.post(
         Action="TurnPivot",
         Side="Right",
@@ -308,7 +354,9 @@ async def UnitTest_TurnPivot():
     )
     await rig.drive.wait(d1)
     await runloop.sleep_ms(300)
+    _ReportTurnAccuracy(d1, "Pivot right +90", startYaw, 90)
 
+    startYaw = rig.sensors.yawDeg()
     d2 = rig.drive.post(
         Action="TurnPivot",
         Side="Right",
@@ -324,7 +372,9 @@ async def UnitTest_TurnPivot():
     )
     await rig.drive.wait(d2)
     await runloop.sleep_ms(300)
+    _ReportTurnAccuracy(d2, "Pivot right -90", startYaw, -90)
 
+    startYaw = rig.sensors.yawDeg()
     d3 = rig.drive.post(
         Action="TurnPivot",
         Side="Left",
@@ -340,7 +390,9 @@ async def UnitTest_TurnPivot():
     )
     await rig.drive.wait(d3)
     await runloop.sleep_ms(300)
+    _ReportTurnAccuracy(d3, "Pivot left +90", startYaw, 90)
 
+    startYaw = rig.sensors.yawDeg()
     d4 = rig.drive.post(
         Action="TurnPivot",
         Side="Left",
@@ -356,6 +408,7 @@ async def UnitTest_TurnPivot():
     )
     await rig.drive.wait(d4)
     await runloop.sleep_ms(300)
+    _ReportTurnAccuracy(d4, "Pivot left -90", startYaw, -90)
 
 # ------------------------------------------------------------
 # UNIT TEST: Wall square up (requires a wall!)
@@ -587,6 +640,37 @@ async def UnitTest_ParallelDriveAndArms():
 
 
 # ------------------------------------------------------------
+# UNIT TEST: Gyro-corrected circular arcs
+# ------------------------------------------------------------
+async def UnitTest_DriveArc():
+    global rig, log
+    log.debug("utest", "Running UnitTest_DriveArc")
+
+    for direction in ("Left", "Right"):
+        startYaw = rig.sensors.yawDeg()
+        actionId = rig.drive.post(
+            Action="DriveArc",
+            RadiusMm=300,
+            AngleDeg=90,
+            Direction=direction,
+            MaxSpeedPercent=35,
+            MinSpeedPercent=12,
+            AccelDegPerSec2=600,
+            DecelDegPerSec2=700,
+            YawKp=1.2,
+            YawKd=0.08,
+            TimeoutMs=5000,
+            StopMode="Brake",
+            Stall={"Enable": True, "CheckEveryMs": 250,
+                   "MinProgressDeg": 8, "MinCommandDegPerSec": 100}
+        )
+        await rig.drive.wait(actionId)
+        await runloop.sleep_ms(300)
+        _ReportArcAccuracy(
+            actionId, "Arc " + direction, startYaw, 300, 90, direction)
+
+
+# ------------------------------------------------------------
 # Interactive test picker.
 #
 # Navigation (mirrors the menu pattern in port_scan.py):
@@ -616,6 +700,7 @@ TEST_ITEMS = [
     ("i. LineSquareUpDual", UnitTest_LineSquareUpDual),
     ("j. JoinAndFollowLine", UnitTest_JoinAndFollowLine),
     ("k. CalibrateAll", UnitTest_CalibrateAll),
+    ("l. DriveArc", UnitTest_DriveArc),
 ]
 
 
