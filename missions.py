@@ -384,6 +384,126 @@ async def mission_F():
 
     return 0
 
+
+# ------------------------------------------------------------
+# Mission: G
+# ------------------------------------------------------------
+
+
+
+@register
+async def mission_G():
+    print("Mission G")
+    print("BioGlowMissionNames:WindowToThePast")
+    print("BotLaunchOffset: 12 boxes from right wall")
+    print("AttachmentCodes: ?")
+    print("AttachmentsLocation: ?")
+    print("Team: DAR#17423, AuraTurtles")
+    
+    # spiky seed mission  
+    
+    # Initial forward drive to approach the target area
+    
+    forward = rig.drive.post(
+        Action="DriveGyroDistance", DistanceMm=225,  TargetYaw="Keep",
+        MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
+    )
+    await rig.drive.wait(forward)
+    await runloop.sleep_ms(300)
+    
+    left_turn = rig.drive.post(
+        Action="TurnSpin", TargetYaw= "Add:-49.5",MaxSpeedPercent=20, 
+        StopMode="Brake" 
+    )
+    await rig.drive.wait(left_turn)
+    await runloop.sleep_ms(300)
+    
+    forward_ii = rig.drive.post(
+            Action="DriveGyroDistance", DistanceMm=307,  TargetYaw="Keep",
+            MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
+        )
+    await rig.drive.wait(forward_ii)
+    await runloop.sleep_ms(300)
+    
+    # picking up the seed   
+        
+    prim_motor = rig.arms.post(
+            Action="ArmsSpinBy", PrimaryByDeg=60, SecondaryByDeg=0,
+            MaxSpeedPercent=10, TimeoutMs=2000,  StopMode="hold"
+        )
+    await rig.arms.wait(prim_motor)
+    await runloop.sleep_ms(300)
+
+    # dropping off the seed 
+
+    backwards = rig.drive.post(
+                Action="DriveGyroDistance", DistanceMm=-315,  TargetYaw="Keep",
+                MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
+            )
+    await rig.drive.wait(backwards)
+    await runloop.sleep_ms(300)
+    
+    
+    left_turn_ii = rig.drive.post(
+            Action="TurnSpin", TargetYaw= "Add:-54.5", MaxSpeedPercent=20, 
+            StopMode="Brake" 
+        )
+    await rig.drive.wait(left_turn_ii)
+    await runloop.sleep_ms(500)
+        
+    forward_iii = rig.drive.post(
+                    Action="DriveGyroDistance", DistanceMm=320,  TargetYaw="Keep",
+                    MaxSpeedPercent=30, TimeoutMs=2000,  StopMode="Brake"
+                )
+    await rig.drive.wait(forward_iii)
+    await runloop.sleep_ms(300)
+    
+    # getting us back home
+    
+    right_turn = rig.drive.post(
+                Action="TurnSpin", TargetYaw= "Add:10", MaxSpeedPercent=20, 
+                StopMode="Brake" 
+            )
+    await rig.drive.wait(right_turn)
+    await runloop.sleep_ms(300)
+            
+    
+    backwards_ii = rig.drive.post(
+                    Action="DriveGyroDistance", DistanceMm=-350,  TargetYaw="Keep",
+                    MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
+                )
+    await rig.drive.wait(backwards_ii)
+    await runloop.sleep_ms(300) 
+
+    return 0
+
+
+# ------------------------------------------------------------
+# Mission: H
+# ------------------------------------------------------------
+@register
+async def mission_H():
+    print("Mission H")
+    print("BioGlowMissionNames:Unassigned")
+    print("BotLaunchOffset: Left_?_?")
+    print("AttachmentCodes: ?")
+    print("AttachmentsLocation: ?")
+    print("Team: DAR#17423, AuraTurtles")
+    return 0
+
+
+# ------------------------------------------------------------
+# Mission: I
+# ------------------------------------------------------------
+@register
+async def mission_I():
+    print("Unit Tests")
+
+    await UnitTests()  # type: ignore
+    
+    return 0
+
+
 async def research_platform_approach():
     # 1. Forward drive with obstacle stop
     forward_drive = rig.drive.post(
@@ -1018,124 +1138,6 @@ async def leaf_cutter_return_home():
     await rig.drive.wait(forward_drive)
     await runloop.sleep_ms(10)
 
-
-# ------------------------------------------------------------
-# Mission: G
-# ------------------------------------------------------------
-
-
-
-@register
-async def mission_G():
-    print("Mission G")
-    print("BioGlowMissionNames:WindowToThePast")
-    print("BotLaunchOffset: 12 boxes from right wall")
-    print("AttachmentCodes: ?")
-    print("AttachmentsLocation: ?")
-    print("Team: DAR#17423, AuraTurtles")
-    
-    # spiky seed mission  
-    
-    # Initial forward drive to approach the target area
-    
-    forward = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=225,  TargetYaw="Keep",
-        MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
-    )
-    await rig.drive.wait(forward)
-    await runloop.sleep_ms(300)
-    
-    left_turn = rig.drive.post(
-        Action="TurnSpin", TargetYaw= "Add:-49.5",MaxSpeedPercent=20, 
-        StopMode="Brake" 
-    )
-    await rig.drive.wait(left_turn)
-    await runloop.sleep_ms(300)
-    
-    forward_ii = rig.drive.post(
-            Action="DriveGyroDistance", DistanceMm=307,  TargetYaw="Keep",
-            MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
-        )
-    await rig.drive.wait(forward_ii)
-    await runloop.sleep_ms(300)
-    
-    # picking up the seed   
-        
-    prim_motor = rig.arms.post(
-            Action="ArmsSpinBy", PrimaryByDeg=60, SecondaryByDeg=0,
-            MaxSpeedPercent=10, TimeoutMs=2000,  StopMode="hold"
-        )
-    await rig.arms.wait(prim_motor)
-    await runloop.sleep_ms(300)
-
-    # dropping off the seed 
-
-    backwards = rig.drive.post(
-                Action="DriveGyroDistance", DistanceMm=-315,  TargetYaw="Keep",
-                MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
-            )
-    await rig.drive.wait(backwards)
-    await runloop.sleep_ms(300)
-    
-    
-    left_turn_ii = rig.drive.post(
-            Action="TurnSpin", TargetYaw= "Add:-54.5", MaxSpeedPercent=20, 
-            StopMode="Brake" 
-        )
-    await rig.drive.wait(left_turn_ii)
-    await runloop.sleep_ms(500)
-        
-    forward_iii = rig.drive.post(
-                    Action="DriveGyroDistance", DistanceMm=320,  TargetYaw="Keep",
-                    MaxSpeedPercent=30, TimeoutMs=2000,  StopMode="Brake"
-                )
-    await rig.drive.wait(forward_iii)
-    await runloop.sleep_ms(300)
-    
-    # getting us back home
-    
-    right_turn = rig.drive.post(
-                Action="TurnSpin", TargetYaw= "Add:10", MaxSpeedPercent=20, 
-                StopMode="Brake" 
-            )
-    await rig.drive.wait(right_turn)
-    await runloop.sleep_ms(300)
-            
-    
-    backwards_ii = rig.drive.post(
-                    Action="DriveGyroDistance", DistanceMm=-350,  TargetYaw="Keep",
-                    MaxSpeedPercent=20, TimeoutMs=2000,  StopMode="Brake"
-                )
-    await rig.drive.wait(backwards_ii)
-    await runloop.sleep_ms(300) 
-
-    return 0
-
-
-# ------------------------------------------------------------
-# Mission: H
-# ------------------------------------------------------------
-@register
-async def mission_H():
-    print("Mission H")
-    print("BioGlowMissionNames:Unassigned")
-    print("BotLaunchOffset: Left_?_?")
-    print("AttachmentCodes: ?")
-    print("AttachmentsLocation: ?")
-    print("Team: DAR#17423, AuraTurtles")
-    return 0
-
-
-# ------------------------------------------------------------
-# Mission: I
-# ------------------------------------------------------------
-@register
-async def mission_I():
-    print("Unit Tests")
-
-    await UnitTests()  # type: ignore
-    
-    return 0
 
 
 # Start the robot only after all mission functions have been registered.
