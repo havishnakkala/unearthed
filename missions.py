@@ -1,6 +1,6 @@
 # LEGO slot:0 autostart
 
-default_mission = 'A'    # can be 'A', 'B', ... or -1 for auto
+default_mission = 'C'    # can be 'A', 'B', ... or -1 for auto
 
 # from ast import Add
 
@@ -422,7 +422,7 @@ async def exploding_seeds():
     )
     drive_forward = rig.drive.post(
         Action="DriveGyroDistance", 
-        DistanceMm=10, TargetYaw="Keep", MaxSpeedPercent=40, MinSpeedPercent=40,
+        DistanceMm=5, TargetYaw="Keep", MaxSpeedPercent=40, MinSpeedPercent=40,
         AccelDegPerSec2=900, DecelDegPerSec2=900, YawKp=1.2, YawKd=0.15, TimeoutMs=2000,
         StopMode="Brake", Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
     )
@@ -432,7 +432,7 @@ async def exploding_seeds():
 
     # Turn to the right
     turn_right = rig.drive.post(
-        Action="TurnSpin", TargetYaw="Add:48", MaxSpeedPercent=22, MinSpeedPercent=0,
+        Action="TurnSpin", TargetYaw="Add:49", MaxSpeedPercent=22, MinSpeedPercent=0,
         SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
     )
     await rig.drive.wait(turn_right)
@@ -441,7 +441,7 @@ async def exploding_seeds():
     # Forward gyro drive with obstacle stop
     drive_forward = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=300, TargetYaw="Keep", MaxSpeedPercent=50, MinSpeedPercent=50,
+        DistanceMm=275, TargetYaw="Keep", MaxSpeedPercent=50, MinSpeedPercent=50,
         AccelDegPerSec2=900, DecelDegPerSec2=900, YawKp=1.2, YawKd=0.15,
         TimeoutMs=2000, StopMode="Brake",
         Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
@@ -451,24 +451,24 @@ async def exploding_seeds():
 
     # raise arm up
     Arm_ii = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=-90, SecondaryByDeg=0, MaxSpeedPercent=40, MinSpeedPercent=40,
+        Action="ArmsSpinBy", PrimaryByDeg=-96, SecondaryByDeg=0, MaxSpeedPercent=40, MinSpeedPercent=40,
         AccelDegPerSec2=900, TimeoutMs=3000,  StopMode="Break"
     )
-    drive_reverse = rig.drive.post(
-        Action="DriveGyroDistance",
-        DistanceMm=-10, TargetYaw="Keep", MaxSpeedPercent=5, MinSpeedPercent=5,
-        AccelDegPerSec2=800, DecelDegPerSec2=800,  YawKp=1.2, YawKd=0.15,
-        TimeoutMs=2000, StopMode="Brake",
-        Stall={"Enable": False, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
-    )
-    await rig.drive.wait(drive_reverse)
+    # drive_reverse = rig.drive.post(
+    #     Action="DriveGyroDistance",
+    #     DistanceMm=-10, TargetYaw="Keep", MaxSpeedPercent=5, MinSpeedPercent=5,
+    #     AccelDegPerSec2=800, DecelDegPerSec2=800,  YawKp=1.2, YawKd=0.15,
+    #     TimeoutMs=2000, StopMode="Brake",
+    #     Stall={"Enable": False, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
+    # )
+    # await rig.drive.wait(drive_reverse)
     await rig.arms.wait(Arm_ii)
     await runloop.sleep_ms(50)
 
     # Reverse gyro drive
     drive_reverse = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=-310, TargetYaw="Keep", MaxSpeedPercent=30, MinSpeedPercent=30,
+        DistanceMm=-310, TargetYaw="Keep", MaxSpeedPercent=20, MinSpeedPercent=20,
         AccelDegPerSec2=800, DecelDegPerSec2=800,  YawKp=1.2, YawKd=0.15,
         TimeoutMs=2000, StopMode="Brake",
         Stall={"Enable": False, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 100}
@@ -477,12 +477,19 @@ async def exploding_seeds():
     await runloop.sleep_ms(50)
     
     # Turn to the right
-    turn_right = rig.drive.post(
-        Action="TurnSpin", TargetYaw="Add:44", MaxSpeedPercent=15,  MinSpeedPercent=10,
-        SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
+    # turn_right = rig.drive.post(
+    #     Action="TurnSpin", TargetYaw="Add:54", MaxSpeedPercent=15,  MinSpeedPercent=10,
+    #     SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
+    # )
+    # await rig.drive.wait(turn_right)
+    # await runloop.sleep_ms(50)
+
+    pivot_turn_left = rig.drive.post(
+        Action="TurnPivot", Side="Left", TargetYaw="Add:49", TurnKp=0.70, TurnKd=0.03,
+        MaxSpeedPercent=42, MinSpeedPercent=13, SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
     )
-    await rig.drive.wait(turn_right)
-    await runloop.sleep_ms(50)
+    await rig.drive.wait(pivot_turn_left)
+    await runloop.sleep_ms(10)
 
     # End of exploding seeds mission, go drone survey mission
     return 0
@@ -492,7 +499,7 @@ async def drone_survey():
     # Forward drive
     drive_forward = rig.drive.post(
         Action="DriveGyroDistance", DistanceMm=500,  TargetYaw="Keep",
-        MaxSpeedPercent=30, MinSpeedPercent=30, AccelDegPerSec2=900,  DecelDegPerSec2=900,
+        MaxSpeedPercent=20, MinSpeedPercent=20, AccelDegPerSec2=900,  DecelDegPerSec2=900,
         YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake",
         Stall={"Enable": True, "CheckEveryMs": 250, "MinProgressDeg": 10, "MinCommandDegPerSec": 120}
     )
@@ -613,7 +620,7 @@ async def mission_C():
     print("AttachmentsLocation: ?")
     print("Team: DAR#17423, AuraTurtles")
 
-    await exploding_seeds()
+    # await exploding_seeds()
     await drone_survey()
     await return_to_right_base()
     return 0
