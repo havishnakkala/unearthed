@@ -1,6 +1,6 @@
 # LEGO slot:0 autostart
 
-default_mission = 'C'    # can be 'A', 'B', ... or -1 for auto
+default_mission = 'E'    # can be 'A', 'B', ... or -1 for auto
 
 # from ast import Add
 
@@ -85,7 +85,7 @@ async def flip_the_rock():
     await runloop.sleep_ms(50)
     
     forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=260, TargetYaw="Keep",
+        Action="DriveGyroDistance", DistanceMm=250, TargetYaw="Keep",
         MaxSpeedPercent=60,
         TimeoutMs=2000,
         StopMode="Brake"
@@ -113,7 +113,7 @@ async def flip_the_rock():
     # Reverse and leave the attachment at the mission
     reverse_drive = rig.drive.post(
         Action="DriveGyroDistance", DistanceMm=-170, TargetYaw="Keep",
-        MaxSpeedPercent=50, MinSpeedPercent=50,
+        MaxSpeedPercent=75, MinSpeedPercent=75,
         TimeoutMs=2000,
         StopMode="Brake"
     )
@@ -429,7 +429,7 @@ async def mission_G():
         
     prim_motor = rig.arms.post(
             Action="ArmsSpinBy", PrimaryByDeg=60, SecondaryByDeg=0,
-            MaxSpeedPercent=10, TimeoutMs=2000,  StopMode="hold"
+            MaxSpeedPercent=50, TimeoutMs=2000,  StopMode="hold"
         )
     await rig.arms.wait(prim_motor)
     await runloop.sleep_ms(300)
@@ -726,7 +726,7 @@ async def exploding_seeds():
 
     # raise arm up
     Arm_up = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=-80, SecondaryByDeg=0, MaxSpeedPercent=40, MinSpeedPercent=20,
+        Action="ArmsSpinBy", PrimaryByDeg=-85, SecondaryByDeg=0, MaxSpeedPercent=40, MinSpeedPercent=20,
         AccelDegPerSec2=900, TimeoutMs=8000,  StopMode="Brake"
     )
     await rig.arms.wait(Arm_up)
@@ -969,7 +969,7 @@ async def forest_elder_support_tie():
 async def forest_elder_cane():
     # move back from the the ring
     reverse_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=-100, TargetYaw="Keep", MaxSpeedPercent=70, TimeoutMs=2000, StopMode="Brake"
+        Action="DriveGyroDistance", DistanceMm=-50, TargetYaw="Keep", MaxSpeedPercent=70, TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(reverse_drive)
     await runloop.sleep_ms(10)
@@ -1000,7 +1000,7 @@ async def forest_elder_cane():
 
     # move forward
     forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=240, TargetYaw="Keep", MaxSpeedPercent=70, TimeoutMs=2000, StopMode="Brake"
+        Action="DriveGyroDistance", DistanceMm=200, TargetYaw="Keep", MaxSpeedPercent=70, TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(forward_drive)
     await runloop.sleep_ms(50)
@@ -1017,7 +1017,7 @@ async def forest_elder_cane():
 
     # move forward
     forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=110, TargetYaw="Keep", MaxSpeedPercent=70, TimeoutMs=2000, StopMode="Brake"
+        Action="DriveGyroDistance", DistanceMm=100, TargetYaw="Keep", MaxSpeedPercent=70, TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(forward_drive)
     await runloop.sleep_ms(10)
@@ -1041,6 +1041,7 @@ async def humongous_fungus():
     await rig.arms.wait(secondary_disengage)
     await runloop.sleep_ms(50)
     
+    
     #turn right 20 degrees
     spin_turn = rig.drive.post(
         Action="TurnSpin", TargetYaw="Add:9", MaxSpeedPercent=10, SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
@@ -1063,6 +1064,8 @@ async def humongous_fungus():
     )
     await rig.arms.wait(secondary_disengage)
     await runloop.sleep_ms(50)
+    
+
 
 
 async def leaf_cutter_frenzy():
@@ -1093,9 +1096,9 @@ async def leaf_cutter_frenzy():
     await rig.drive.wait(spin_turn)
     await runloop.sleep_ms(50)
     
-    # move forward
+    # move forward 
     forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=280, TargetYaw="Keep", MaxSpeedPercent=40, MinSpeedPercent=40,
+        Action="DriveGyroDistance", DistanceMm=220, TargetYaw="Keep", MaxSpeedPercent=40, MinSpeedPercent=40,
         TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(forward_drive)
@@ -1110,7 +1113,7 @@ async def leaf_cutter_frenzy():
 
     # move reverse
     reverse_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=-250, TargetYaw="Keep", MaxSpeedPercent=40, MinSpeedPercent=40,
+        Action="DriveGyroDistance", DistanceMm=-250, TargetYaw="Keep", MaxSpeedPercent=30, MinSpeedPercent=30,
         TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(reverse_drive)
@@ -1118,7 +1121,7 @@ async def leaf_cutter_frenzy():
 
 async def leaf_cutter_return_home():
     forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=80, TargetYaw="Keep", MaxSpeedPercent=50, MinSpeedPercent=50,
+        Action="DriveGyroDistance", DistanceMm=50, TargetYaw="Keep", MaxSpeedPercent=50, MinSpeedPercent=50,
         TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(forward_drive)
