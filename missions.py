@@ -66,157 +66,16 @@ from hub import light_matrix
 # Contributors: Downingtown Area Robotics Team #17423
 # ------------------------------------------------------------
 
-async def flip_the_rock():    
-    # Home Base
-    forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=100, TargetYaw="Keep",
-        MaxSpeedPercent=60,
-        TimeoutMs=2000,
-        StopMode="Brake"
-    )
-    await rig.drive.wait(forward_drive)
-    await runloop.sleep_ms(50)
-
-    spin_turn = rig.drive.post(
-        Action="TurnSpin", TargetYaw="Add:-45", MaxSpeedPercent=22,
-        SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
-    )
-    await rig.drive.wait(spin_turn)
-    await runloop.sleep_ms(50)
-    
-    forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=250, TargetYaw="Keep",
-        MaxSpeedPercent=60,
-        TimeoutMs=2000,
-        StopMode="Brake"
-    )
-    await rig.drive.wait(forward_drive)
-    await runloop.sleep_ms(50)
-
-    spin_turn = rig.drive.post(
-        Action="TurnSpin", TargetYaw="Add:45", MaxSpeedPercent=22,
-        SettleDeg=0.6, SettleMs=100, TimeoutMs=3000, StopMode="Brake"
-    )
-    await rig.drive.wait(spin_turn)
-    await runloop.sleep_ms(50)
-    
-    # Line up with Flip the rock mission
-    forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=170, TargetYaw="Keep",
-        MaxSpeedPercent=60,
-        TimeoutMs=2000,
-        StopMode="Brake"
-    )
-    await rig.drive.wait(forward_drive)
-    await runloop.sleep_ms(50)
-
-    # Reverse and leave the attachment at the mission
-    reverse_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=-170, TargetYaw="Keep",
-        MaxSpeedPercent=75, MinSpeedPercent=75,
-        TimeoutMs=2000,
-        StopMode="Brake"
-    )
-    await rig.drive.wait(reverse_drive)
-    await runloop.sleep_ms(50)
-
-
-    reverse_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=-170, TargetYaw="Keep",
-        MaxSpeedPercent=50, MinSpeedPercent=50,
-        TimeoutMs=2000,
-        StopMode="Brake"
-    )
-    await rig.drive.wait(reverse_drive)
-    await runloop.sleep_ms(50)
-
-    return 0
-
-
-async def reaching_roots():
-    spin_turn = rig.drive.post(
-        Action="TurnSpin", TargetYaw="Add:90", MaxSpeedPercent=22,
-        SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
-    )
-    await rig.drive.wait(spin_turn)
-    await runloop.sleep_ms(50)
-
-    forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=160, TargetYaw="Keep",
-        MaxSpeedPercent=60, MinSpeedPercent=60,
-        TimeoutMs=2000,
-        StopMode="Brake"
-    )
-    await rig.drive.wait(forward_drive)
-    await runloop.sleep_ms(50)
-
-    spin_turn = rig.drive.post(
-        Action="TurnSpin", TargetYaw="Add:-91", MaxSpeedPercent=20, MinSpeedPercent=20,
-        SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
-    )
-    await rig.drive.wait(spin_turn)
-    await runloop.sleep_ms(50)    
-
-    # begin approach Reaching Roots mission
-    forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=660, TargetYaw="Keep",
-        MaxSpeedPercent=60,
-        TimeoutMs=2000,
-        StopMode="Brake"
-    )
-    await rig.drive.wait(forward_drive)
-    await runloop.sleep_ms(50)
-
-    # Execute the mission
-    # 2. rotate arm to flip roots
-    a1 = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=-720, SecondaryByDeg=0, PrimaryGearRatio=1.8, SecondaryGearRatio=5.0,
-        MaxSpeedPercent=70, AccelDegPerSec2=900, SettleMotorDeg=1, TimeoutMs=10000, StopMode="Break"
-    )
-    await rig.arms.wait(a1)
-    await runloop.sleep_ms(300)
-
-
-    # Backup to home
-    # begin approach Reaching Roots mission
-    reverse_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=-130, TargetYaw="Keep",
-        MaxSpeedPercent=60,
-        TimeoutMs=2000,
-        StopMode="Brake"
-    )
-    await rig.drive.wait(reverse_drive)
-    await runloop.sleep_ms(50)
-    
-    spin_turn = rig.drive.post(
-        Action="TurnSpin", TargetYaw="Add:-90", MaxSpeedPercent=22,
-        SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
-    )
-    await rig.drive.wait(spin_turn)
-    await runloop.sleep_ms(50)    
-
-    # approach home base
-    forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=400, TargetYaw="Keep",
-        MaxSpeedPercent=60,
-        TimeoutMs=2000,
-        StopMode="Brake"
-    )
-    await rig.drive.wait(forward_drive)
-    await runloop.sleep_ms(50)
-    return 0
-
-
 @register
-async def mission_A():
+async def mission_group_A():
     print("BioGlowMissionNames: FlipTheRock_ReachingRoots")
     print("BotLaunchOffset: Left_22cm")
     print("AttachmentCodes: ?")
     print("AttachmentsLocation: ?")
     print("Team: DAR#17423, AuraTurtles")
 
-    await flip_the_rock()
-    # await reaching_roots()
+    await mission_flip_the_rock()
+    # await mission_reaching_roots()
     return 0
 
 
@@ -224,7 +83,7 @@ async def mission_A():
 # Mission: B
 # ------------------------------------------------------------
 @register
-async def mission_B():
+async def mission_group_B():
     print("Mission B")
     print("BioGlowMissionNames: Research Platform and Tangled")
     print("BotLaunchOffset: Left_22cm")
@@ -232,8 +91,8 @@ async def mission_B():
     print("AttachmentsLocation: ?")
     print("Team: DAR#17423, AuraTurtles")
 
-    await research_platform_approach()
-    #  await research_platform_tangled_mission()
+    await mission_research_platform_approach()
+    #  await mission_research_platform_tangled_mission()
     return 0
 
 
@@ -241,7 +100,7 @@ async def mission_B():
 # Mission: C
 # ------------------------------------------------------------
 @register
-async def mission_C():
+async def mission_group_C():
     print("Mission C")
     print("BioGlowMissionNames:Exploding Seeds")
     print("BotLaunchOffset: Left_22cm")
@@ -249,7 +108,7 @@ async def mission_C():
     print("AttachmentsLocation: ?")
     print("Team: DAR#17423, AuraTurtles")
 
-    await exploding_seeds()
+    await mission_exploding_seeds()
     return 0
 
 
@@ -257,15 +116,15 @@ async def mission_C():
 # Mission: D
 # ------------------------------------------------------------
 @register
-async def mission_D():
+async def mission_group_D():
     print("Mission D")
     print("BioGlowMissionNames:Drone Survey")
     print("BotLaunchOffset: Left_22cm")
     print("AttachmentCodes: ?")
     print("AttachmentsLocation: ?")
     print("Team: DAR#17423, AuraTurtles")
-    await drone_survey()
-    await return_to_right_base()
+    await mission_drone_survey()
+    await mission_return_to_right_base()
     return 0
 
 
@@ -273,7 +132,7 @@ async def mission_D():
 # Mission: E
 # ------------------------------------------------------------
 @register
-async def mission_E():
+async def mission_group_E():
     print("Mission E")
     print("BioGlowMissionNames:Forest Elder")
     print("BotLaunchOffset: Right_30cm")
@@ -282,17 +141,17 @@ async def mission_E():
     print("Team: DAR#17423, AuraTurtles")
     print("Arms Movement Test")
 
-    await forest_elder_support_tie()
-    await forest_elder_cane()
-    await leaf_cutter_frenzy()
-    await leaf_cutter_return_home()
+    await mission_forest_elder_support_tie()
+    await mission_forest_elder_cane()
+    await mission_leaf_cutter_frenzy()
+    await mission_leaf_cutter_return_home()
     return 0
 
 # ------------------------------------------------------------
 # Mission: F
 # ------------------------------------------------------------
 @register
-async def mission_F():
+async def mission_group_F():
     print("Mission F")
     print("BioGlowMissionNames:Forest Elder Seed / Window Seed")
     print("BotLaunchOffset: Right_30cm")
@@ -392,7 +251,7 @@ async def mission_F():
 
 
 @register
-async def mission_G():
+async def mission_group_G():
     print("Mission G")
     print("BioGlowMissionNames:WindowToThePast")
     print("BotLaunchOffset: 12 boxes from right wall")
@@ -482,7 +341,7 @@ async def mission_G():
 # Mission: H
 # ------------------------------------------------------------
 @register
-async def mission_H():
+async def mission_group_H():
     print("Mission H")
     print("BioGlowMissionNames:Unassigned")
     print("BotLaunchOffset: Left_?_?")
@@ -496,7 +355,7 @@ async def mission_H():
 # Mission: I
 # ------------------------------------------------------------
 @register
-async def mission_I():
+async def mission_group_I():
     print("Unit Tests")
 
     await UnitTests()  # type: ignore
@@ -504,7 +363,152 @@ async def mission_I():
     return 0
 
 
-async def research_platform_approach():
+# ------------------------------------------------------------
+# Individual Missions
+# ------------------------------------------------------------
+
+async def mission_flip_the_rock():    
+    # Home Base
+    forward_drive = rig.drive.post(
+        Action="DriveGyroDistance", DistanceMm=100, TargetYaw="Keep",
+        MaxSpeedPercent=60,
+        TimeoutMs=2000,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(forward_drive)
+    await runloop.sleep_ms(50)
+
+    spin_turn = rig.drive.post(
+        Action="TurnSpin", TargetYaw="Add:-45", MaxSpeedPercent=22,
+        SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
+    )
+    await rig.drive.wait(spin_turn)
+    await runloop.sleep_ms(50)
+    
+    forward_drive = rig.drive.post(
+        Action="DriveGyroDistance", DistanceMm=260, TargetYaw="Keep",
+        MaxSpeedPercent=60,
+        TimeoutMs=2000,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(forward_drive)
+    await runloop.sleep_ms(50)
+
+    spin_turn = rig.drive.post(
+        Action="TurnSpin", TargetYaw="Add:45", MaxSpeedPercent=22,
+        SettleDeg=0.6, SettleMs=100, TimeoutMs=3000, StopMode="Brake"
+    )
+    await rig.drive.wait(spin_turn)
+    await runloop.sleep_ms(50)
+    
+    # Line up with Flip the rock mission
+    forward_drive = rig.drive.post(
+        Action="DriveGyroDistance", DistanceMm=170, TargetYaw="Keep",
+        MaxSpeedPercent=60,
+        TimeoutMs=2000,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(forward_drive)
+    await runloop.sleep_ms(50)
+
+    # Reverse and leave the attachment at the mission
+    reverse_drive = rig.drive.post(
+        Action="DriveGyroDistance", DistanceMm=-170, TargetYaw="Keep",
+        MaxSpeedPercent=50, MinSpeedPercent=50,
+        TimeoutMs=2000,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(reverse_drive)
+    await runloop.sleep_ms(50)
+
+
+    reverse_drive = rig.drive.post(
+        Action="DriveGyroDistance", DistanceMm=-170, TargetYaw="Keep",
+        MaxSpeedPercent=50, MinSpeedPercent=50,
+        TimeoutMs=2000,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(reverse_drive)
+    await runloop.sleep_ms(50)
+
+    return 0
+
+
+async def mission_reaching_roots():
+    spin_turn = rig.drive.post(
+        Action="TurnSpin", TargetYaw="Add:90", MaxSpeedPercent=22,
+        SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
+    )
+    await rig.drive.wait(spin_turn)
+    await runloop.sleep_ms(50)
+
+    forward_drive = rig.drive.post(
+        Action="DriveGyroDistance", DistanceMm=160, TargetYaw="Keep",
+        MaxSpeedPercent=60, MinSpeedPercent=60,
+        TimeoutMs=2000,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(forward_drive)
+    await runloop.sleep_ms(50)
+
+    spin_turn = rig.drive.post(
+        Action="TurnSpin", TargetYaw="Add:-91", MaxSpeedPercent=20, MinSpeedPercent=20,
+        SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
+    )
+    await rig.drive.wait(spin_turn)
+    await runloop.sleep_ms(50)    
+
+    # begin approach Reaching Roots mission
+    forward_drive = rig.drive.post(
+        Action="DriveGyroDistance", DistanceMm=660, TargetYaw="Keep",
+        MaxSpeedPercent=60,
+        TimeoutMs=2000,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(forward_drive)
+    await runloop.sleep_ms(50)
+
+    # Execute the mission
+    # 2. rotate arm to flip roots
+    a1 = rig.arms.post(
+        Action="ArmsSpinBy", PrimaryByDeg=-720, SecondaryByDeg=0, PrimaryGearRatio=1.8, SecondaryGearRatio=5.0,
+        MaxSpeedPercent=70, AccelDegPerSec2=900, SettleMotorDeg=1, TimeoutMs=10000, StopMode="Break"
+    )
+    await rig.arms.wait(a1)
+    await runloop.sleep_ms(300)
+
+
+    # Backup to home
+    # begin approach Reaching Roots mission
+    reverse_drive = rig.drive.post(
+        Action="DriveGyroDistance", DistanceMm=-130, TargetYaw="Keep",
+        MaxSpeedPercent=60,
+        TimeoutMs=2000,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(reverse_drive)
+    await runloop.sleep_ms(50)
+    
+    spin_turn = rig.drive.post(
+        Action="TurnSpin", TargetYaw="Add:-90", MaxSpeedPercent=22,
+        SettleDeg=0.6, SettleMs=100, TimeoutMs=4500, StopMode="Brake"
+    )
+    await rig.drive.wait(spin_turn)
+    await runloop.sleep_ms(50)    
+
+    # approach home base
+    forward_drive = rig.drive.post(
+        Action="DriveGyroDistance", DistanceMm=400, TargetYaw="Keep",
+        MaxSpeedPercent=60,
+        TimeoutMs=2000,
+        StopMode="Brake"
+    )
+    await rig.drive.wait(forward_drive)
+    await runloop.sleep_ms(50)
+    return 0
+
+
+async def mission_research_platform_approach():
     # 1. Forward drive with obstacle stop
     forward_drive = rig.drive.post(
         Action="DriveGyroDistance", DistanceMm=610.054764576,  TargetYaw="Keep",
@@ -569,7 +573,7 @@ async def research_platform_approach():
     await rig.drive.wait(forward_drive)
     await runloop.sleep_ms(50)
 
-    await research_platform_tangled_mission()
+    await mission_research_platform_tangled_mission()
     
     # 7. Turn right
     spin_turn_right = rig.drive.post(
@@ -617,7 +621,7 @@ async def research_platform_approach():
     return 0
 
 
-async def research_platform_tangled_mission():
+async def mission_research_platform_tangled_mission():
     # Secondary Arms spin to position for tangled
     secondary_arm = rig.arms.post(
         Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=180, MaxSpeedPercent=40, MinSpeedPercent=40, 
@@ -680,7 +684,7 @@ async def research_platform_tangled_mission():
     return 0
 
 
-async def exploding_seeds():
+async def mission_exploding_seeds():
     a0 = rig.arms.post(Action="ArmsCalibrateZero")
     await rig.arms.wait(a0)
 
@@ -779,7 +783,7 @@ async def exploding_seeds():
     return 0
 
 
-async def drone_survey():
+async def mission_drone_survey():
     # Forward drive
     drive_forward = rig.drive.post(
         Action="DriveGyroDistance", DistanceMm=500,  TargetYaw="Keep",
@@ -826,7 +830,7 @@ async def drone_survey():
     return 0
 
 
-async def return_to_right_base():
+async def mission_return_to_right_base():
     # Reverse gyro drive
     drive_reverse = rig.drive.post(
         Action="DriveGyroDistance", DistanceMm=-400, TargetYaw="Keep",
@@ -891,7 +895,7 @@ async def return_to_right_base():
     return 0
 
 
-async def forest_elder_support_tie():
+async def mission_forest_elder_support_tie():
     # Home Base
     # move robot position right before ring with arm locked
     forward_drive = rig.drive.post(
@@ -966,7 +970,7 @@ async def forest_elder_support_tie():
     return 0
 
 
-async def forest_elder_cane():
+async def mission_forest_elder_cane():
     # move back from the the ring
     reverse_drive = rig.drive.post(
         Action="DriveGyroDistance", DistanceMm=-50, TargetYaw="Keep", MaxSpeedPercent=70, TimeoutMs=2000, StopMode="Brake"
@@ -1005,7 +1009,7 @@ async def forest_elder_cane():
     await rig.drive.wait(forward_drive)
     await runloop.sleep_ms(50)
     
-    await humongous_fungus()
+    await mission_humongous_fungus()
     
     # turn right 90 deg
     spin_turn = rig.drive.post(
@@ -1032,7 +1036,7 @@ async def forest_elder_cane():
     await runloop.sleep_ms(100)
 
 
-async def humongous_fungus():
+async def mission_humongous_fungus():
     # disengage secondary arm down 60 degrees
     secondary_disengage = rig.arms.post(
         Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=-150, MaxSpeedPercent=40, MinSpeedPercent=40,
@@ -1064,11 +1068,10 @@ async def humongous_fungus():
     )
     await rig.arms.wait(secondary_disengage)
     await runloop.sleep_ms(50)
-    
 
 
 
-async def leaf_cutter_frenzy():
+async def mission_leaf_cutter_frenzy():
     # move reverse
     reverse_drive = rig.drive.post(
         Action="DriveGyroDistance", DistanceMm=-80, TargetYaw="Keep", MaxSpeedPercent=70, TimeoutMs=2000, StopMode="Brake"
@@ -1119,7 +1122,7 @@ async def leaf_cutter_frenzy():
     await rig.drive.wait(reverse_drive)
     await runloop.sleep_ms(10)
 
-async def leaf_cutter_return_home():
+async def mission_leaf_cutter_return_home():
     forward_drive = rig.drive.post(
         Action="DriveGyroDistance", DistanceMm=50, TargetYaw="Keep", MaxSpeedPercent=50, MinSpeedPercent=50,
         TimeoutMs=2000, StopMode="Brake"
