@@ -66,11 +66,14 @@ from hub import light_matrix
 
 @register
 async def mission_group_A():
-    print("BioGlowMissionNames: FlipTheRock_ReachingRoots")
+    print("Mission A")
+    print("BioGlowMissionNames: Research Platform and Tangled")
     print("BotLaunchOffset: Left_22cm")
+    # Tested 9/10 PASS 11/21
 
-    await mission_flip_the_rock()
-    await mission_reaching_roots()
+    await mission_research_platform_approach()
+    await mission_research_platform_tangled_mission()
+    await mission_research_platform_head_home()
     return 0
 
 # ------------------------------------------------------------
@@ -79,13 +82,11 @@ async def mission_group_A():
 @register
 async def mission_group_B():
     print("Mission B")
-    print("BioGlowMissionNames: Research Platform and Tangled")
+    print("BioGlowMissionNames: FlipTheRock_ReachingRoots")
     print("BotLaunchOffset: Left_22cm")
-    # Tested 9/10 PASS 11/21
 
-    await mission_research_platform_approach()
-    await mission_research_platform_tangled_mission()
-    await mission_research_platform_head_home()
+    await mission_flip_the_rock()
+    await mission_reaching_roots()
     return 0
 
 
@@ -147,15 +148,11 @@ async def mission_group_F():
 # ------------------------------------------------------------
 # Mission: G
 # ------------------------------------------------------------
-
-
-
 @register
 async def mission_group_G():
     print("Mission G")
     print("BioGlowMissionNames:Unassigned")
     return 0
-
 
 # ------------------------------------------------------------
 # Mission: H
@@ -166,7 +163,6 @@ async def mission_group_H():
     print("BioGlowMissionNames:Unassigned")
     return 0
 
-
 # ------------------------------------------------------------
 # Mission: I
 # ------------------------------------------------------------
@@ -175,7 +171,6 @@ async def mission_group_I():
     print("Unit Tests")
     await UnitTests()  # type: ignore    
     return 0
-
 
 # ------------------------------------------------------------
 # Individual Missions
