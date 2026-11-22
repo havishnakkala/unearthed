@@ -276,7 +276,7 @@ class DriveBot:
 
     def _stallEnabled(self):
         stall = self._stateArgs.get("Stall", {})
-        return bool(stall.get("Enable", True))
+        return bool(stall.get("Enable", False))
 
     def _stallCheckDistance(self, commandedSpeedDegPerSec):
         """
