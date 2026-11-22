@@ -5,13 +5,13 @@
 1. Open `missions.py`.
 2. Find the **MISSIONS** section.
 3. Add your mission with the other mission functions.
-4. Give it a name that is not already being used, such as `mission_D`.
+4. Give it a name that is not already being used, such as `mission_group_D`.
 
 Every mission starts like this:
 
 ```python
 @register
-async def mission_D():
+async def mission_group_D():
     # Your robot steps go here.
 ```
 
@@ -25,7 +25,7 @@ what to do. The `await` line waits for that action to finish.
 
 ```python
 @register
-async def mission_D():
+async def mission_group_D():
     # Drive forward 30 cm. 300 mm = 30 cm.
     move = rig.drive.post(
         Action="DriveGyroDistance",
@@ -61,7 +61,7 @@ turn left instead of right.
 
 ```python
 @register
-async def mission_E():
+async def mission_group_E():
     # Move the primary arm 90 degrees. Keep the secondary arm still.
     arm = rig.arms.post(
         Action="ArmsSpinBy",
@@ -86,7 +86,7 @@ for a fixed cruise speed.
 
 ```python
 @register
-async def mission_F():
+async def mission_group_F():
     # Drive to the mission model.
     move = rig.drive.post(
         Action="DriveGyroDistance",
@@ -122,7 +122,7 @@ lines. The robot will drive while its arm moves.
 
 ```python
 @register
-async def mission_G():
+async def mission_group_G():
     # Start driving, but do not wait yet.
     move = rig.drive.post(
         Action="DriveGyroDistance",
