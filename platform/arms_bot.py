@@ -183,7 +183,7 @@ class ArmBot:
     def _stallCheck(self, primaryCommand, secondaryCommand):
         """Return a precise terminal stall result, or None."""
         stall = self._stateArgs.get("Stall", {})
-        if not bool(stall.get("Enable", True)):
+        if not bool(stall.get("Enable", False)):
             return None
         if elapsedMs(self._stateStartMs) < int(stall.get("StartupGraceMs", 0)):
             self._lastStallCheckMs = nowMs()
@@ -367,6 +367,13 @@ class ArmBot:
             speed = min(max(speed, minSpeed), stoppingSpeed)
         return speed if error >= 0 else -speed
 
+    def _armMoveDone(self, error, inputDeg, settleDeg):
+        if self._stateName != "ArmsSpinBy" or inputDeg == 0:
+            return abs(error) <= settleDeg
+        if inputDeg > 0:
+            return error <= settleDeg
+        return error >= -settleDeg
+
     def _tickArmsSpin(self):
         if elapsedMs(self._stateStartMs) > int(self._stateArgs.get("TimeoutMs", 2500)):
             self._finishAction("Timeout")
@@ -378,8 +385,12 @@ class ArmBot:
         settleDeg = float(self._stateArgs.get("SettleMotorDeg", 3))
         primaryError = self._stateArgs["_PrimaryTargetMotorDeg"] - self._motorPos(self.primaryArmPort)
         secondaryError = self._stateArgs["_SecondaryTargetMotorDeg"] - self._motorPos(self.secondaryArmPort)
-        primaryDone = abs(primaryError) <= settleDeg
-        secondaryDone = abs(secondaryError) <= settleDeg
+        primaryDone = self._armMoveDone(
+            primaryError, self._stateArgs["_PrimaryInputDeg"], settleDeg
+        )
+        secondaryDone = self._armMoveDone(
+            secondaryError, self._stateArgs["_SecondaryInputDeg"], settleDeg
+        )
         if primaryDone and secondaryDone:
             self._finishAction("Done")
             return

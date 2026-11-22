@@ -42,7 +42,7 @@ The useful shared options are:
 | `TimeoutMs` | Safety time limit in milliseconds. | `2500` | `3000` for small moves; more for rotations |
 | `StopMode` | What happens after the move: `Coast`, `Brake`, or `Hold`. | `Brake` | `Hold` for attachments |
 | `SettleMotorDeg` | How close the motor must be to count as finished. | `3` | `3` |
-| `Stall` | Optional check for an attachment that is stuck. | Enabled | See the example below. |
+| `Stall` | Optional check for an attachment that is stuck. | Disabled | See the example below. |
 | `PrimaryGearRatio` / `SecondaryGearRatio` | Practical ratio override for this action. | The configured theoretical ratio | Measured attachment ratio |
 
 ## Spin to a Position: `ArmsSpinTo`
@@ -203,8 +203,8 @@ A **stall** means the program is commanding the arm to move, but its encoder
 angle barely changes. This usually means that the attachment hit a model,
 gears are binding, a wire is caught, or the motor is disconnected.
 
-Arm moves have stall detection enabled by default. Configure it with the
-`Stall` dictionary:
+Arm moves have stall detection disabled by default. Enable it for an action
+with the `Stall` dictionary:
 
 ```python
 Stall={
@@ -217,7 +217,7 @@ Stall={
 
 | Setting | Meaning |
 | --- | --- |
-| `Enable` | Turns stall detection on or off. Keep it on for normal missions. |
+| `Enable` | Turns stall detection on or off. Enable it when early jam detection is needed. |
 | `CheckEveryMs` | How often the program checks for encoder movement. |
 | `MinProgressDeg` | Minimum motor-encoder movement required during one check interval. |
 | `MinCommandDegPerSec` | The motor must be commanded at least this fast before the program can call it stalled. This avoids false stalls while gently settling at a target. |

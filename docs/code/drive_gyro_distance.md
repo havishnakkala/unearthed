@@ -41,6 +41,11 @@ await runloop.sleep_ms(300)
 | `MaxDurationMs` | Optional hard limit for the whole action; `0` (default) disables it. |
 | `StopMode` | How the wheels stop at the end. `Brake` is usually best. |
 | `ObstacleStop` | Optional front-distance-sensor stop. See [Distance-Sensor Smooth Stop](distance_sensor.md). |
+| `Stall` | Optional wheel-stall check. Disabled by default; use `{"Enable": True}` to enable it. |
+
+Wheel stall detection is disabled by default for distance drives and turns.
+`WallSquareUp` also requires `Stall={"Enable": True}` when
+`UseStallToDetectWall=True` is used to detect contact with the wall.
 
 ## What Happens Inside
 
