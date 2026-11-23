@@ -14,7 +14,7 @@ try:
 except NameError:
     from platform.robot_config import *
 from platform.unit_tests import * 
-# missions.py registers the missions before loading the robot application.
+# <xxx>_missions.py registers missions before loading the robot application.
 
 # ------------------------------------------------------------
 # EVENT HANDLERS

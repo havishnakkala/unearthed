@@ -13,7 +13,7 @@ left tire to the center of the right tire; it remains `96 mm` for now.
 ## How to Use the Test Menu
 
 1. Start mission `I`. For direct test boot, temporarily set
-  `default_mission = 'I'` in `missions.py`.
+  `default_mission = 'I'` in `bioglow_missions.py`.
 2. Tap LEFT or RIGHT to pick a test.
 3. Hold either button to run the selected test.
 4. Watch the robot.

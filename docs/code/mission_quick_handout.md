@@ -2,7 +2,7 @@
 
 ## Where Do I Add My Mission?
 
-1. Open `missions.py`.
+1. Open `bioglow_missions.py`.
 2. Find the **MISSIONS** section.
 3. Add your mission with the other mission functions.
 4. Give it a name that is not already being used, such as `mission_group_D`.
@@ -148,6 +148,6 @@ async def mission_group_G():
 Start only one drive action and one arm action together. Test at a slow speed
 first and make sure the moving arm cannot hit the mat, robot, or mission model.
 
-Start by copying one example into `missions.py`. Change one number at a time,
+Start by copying one example into `bioglow_missions.py`. Change one number at a time,
 run the mission, and watch what the robot does. Keep hands, hair, and wires
 away from moving wheels and arms.
