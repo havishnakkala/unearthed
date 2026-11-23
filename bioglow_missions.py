@@ -2,10 +2,6 @@
 
 default_mission = 'A'    # can be 'A', 'B', ... or -1 for auto
 
-# from ast import Add
-
-# from os import sync
-
 from platform.testcode import *
 from platform.missions_mgr import *
 
