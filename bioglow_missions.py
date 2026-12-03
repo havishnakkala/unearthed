@@ -271,7 +271,7 @@ async def mission_reaching_roots():
 
     # head home base
     reverse_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=-130, TargetYaw="Keep", MaxSpeedPercent=60,
+        Action="DriveGyroDistance", DistanceMm=-90, TargetYaw="Keep", MaxSpeedPercent=60,
         TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(reverse_drive)
@@ -320,7 +320,7 @@ async def mission_research_platform_approach():
     
     # 3. Forward drive
     forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=260,  TargetYaw="Keep",
+        Action="DriveGyroDistance", DistanceMm=256,  TargetYaw="Keep",
         MaxSpeedPercent=75, YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake",
     )
     await rig.drive.wait(forward_drive)
@@ -396,20 +396,36 @@ async def mission_research_platform_tangled_mission():
     await rig.arms.wait(lift_primary_arm)
     await runloop.sleep_ms(40)
 
+    for i in range (6):  
+        shake_f = rig.drive.post(
+            Action="DriveGyroDistance", DistanceMm=8,  TargetYaw="Keep",
+            MaxSpeedPercent=50, MinSpeedPercent=30, YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Hold"
+        )
+        await rig.drive.wait(shake_f)
+        await runloop.sleep_ms(20)  
+    
+        shake_b = rig.drive.post(
+            Action="DriveGyroDistance", DistanceMm=-8,  TargetYaw="Keep",
+            MaxSpeedPercent=50, MinSpeedPercent=30, YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Hold"
+        )
+        await rig.drive.wait(shake_b)
+        await runloop.sleep_ms(20) 
+
+
     # Lower primary arm and release the research platform
     lower_primary_arm = rig.arms.post(
         Action="ArmsSpinBy", PrimaryByDeg=480, SecondaryByDeg=0, MaxSpeedPercent=30, TimeoutMs=10000, StopMode="Brake"
     )
     await rig.arms.wait(lower_primary_arm)
-    await runloop.sleep_ms(50)
+    await runloop.sleep_ms(40)
 
     # reverse drive, away from the research lab
     reverse_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=-110,  TargetYaw="Keep",
+        Action="DriveGyroDistance", DistanceMm=-113,  TargetYaw="Keep",
         MaxSpeedPercent=70, YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake"
     )
     await rig.drive.wait(reverse_drive)
-    await runloop.sleep_ms(50)
+    await runloop.sleep_ms(40)
     return 0
 
 
