@@ -815,7 +815,7 @@ async def mission_forest_elder_cane():
     # disengage secondary arm down 60 degrees
     secondary_drop = rig.arms.post(
         Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=-180, MaxSpeedPercent=60,
-        PrimaryGearRatio=1.8, TimeoutMs=5000,  StopMode="Brake",
+        PrimaryGearRatio=1.8, TimeoutMs=2000,  StopMode="Brake",
     )
     await rig.arms.wait(secondary_drop)
     await runloop.sleep_ms(40)
@@ -831,7 +831,7 @@ async def mission_forest_elder_cane():
     # engage secondary arm to lift the object
     secondary_engage = rig.arms.post(
         Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=90, MaxSpeedPercent=100, 
-        PrimaryGearRatio=1.8, TimeoutMs=6000,  StopMode="Brake"
+        PrimaryGearRatio=1.8, TimeoutMs=2000,  StopMode="Brake"
     )
     await rig.arms.wait(secondary_engage)
     await runloop.sleep_ms(100)
@@ -839,7 +839,7 @@ async def mission_forest_elder_cane():
    # Lower secondary arm to not get stuck on leaves
     secondary_engage = rig.arms.post(
         Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=-25, MaxSpeedPercent=100, 
-        PrimaryGearRatio=1.8, TimeoutMs=6000,  StopMode="Brake"
+        PrimaryGearRatio=1.8, TimeoutMs=2000,  StopMode="Brake"
     )
     await rig.arms.wait(secondary_engage)
     await runloop.sleep_ms(100)
@@ -863,7 +863,7 @@ async def mission_leaf_cutter_frenzy():
    # Raise secondary arm back up to get out of way for upcoming missions
     secondary_engage = rig.arms.post(
         Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=25, MaxSpeedPercent=100, 
-        PrimaryGearRatio=1.8, TimeoutMs=6000,  StopMode="Brake"
+        PrimaryGearRatio=1.8, TimeoutMs=2000,  StopMode="Brake"
     )
     await rig.arms.wait(secondary_engage)
     await rig.drive.wait(spin_turn)
@@ -974,8 +974,14 @@ async def mission_humongous_fungus():
 
     # engage secondary arm to lift the object
     secondary_engage = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=200, MaxSpeedPercent=100, MinSpeedPercent=95, AccelDegPerSec2=10000,
-        PrimaryGearRatio=1.8, TimeoutMs=10000,  StopMode="Brake"
+        Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=100, MaxSpeedPercent=100, MinSpeedPercent=95, AccelDegPerSec2=10000,
+        PrimaryGearRatio=1.8, TimeoutMs=1000,  StopMode="Brake"
+    )
+    
+    # lower secondary arm so it is clear of the object
+    secondary_engage = rig.arms.post(
+        Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=-100, MaxSpeedPercent=100, MinSpeedPercent=95, AccelDegPerSec2=10000,
+        PrimaryGearRatio=1.8, TimeoutMs=1000,  StopMode="Brake"
     )
     await rig.arms.wait(secondary_engage)
     await runloop.sleep_ms(40)    
