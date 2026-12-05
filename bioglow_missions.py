@@ -1,6 +1,6 @@
 # LEGO slot:0 autostart
 
-default_mission = 'C'    # can be 'A', 'B', ... or -1 for auto
+default_mission = 'B'    # can be 'A', 'B', 'C' ... or -1 for auto
 
 from platform.testcode import *
 from platform.missions_mgr import *
@@ -235,7 +235,7 @@ async def mission_reaching_roots(skip=False):
         # Reverse and leave the attachment at the mission
         reverse_drive = rig.drive.post(
             Action="DriveGyroDistance", DistanceMm=-400, TargetYaw="Keep",
-            MaxSpeedPercent=80, TimeoutMs=2000, StopMode="Hold"
+            MaxSpeedPercent=100, MinSpeedPercent=90, TimeoutMs=2000, StopMode="Hold"
         )
         await rig.drive.wait(reverse_drive)
         await runloop.sleep_ms(40)
@@ -508,44 +508,60 @@ async def mission_exploding_seeds():
         TimeoutMs=4000,  StopMode="Brake"
     )
     drive_forward = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=270, TargetYaw="Keep", MaxSpeedPercent=75,
+        Action="DriveGyroDistance", DistanceMm=277, TargetYaw="Keep", MaxSpeedPercent=75,
         YawKp=1.2, YawKd=0.15, TimeoutMs=2000, StopMode="Brake",
     )
     await rig.arms.wait(primary_drop)
     await rig.drive.wait(drive_forward)
     await runloop.sleep_ms(40)
 
+    # # raise arm up
+    # primary_lift = rig.arms.post(
+    #     Action="ArmsSpinBy", PrimaryByDeg=-73, SecondaryByDeg=0, MaxSpeedPercent=30, 
+    #     TimeoutMs=4000,  StopMode="Brake"
+    # )
+    # await rig.arms.wait(primary_lift)
+    # await runloop.sleep_ms(40)
+    
     # raise arm up
     primary_lift = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=-73, SecondaryByDeg=0, MaxSpeedPercent=30, 
-        TimeoutMs=4000,  StopMode="Brake"
+        Action="ArmsSpinBy", PrimaryByDeg=-50, SecondaryByDeg=0, MaxSpeedPercent=30, 
+        TimeoutMs=2000,  StopMode="Brake"
     )
     await rig.arms.wait(primary_lift)
     await runloop.sleep_ms(40)
 
+    # raise arm up
+    primary_lift = rig.arms.post(
+        Action="ArmsSpinBy", PrimaryByDeg=-25, SecondaryByDeg=0, MaxSpeedPercent=10, 
+        TimeoutMs=2000,  StopMode="Brake"
+    )
+    
     # Reverse gyro drive
     drive_reverse = rig.drive.post(
         Action="DriveGyroDistance",
-        DistanceMm=-290, TargetYaw="Keep", MaxSpeedPercent=50, YawKp=1.2, YawKd=0.15,
+        DistanceMm=-10, TargetYaw="Keep", MaxSpeedPercent=10, YawKp=1.2, YawKd=0.15,
         TimeoutMs=2000, StopMode="Brake",
+    )
+    await rig.arms.wait(primary_lift)
+    await rig.drive.wait(drive_reverse)
+    await runloop.sleep_ms(40)
+    
+    # Reverse gyro drive
+    drive_reverse = rig.drive.post(
+        Action="DriveGyroDistance",
+        DistanceMm=-280, TargetYaw="Keep", MaxSpeedPercent=50, YawKp=1.2, YawKd=0.15,
+        TimeoutMs=2000, StopMode="BBrake 1",
     )
     await rig.drive.wait(drive_reverse)
     await runloop.sleep_ms(40)
 
-    if False: # Perform pivot turn instead of spin turn
-        pivot_turn = rig.drive.post(
-            Action="TurnPivot", Side="Left", TargetYaw=41, TurnKp=0.70, TurnKd=0.03,
-            MaxSpeedPercent=24, SettleDeg=0.8, SettleMs=200, TimeoutMs=7000, StopMode="Brake"
-        )
-        await rig.drive.wait(pivot_turn)
-        await runloop.sleep_ms(40)
-    else:
-        spin_turn = rig.drive.post(
-            Action="TurnSpin", TargetYaw="Add:44",
-            MaxSpeedPercent=25, SettleDeg=0.6, SettleMs=150,TimeoutMs=5000, StopMode="Brake"
-        )
-        await rig.drive.wait(spin_turn)
-        await runloop.sleep_ms(50)
+    spin_turn = rig.drive.post(
+        Action="TurnSpin", TargetYaw="Add:44",
+        MaxSpeedPercent=25, SettleDeg=0.6, SettleMs=150,TimeoutMs=5000, StopMode="Brake"
+    )
+    await rig.drive.wait(spin_turn)
+    await runloop.sleep_ms(50)
 
     return 0
 
@@ -553,33 +569,40 @@ async def mission_exploding_seeds():
 Drone Survey Mission
 '''
 async def mission_drone_survey():
+    # raise arm up
+    primary_lift = rig.arms.post(
+        Action="ArmsSpinBy", PrimaryByDeg=-73, SecondaryByDeg=0, MaxSpeedPercent=30, 
+        TimeoutMs=4000,  StopMode="Brake"
+    )
+
     # Forward drive
     drive_forward = rig.drive.post(
         Action="DriveGyroDistance", DistanceMm=550,  TargetYaw="Keep",
         MaxSpeedPercent=50, YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake",
     )
+    await rig.arms.wait(primary_lift)
     await rig.drive.wait(drive_forward) 
-    await runloop.sleep_ms(40)
+    await runloop.sleep_ms(30)
 
 
     # reverse drive
     drive_backward = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=-50,  TargetYaw="Keep",
+        Action="DriveGyroDistance", DistanceMm=-67,  TargetYaw="Keep",
         MaxSpeedPercent=80, MinSpeedPercent=60, YawKp=1.2, YawKd=0.15,  TimeoutMs=1000,  StopMode="Brake",
     )
     await rig.drive.wait(drive_backward)
-    await runloop.sleep_ms(40)
+    await runloop.sleep_ms(30)
     
     pivot_turn_left = rig.drive.post(
         Action="TurnPivot", Side="Left", TargetYaw="Add:-90", TurnKp=0.70, TurnKd=0.03,
         MaxSpeedPercent=15, SettleDeg=1, SettleMs=150, TimeoutMs=9000, StopMode="Brake"
     )
     await rig.drive.wait(pivot_turn_left)
-    await runloop.sleep_ms(40)
+    await runloop.sleep_ms(30)
     
     # Forward drive
     drive_forward = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=100,  TargetYaw="Keep",
+        Action="DriveGyroDistance", DistanceMm=140,  TargetYaw="Keep",
         MaxSpeedPercent=50, YawKp=1.2, YawKd=0.15,  TimeoutMs=2000,  StopMode="Brake",
     )
     await rig.drive.wait(drive_forward) 
