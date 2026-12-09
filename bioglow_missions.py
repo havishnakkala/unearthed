@@ -523,7 +523,7 @@ async def mission_exploding_seeds():
 
     # raise arm up
     primary_lift = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=-25, SecondaryByDeg=0, MaxSpeedPercent=10, 
+       Action="ArmsSpinBy", PrimaryByDeg=-25, SecondaryByDeg=0, MaxSpeedPercent=10, 
         TimeoutMs=2000,  StopMode="Brake"
     )
     
@@ -961,7 +961,7 @@ async def mission_humongous_fungus():
         PrimaryGearRatio=1.8, TimeoutMs=5000,  StopMode="Brake"
     )
     forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=120, TargetYaw="Keep", MaxSpeedPercent=70, TimeoutMs=2000, StopMode="Brake"
+        Action="DriveGyroDistance", DistanceMm=110, TargetYaw="Keep", MaxSpeedPercent=70, TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(forward_drive)
     await rig.arms.wait(secondary_disengage)
@@ -969,13 +969,13 @@ async def mission_humongous_fungus():
 
     # engage secondary arm to lift the object
     secondary_engage = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=100, MaxSpeedPercent=100, MinSpeedPercent=95, AccelDegPerSec2=10000,
+        Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=130, MaxSpeedPercent=100, MinSpeedPercent=98,
         PrimaryGearRatio=1.8, TimeoutMs=1000,  StopMode="Brake"
     )
     
     # lower secondary arm so it is clear of the object
     secondary_engage = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=-100, MaxSpeedPercent=100, MinSpeedPercent=95, AccelDegPerSec2=10000,
+        Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=-130, MaxSpeedPercent=100, MinSpeedPercent=95, AccelDegPerSec2=10000,
         PrimaryGearRatio=1.8, TimeoutMs=1000,  StopMode="Brake"
     )
     await rig.arms.wait(secondary_engage)
