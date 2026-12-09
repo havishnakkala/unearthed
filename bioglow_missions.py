@@ -961,7 +961,7 @@ async def mission_humongous_fungus():
         PrimaryGearRatio=1.8, TimeoutMs=5000,  StopMode="Brake"
     )
     forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=110, TargetYaw="Keep", MaxSpeedPercent=70, TimeoutMs=2000, StopMode="Brake"
+        Action="DriveGyroDistance", DistanceMm=120, TargetYaw="Keep", MaxSpeedPercent=70, TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(forward_drive)
     await rig.arms.wait(secondary_disengage)
