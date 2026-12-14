@@ -7,7 +7,7 @@ Think of the robot like a small team:
 ```text
 main.py starts the robot
 RobotRig builds the robot parts
-missions.py asks for actions
+bioglow_missions.py asks for actions
 DriveBot moves the wheels
 ArmBot moves the arms
 SensorHub reads sensors
@@ -17,7 +17,7 @@ logger.py prints useful messages
 ## Big Picture
 
 ```text
-missions.py
+bioglow_missions.py
    |
    v
 post an action
@@ -40,8 +40,8 @@ the helper classes.
 | `runloop_app.py` | Performs startup, builds the robot rig, and starts the background tasks. |
 | `robot_config.py` | Stores ports, geometry, sensor calibration, motion tuning, and software version. |
 | `robot_rig.py` | Builds `DriveBot`, `ArmBot`, and `SensorHub` from config. |
-| `missions.py` | Holds the real robot missions. |
-| `unit_tests.py` | Holds small test missions. |
+| `bioglow_missions.py` | Holds the real robot missions and is the SPIKE upload entrypoint. |
+| `platform/unit_tests.py` | Holds small test missions. |
 | `drive_bot.py` | Runs wheel actions like drive, turn, square-up, and line follow. |
 | `arms_bot.py` | Runs arm actions. |
 | `sensors.py` | Keeps sensor values fresh. |
@@ -102,8 +102,8 @@ await rig.drive.wait(d1)
 
 | Goal | Edit |
 | --- | --- |
-| Change a mission path | `missions.py` |
-| Change test order or test examples | `unit_tests.py` |
+| Change a mission path | `bioglow_missions.py` |
+| Change test order or test examples | `platform/unit_tests.py` |
 | Change the default mission | `main.py` |
 | Change ports, calibration, geometry, or shared tuning | `robot_config.py` |
 | Change driving or turning behavior | `drive_bot.py` |

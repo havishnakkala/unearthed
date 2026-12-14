@@ -14,7 +14,7 @@ try:
 except NameError:
     from platform.robot_config import *
 from platform.unit_tests import * 
-# missions.py registers the missions before loading the robot application.
+# bioglow_missions.py registers missions.
 
 # ------------------------------------------------------------
 # EVENT HANDLERS

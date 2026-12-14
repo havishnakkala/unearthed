@@ -87,7 +87,7 @@ encoder sampling, and stall diagnostics.
 - [x] Add regression tests for straight, spin, pivot, wall square, line join,
   and line follow commands.
 
-The regression tests exist in `unit_tests.py`; this item records test coverage,
+The regression tests exist in `platform/unit_tests.py`; this item records test coverage,
 not successful physical validation of every action.
 
 ### Wall-square follow-up

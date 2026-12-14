@@ -11,7 +11,7 @@ DriveBot and ArmBot run the motors.
 
 ## Where Missions Live
 
-Write mission steps in `missions.py`.
+Write mission steps in `bioglow_missions.py` and upload that file to the SPIKE hub.
 
 Use:
 
