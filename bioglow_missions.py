@@ -1,6 +1,6 @@
 # LEGO slot:0 autostart
 
-default_mission = 'A'    # can be 'A', 'B', 'C' ... or -1 for auto
+default_mission = 'E'    # can be 'A', 'B', 'C' ... or -1 for auto
 
 from platform.testcode import *
 from platform.missions_mgr import *
@@ -126,19 +126,29 @@ async def mission_group_D():
 # ------------------------------------------------------------
 # Mission: E
 # ------------------------------------------------------------
-# @register
-# async def mission_group_E():
-#     print("Mission E")
-#     print("BioGlowMissionNames:Forest Elder")
-#     print("BotLaunchOffset: Right_28cm")
+@register
+async def mission_group_E():
+    print("Mission E")
+    print("BioGlowMissionNames:Forest Elder")
+    print("BotLaunchOffset: Right_28cm")
 
-#     await mission_forest_elder_support_tie()
-#     await mission_forest_elder_cane()
-#     await mission_leaf_cutter_frenzy()
-#     await mission_window2past_rootcover()
-#     await mission_humongous_fungus()
+    # rotate arm to flip roots
+    rotate_primary = rig.arms.post(
+        Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=-180,
+        MaxSpeedPercent=100, MinSpeedPercent=75, TimeoutMs=2000, StopMode="Break"
+    )
+    await rig.arms.wait(rotate_primary)
+    await runloop.sleep_ms(20)
 
-#     return 0
+    # rotate arm to flip roots
+    rotate_primary = rig.arms.post(
+        Action="ArmsSpinBy", PrimaryByDeg=0, SecondaryByDeg=180,
+        MaxSpeedPercent=100, MinSpeedPercent=75, TimeoutMs=2000, StopMode="Break"
+    )
+    await rig.arms.wait(rotate_primary)
+    await runloop.sleep_ms(20)
+
+    return 0
 
 # ------------------------------------------------------------
 # Mission: F
@@ -681,11 +691,11 @@ async def mission_forest_elder_support_tie():
     # move robot position right before ring with arm locked
     forward_drive = rig.drive.post(
         Action="DriveGyroDistance", DistanceMm=420, TargetYaw="Keep",
-        MaxSpeedPercent=70, TimeoutMs=2000, StopMode="Brake"
+        MaxSpeedPercent=75, MinSpeedPercent=50, TimeoutMs=2000, StopMode="Brake"
     )
     position_arms = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=-170, SecondaryByDeg=150, MaxSpeedPercent=80,
-        PrimaryGearRatio=1.8, TimeoutMs=10000,  StopMode="Brake"
+        Action="ArmsSpinBy", PrimaryByDeg=-170, SecondaryByDeg=180, 
+        MaxSpeedPercent=100, MinSpeedPercent=75, TimeoutMs=3000,  StopMode="Brake"
     )
     await rig.arms.wait(position_arms)
     await rig.drive.wait(forward_drive)
@@ -693,12 +703,13 @@ async def mission_forest_elder_support_tie():
 
     # release primary arm
     primary_release = rig.arms.post(
-        Action="ArmsSpinBy", PrimaryByDeg=170, SecondaryByDeg=0, MaxSpeedPercent=100, MinSpeedPercent=100,
+        Action="ArmsSpinBy", PrimaryByDeg=170, SecondaryByDeg=0, MaxSpeedPercent=100, MinSpeedPercent=75,
         PrimaryGearRatio=1.8, TimeoutMs=10000,  StopMode="Brake"
     )    
     # angle of approach to the ring
     spin_turn = rig.drive.post(
-        Action="TurnSpin", TargetYaw="Add:4", MaxSpeedPercent=20, SettleDeg=0.6, SettleMs=100, TimeoutMs=1000, StopMode="Brake"
+        Action="TurnSpin", TargetYaw="Add:4", MaxSpeedPercent=20, SettleDeg=0.6, SettleMs=100, 
+        TimeoutMs=1000, StopMode="Brake"
     )
     await rig.arms.wait(primary_release)
     await rig.drive.wait(spin_turn)
@@ -706,7 +717,8 @@ async def mission_forest_elder_support_tie():
 
     # approach the ring
     forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=90, TargetYaw="Keep", MaxSpeedPercent=50, TimeoutMs=2000, StopMode="Brake"
+        Action="DriveGyroDistance", DistanceMm=90, TargetYaw="Keep", MaxSpeedPercent=75, MinSpeedPercent=50, 
+        TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(forward_drive)
     await runloop.sleep_ms(30)
@@ -721,7 +733,8 @@ async def mission_forest_elder_support_tie():
     
     # move back from the the ring
     reverse_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=-150, TargetYaw="Keep", MaxSpeedPercent=50, TimeoutMs=2000, StopMode="Brake"
+        Action="DriveGyroDistance", DistanceMm=-150, TargetYaw="Keep", MaxSpeedPercent=50, MinSpeedPercent=25, 
+        TimeoutMs=2000, StopMode="Brake"
     )
     # release primary arm simultaneously
     primary_release = rig.arms.post(
@@ -754,21 +767,24 @@ Mission: Forest Elder Cane, Objective: Lift the cane
 async def mission_forest_elder_cane():
     # move back from the the ring
     reverse_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=-50, TargetYaw="Keep", MaxSpeedPercent=70, TimeoutMs=2000, StopMode="Brake"
+        Action="DriveGyroDistance", DistanceMm=-50, TargetYaw="Keep", MaxSpeedPercent=75, MaxSpeedPercent=50, 
+        TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(reverse_drive)
     await runloop.sleep_ms(30)
 
     # turn left
     spin_turn = rig.drive.post(
-        Action="TurnSpin", TargetYaw="Add:-45", MaxSpeedPercent=25, SettleDeg=1, SettleMs=100, TimeoutMs=6000, StopMode="Brake"
+        Action="TurnSpin", TargetYaw="Add:-45", MaxSpeedPercent=25, SettleDeg=1, SettleMs=100, 
+        TimeoutMs=6000, StopMode="Brake"
     )
     await rig.drive.wait(spin_turn)
     await runloop.sleep_ms(30)
 
     # move side
     forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=170, TargetYaw="Keep", MaxSpeedPercent=60, TimeoutMs=2000, StopMode="Brake"
+        Action="DriveGyroDistance", DistanceMm=170, TargetYaw="Keep", MaxSpeedPercent=75, MinSpeedPercent=40,
+        TimeoutMs=2000, StopMode="Brake"
     )
     position_arms = rig.arms.post(
         Action="ArmsSpinBy", PrimaryByDeg=-170, SecondaryByDeg=0, MaxSpeedPercent=80,
@@ -788,7 +804,7 @@ async def mission_forest_elder_cane():
 
     # move forward
     forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=200, TargetYaw="Keep", MaxSpeedPercent=70, 
+        Action="DriveGyroDistance", DistanceMm=200, TargetYaw="Keep", MaxSpeedPercent=70, MinSpeedPercent=50,
         TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(forward_drive)
@@ -815,7 +831,8 @@ async def mission_forest_elder_cane():
 
     # move forward
     forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=100, TargetYaw="Keep", MaxSpeedPercent=70, TimeoutMs=2000, StopMode="Brake"
+        Action="DriveGyroDistance", DistanceMm=100, TargetYaw="Keep", MaxSpeedPercent=75, MinSpeedPercent=50, 
+        TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(forward_drive)
     await runloop.sleep_ms(30)
@@ -843,7 +860,7 @@ Mission: Leaf Cutter Frenzy, Objective: Navigate and leaf cutter frenzy and push
 async def mission_leaf_cutter_frenzy():
     # move reverse
     reverse_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=-80, TargetYaw="Keep", MaxSpeedPercent=70, 
+        Action="DriveGyroDistance", DistanceMm=-80, TargetYaw="Keep", MaxSpeedPercent=75, MinSpeedPercent=50,
         TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(reverse_drive)
@@ -865,21 +882,23 @@ async def mission_leaf_cutter_frenzy():
     
     # drive reverse
     reverse_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=-100, TargetYaw="Keep", MaxSpeedPercent=70, 
+        Action="DriveGyroDistance", DistanceMm=-100, TargetYaw="Keep", MaxSpeedPercent=75, MinSpeedPercent=50, 
         TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(reverse_drive)
     await runloop.sleep_ms(40)
 
     spin_turn = rig.drive.post(
-        Action="TurnSpin", TargetYaw="Add:-115", MaxSpeedPercent=25, SettleDeg=0.6, SettleMs=150, TimeoutMs=5000, StopMode="Brake"
+        Action="TurnSpin", TargetYaw="Add:-115", MaxSpeedPercent=25, SettleDeg=0.6, SettleMs=150, 
+        TimeoutMs=5000, StopMode="Brake"
     )
     await rig.drive.wait(spin_turn)
     await runloop.sleep_ms(40)
     
     # move forward 
     forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=300, TargetYaw="Keep", MaxSpeedPercent=60, TimeoutMs=2000, StopMode="Brake"
+        Action="DriveGyroDistance", DistanceMm=300, TargetYaw="Keep", MaxSpeedPercent=75, MinSpeedPercent=50,
+        TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(forward_drive)
     await runloop.sleep_ms(40)
@@ -909,20 +928,23 @@ Mission: Push down the window2past rootcover
 '''
 async def mission_window2past_rootcover():
     forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=60, TargetYaw="Keep", MaxSpeedPercent=60, TimeoutMs=2000, StopMode="Brake"
+        Action="DriveGyroDistance", DistanceMm=60, TargetYaw="Keep", MaxSpeedPercent=75, MinSpeedPercent=50, 
+        TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(forward_drive)
     await runloop.sleep_ms(40)
 
     #turn right
     spin_turn = rig.drive.post(
-        Action="TurnSpin", TargetYaw="Add:-95", MaxSpeedPercent=30, SettleDeg=0.6, SettleMs=150, TimeoutMs=4500, StopMode="Brake"
+        Action="TurnSpin", TargetYaw="Add:-95", MaxSpeedPercent=30, SettleDeg=0.6, SettleMs=150, 
+        TimeoutMs=4500, StopMode="Brake"
     )
     await rig.drive.wait(spin_turn)
     await runloop.sleep_ms(40)
 
     forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=215, TargetYaw="Keep", MaxSpeedPercent=80, TimeoutMs=2000, StopMode="Brake"
+        Action="DriveGyroDistance", DistanceMm=215, TargetYaw="Keep", MaxSpeedPercent=80, MinSpeedPercent=50, 
+        TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(forward_drive)
     await runloop.sleep_ms(40)
@@ -950,7 +972,8 @@ async def mission_humongous_fungus():
     await runloop.sleep_ms(40)
 
     reverse_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=-190, TargetYaw="Keep", MaxSpeedPercent=80, TimeoutMs=1000, StopMode="Brake"
+        Action="DriveGyroDistance", DistanceMm=-190, TargetYaw="Keep", MaxSpeedPercent=80, MinSpeedPercent=50, 
+        TimeoutMs=1000, StopMode="Brake"
     )
     await rig.drive.wait(reverse_drive)
     await runloop.sleep_ms(40)
@@ -961,7 +984,8 @@ async def mission_humongous_fungus():
         PrimaryGearRatio=1.8, TimeoutMs=5000,  StopMode="Brake"
     )
     forward_drive = rig.drive.post(
-        Action="DriveGyroDistance", DistanceMm=110, TargetYaw="Keep", MaxSpeedPercent=70, TimeoutMs=2000, StopMode="Brake"
+        Action="DriveGyroDistance", DistanceMm=110, TargetYaw="Keep", MaxSpeedPercent=70, MinSpeedPercent=50, 
+        TimeoutMs=2000, StopMode="Brake"
     )
     await rig.drive.wait(forward_drive)
     await rig.arms.wait(secondary_disengage)
