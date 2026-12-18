@@ -1,4 +1,4 @@
-# BioGlow Robot Code Docs
+# Important Notes
 
 These notes explain the robot software in friendly language for middle school students.
 
@@ -81,14 +81,3 @@ Change one thing at a time. If we change speed, test speed before changing
 accuracy. If we change a sensor setting, test that before changing the mission.
 
 That makes the robot less mysterious and easier to fix.
-
-## Safety and Ownership
-
-Copyright (c) All rights reserved. This code is for learning, testing, and FLL robot practice. It is not a promise
-that the robot will behave exactly the same way every time. CREDITS:  Sivaram Nakkala (Platform), Students & Teams (Missions)
-
-Always test safely. Keep hands, hair, strings, and loose parts away from moving
-wheels and arms.
-
-LEGO, SPIKE Prime, and FIRST LEGO League names belong to their owners. This
- code is not an official LEGO or FIRST document.
