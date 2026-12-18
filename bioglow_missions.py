@@ -126,55 +126,47 @@ async def mission_group_D():
 # ------------------------------------------------------------
 # Mission: E
 # ------------------------------------------------------------
-# @register
-# async def mission_group_E():
-#     print("Mission E")
-#     print("BioGlowMissionNames:Forest Elder")
-#     print("BotLaunchOffset: Right_28cm")
-
-#     await mission_forest_elder_support_tie()
-#     await mission_forest_elder_cane()
-#     await mission_leaf_cutter_frenzy()
-#     await mission_window2past_rootcover()
-#     await mission_humongous_fungus()
-
-#     return 0
+@register
+async def mission_group_E():
+    print("Mission E")
+    print("BioGlowMissionNames:Unassigned")
+    return 0
 
 # ------------------------------------------------------------
 # Mission: F
 # ------------------------------------------------------------
-# @register
-# async def mission_group_F():
-#     print("Mission F")
-#     print("BioGlowMissionNames:Unassigned")
-#     return 0
+@register
+async def mission_group_F():
+    print("Mission F")
+    print("BioGlowMissionNames:Unassigned")
+    return 0
 
 # ------------------------------------------------------------
 # Mission: G
 # ------------------------------------------------------------
-# @register
-# async def mission_group_G():
-#     print("Mission G")
-#     print("BioGlowMissionNames:Unassigned")
-#     return 0
+@register
+async def mission_group_G():
+    print("Mission G")
+    print("BioGlowMissionNames:Unassigned")
+    return 0
 
 # ------------------------------------------------------------
 # Mission: H
 # ------------------------------------------------------------
-# @register
-# async def mission_group_H():
-#     print("Mission H")
-#     print("BioGlowMissionNames:Unassigned")
-#     return 0
+@register
+async def mission_group_H():
+    print("Mission H")
+    print("BioGlowMissionNames:Unassigned")
+    return 0
 
 # ------------------------------------------------------------
 # Mission: I
 # ------------------------------------------------------------
-# @register
-# async def mission_group_I():
-#     print("Unit Tests")
-#     await UnitTests()  # type: ignore    
-#     return 0
+@register
+async def mission_group_I():
+    print("Unit Tests")
+    await UnitTests()  # type: ignore    
+    return 0
 
 # ------------------------------------------------------------
 # Individual Missions
